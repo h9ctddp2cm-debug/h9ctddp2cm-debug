@@ -140,7 +140,7 @@ test('v125 supermarket theme is registered and only offered on Level 3/4', () =>
   const avail = functionSource('themeAvailableForLevel');
   assert.match(avail, /if\(themeId === 'supermarket'\) return level === '3' \|\| level === '4';/);
   const order = functionSource('availableThemeOrder');
-  assert.match(order, /return \['bowlinglane','basketball','supermarket','tsuenwan','dimsum','laundry','cards','mahjong'\];/);
+  assert.match(order, /return (?:xmasSeasonThemes\()?\['bowlinglane','basketball','supermarket','tsuenwan','dimsum','laundry','cards','mahjong'\](?:, level\))?;/);
   // Level 6 and Level 5 lists must not include it.
   assert.doesNotMatch(order, /'peg_laundry'[^\]]*'supermarket'/);
   assert.match(html, /const LEVEL3_THEME_VARIANTS = \{[\s\S]{0,3000}\n  supermarket:\[/);

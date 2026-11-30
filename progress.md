@@ -2178,3 +2178,33 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
   - 英文版：超市故事步驟仍然只有廣東話讀出（以前已經係咁）。
   - Level 6 插花：手揸住花而鏡頭跟丟隻手時，朵花會畫咗喺左上角（v146 已有，今次冇改）。
   - 《佈置聖誕樹》順延做 v149。
+
+## 2026-11-30 v149 — 《佈置聖誕樹》（Level 3／4、Level 5）＋故事場景跟患側＋道具放大＋「向上舉」提示
+- 治療師指示：「Positive reinforcement please!! I don't wanna discourage the patient.」「Minimize unnecessary distractions」「Just one command at a time is fine.」；同埋一貫嘅「唔好改嚴現有動作判定門檻」。今次冇改任何偵測門檻、信心值、停留時間或者計分規則。
+- 新遊戲《佈置聖誕樹》（`theme:'xmastree'`，圖喺 `img/xmas/`）：
+  - Level 3／4：舉手一下掛一件。一棵樹 10 下（`XMAS_STAGES`：燈飾、飾物、禮物、星星），每個階段之間讀一句階段句；樹做好之後開燈、播幾秒歌、四個角色（聖誕老人、雪人、聖誕鹿、聖誕小精靈）出嚟影相，仲有時間就開新一棵（第二棵係白雪聖誕樹）。背景係黃昏維多利亞港海旁。
+  - 冇黃圈、冇虛線；手上件飾物下面係 Level 5 嗰隻打開手掌。掛嘅時候鏡頭推近，掛好拉遠。
+  - 只有正面回饋：同一件 15 秒都未掛到就自動掛好（`XMAS_AUTO_HANG_MS`），照樣有鈴聲、動畫同分數，唔扣分、唔講失敗；成績頁另外寫明幾多下係自動。
+  - 休息：一棵樹做到一半（掛完飾物之後）讀「放低隻手抖一抖。」再停 4 秒；每玩 2 分鐘角色出嚟跳舞 30 秒（`XMAS_DANCE_EVERY_MS`／`XMAS_DANCE_MS`），讀「休息一陣，放低隻手。」。暫停嗰陣跳舞時間唔會偷偷行完。
+  - 掛好之後間中有角色探頭讚一句（最低優先，唔會截斷步驟指示）。
+  - Level 5：枱面出一件飾物，病人攞起擺上樹，棵樹邊度都擺得；喺樹外面放手，件飾物飄返枱面，唔扣分、唔出聲、唔講錯。15 秒未掛到一樣自動掛好。Level 5 游標同其他 Level 5 遊戲嘅做法冇改。
+  - 聲音全部由程式合成，冇聲音檔：每掛一件「叮」一聲（Do Re Mi 逐下升高）；成棵樹完成播幾秒《Jingle Bells》；跳舞休息播《Jingle Bells》副歌。
+  - 輕輕嘅背景音樂（治療師睇完預覽之後要求）：掛飾物期間細細聲輪流播《平安夜》同《O Christmas Tree》（音樂盒音色，樂曲屬公有領域），用音訊時鐘一小節一小節咁排；音量 `XMAS_BG_VOL=0.05`（鈴聲嘅五分一左右），有語音就收細到三成（`XMAS_BG_DUCK`）；跳舞休息、完成嗰幕、暫停、休息、完場即刻停（`gameLoop` 開頭同 `endGame`／`resetXmasStory` 都有停）。Level 3／4 同 Level 5 都有。
+  - 首頁可以關呢個遊戲：`localStorage` 鍵 `fthue.xmasSeason.v149`（只係一個開／關值）。
+- 故事場景跟患側（治療師臨床觀察：左患側病人喺晾衫／買餸畫面被引去內收，應該鼓勵向患側打開）：
+  - 揀左患側嗰陣，「去超市買餸」「洗衫晾衫」同《佈置聖誕樹》Level 3／4 成個畫面左右調轉（`storySideFlipWanted()`／`storySideFlipBegin()`）；字、購物單、1–7 步驟條、有字嘅貨品圖同維港背景照正常方向畫（`storySideUpright`）。右患側同以前一樣。
+  - Level 6 衣夾版洗衫晾衫、Level 5 聖誕樹冇調轉。
+- 「向上舉」提示（治療師回饋：病人做做吓以為要打橫郁）：
+  - 超市同洗衫晾衫：綠色箭嘴由中間偏健側少少開始，主要向上，打橫最多係升高嘅四成（亦唔多過畫面闊 12%）；隻手同件貨跟住箭嘴升，舉夠之後件貨先自己飛去目的地（`shopLiftCue`／`drawShopLiftArrow`／`liftPath`）。黃色光圈照舊標住目的地。
+  - 聖誕樹 Level 3／4：手上件飾物喺目標下面偏健側等，差唔多直上（`xmasLiftPath`）；禮物升高之後先放落樹底。照舊冇箭嘴。
+- 道具放大（治療師要求；部門 HP 電腦 1413×653 投去電視，畫面又闊又矮，所以寫實際倍數）：
+  - 購物車企喺地下：攞車嗰幕闊高各約 1.8 倍、貨架嗰幕約 1.4 倍、收銀處約 1.7 倍（直向收銀處照舊）。
+  - 衫籃：洗衫同摺衫嗰幕約 1.6 倍（洗衫嗰個擺近中間）、晾衫／收衫嗰幕約 1.4 倍（竹上面啲衫細約一成）。
+  - 洗衣機：成部機由頂到腳都見到，約 1.2 倍（已經頂到畫面上下）；洗衫嗰幕 1–7 步驟條讓開部機。
+  - Level 6 衣夾版嘅大細同位置完全冇改（`bigLook=!isLaundryPegStoryGame()`）。
+- 字句：攞住之後嘅朗讀由「攞住喇，擺去…」改成「攞住，擺去…」（`plainHeldSpeech()`，`localization.js` 對應 8 句）。
+- 版本：`CACHE_VERSION = "fthue-rehab-v149-20261130-xmas-tree"`、`LEVEL_APP_BUILD = "v149-20261130-xmas-tree"`、manifest `start_url`、`perf v149`。
+- 測試：新增 `tests/v149-christmas-tree.test.mjs`、`tests/v149-story-side-view.test.mjs`、`tests/v149-bigger-props-lift-cue.test.mjs`、`tests/v149-soft-background-music.test.mjs`；舊測試檔更新咗版本標記同幾條對應新寫法嘅檢查。
+- 驗證：Node 測試兩組——第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 653 條全部通過。`tools/checkjs.sh`、`node --check service-worker.js`、`git diff --check`、`./scripts/build-dist.sh`（357 個檔案）通過；`dist/public` 冇 `__qa`。
+- 畫面檢查（Playwright 截圖逐張睇過）：部門電腦 1413×653 左右患側、電視 1920×1080、iPad 直向；對照表喺 `ych_rehab_qa_artifacts/v149/`。背景音樂喺瀏覽器入面確認有排、暫停即停、繼續再播。
+- 未驗證：未喺部門電腦接電視、未同病人試。背景音樂同其他聲音未用耳聽過（只核對過樂譜同排程）；音量係咪夠細、會唔會蓋過語音要現場聽。左患側調轉之後病人實際係咪向外打開，要治療師現場觀察。

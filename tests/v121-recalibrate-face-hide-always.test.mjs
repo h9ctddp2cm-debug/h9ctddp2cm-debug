@@ -29,10 +29,10 @@ function functionSource(name){
 /* ---------- release markers ---------- */
 
 test('v121 release markers', () => {
-  assert.match(html, /const LEVEL_APP_BUILD = "v148-20261127-wording";/);
-  assert.match(html, /perf v148/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v148-20261127-wording";/);
-  assert.match(manifest, /v148-20261127-wording/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v149-20261130-xmas-tree";/);
+  assert.match(html, /perf v149/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v149-20261130-xmas-tree";/);
+  assert.match(manifest, /v149-20261130-xmas-tree/);
 });
 
 /* ---------- 重新校準 button ---------- */

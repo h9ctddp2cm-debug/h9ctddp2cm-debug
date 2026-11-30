@@ -215,7 +215,7 @@ test('v143 e2e: layout keeps clear of the buttons and the time badge (iPad lands
       assert.deepEqual(h.errors, []);
     }finally{ await h.close(); }
   }
-  assert.match(src, /const left=isLaundryPegStoryGame\(\)\?104\*L\.g\.cssScale:cw\*0\.02;/);
+  assert.match(src, /const left=Math\.max\(isLaundryPegStoryGame\(\)\?104\*L\.g\.cssScale:cw\*0\.02,/);
 });
 
 test('v143 e2e: the earlier rack game is still there (advanced settings) and Levels 3–4 keep their own laundry story', async t => {

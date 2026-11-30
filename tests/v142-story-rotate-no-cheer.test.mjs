@@ -47,10 +47,10 @@ const laundry = new Function([
 const ids = list => list.map(l => l.id);
 
 test('v142 release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v148-20261127-wording";/);
-  assert.match(manifest, /index\.html\?build=v148-20261127-wording/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v148-20261127-wording";/);
-  assert.match(html, /perf v148 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v149-20261130-xmas-tree";/);
+  assert.match(manifest, /index\.html\?build=v149-20261130-xmas-tree/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v149-20261130-xmas-tree";/);
+  assert.match(html, /perf v149 {2}/);
 });
 
 test('storyRoundPick walks through the pool round by round and wraps around', () => {

@@ -120,11 +120,11 @@ test('the story is a public Level 3/4 reward layer hooked like the supermarket',
   assert.match(html, /if\(isLaundryStoryTheme\(\)\)\{ targets=\[\]; return; \}/);
   assert.match(html, /if\(isLaundryStoryTheme\(\)\) continue;/);
   // the action starts exactly where the supermarket action starts, before the shared reward cycle
-  assert.match(html, /if\(isSupermarketTheme\(\)\)startSupermarketAction\(\);[^\n]*\n\s*if\(isLaundryStoryTheme\(\)\)startLaundryStoryAction\(\);[^\n]*\n\s*startShoulderRewardCycle\(\);\n\s*triggerFeedback\(true\);/);
+  assert.match(html, /if\(isSupermarketTheme\(\)\)startSupermarketAction\(\);[^\n]*\n\s*if\(isLaundryStoryTheme\(\)\)startLaundryStoryAction\(\);[^\n]*\n\s*(?:if\(isXmasTreeTheme\(\)\)startXmasAction\(\);[^\n]*\n\s*)?startShoulderRewardCycle\(\);\n\s*triggerFeedback\(true\);/);
   assert.match(html, /resetLaundryStory\(\);\s+\/\/ v139/);
   // the big centre tick is skipped (it would cover the garment); the chime stays
   assert.match(fnSource('showFeedback'), /if\(correct&&\(isLaundryStoryTheme\(\)\|\|isLaundryPegStoryGame\(\)\)\) return;/);
-  assert.match(fnSource('triggerFeedback'), /if\(correct\)\{ playCorrectSound\(\);/);
+  assert.match(fnSource('triggerFeedback'), /if\(correct\)\{ (?:if\(!isXmas(?:TreeTheme|AnyGame)\(\)\) )?playCorrectSound\(\);/);
 });
 
 test('the scene never feeds back into detection, scoring or the v137 re-arm rules', () => {
@@ -224,8 +224,8 @@ test('other Level 3/4 scenes and the Level 5/6 laundry games are not rerouted', 
 test('release markers are v139', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(html, /const LEVEL_APP_BUILD = "v148-20261127-wording";/);
-  assert.match(html, /perf v148/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v148-20261127-wording";/);
-  assert.match(manifest, /v148-20261127-wording/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v149-20261130-xmas-tree";/);
+  assert.match(html, /perf v149/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v149-20261130-xmas-tree";/);
+  assert.match(manifest, /v149-20261130-xmas-tree/);
 });

@@ -45,10 +45,10 @@ function block(name){
 }
 
 test('release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v148-20261127-wording";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v148-20261127-wording";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v148-20261127-wording"/);
-  assert.match(html, /perf v148 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v149-20261130-xmas-tree";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v149-20261130-xmas-tree";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v149-20261130-xmas-tree"/);
+  assert.match(html, /perf v149 {2}/);
 });
 
 // ---------------------------------------------------------------- start lines

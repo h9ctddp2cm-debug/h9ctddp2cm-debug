@@ -627,6 +627,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 .game-stage.patient-shoulder-hud .level4-calib{
   top:108px; width:min(238px,calc(100% - 24px)); padding:8px;
 }
+.game-stage.story-side-flip .level4-calib{ left:auto; right:62px; }
+@media (orientation:portrait){
+  .game-stage.story-side-flip .level4-calib{ right:12px; top:154px; }
+}
 .game-stage.patient-shoulder-hud .level4-selected-arm,
 .game-stage.patient-shoulder-hud .level4-calib-hint,
 .game-stage.patient-shoulder-hud .level4-auto-progress,
@@ -1420,6 +1424,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
   .activity-card[data-theme="flowers"] .ac-visual img{ width:62px; height:86px; }
   .activity-card[data-theme="cooking"] .ac-visual img{ width:88px; height:72px; }
 }
+.xmas-season-btn{display:block;margin:14px auto 0;padding:8px 18px;min-height:44px;border-radius:999px;border:2px solid #1A6B5A;background:#fff;color:#17463d;font-weight:700;font-size:18px;line-height:1.2;font-family:inherit;cursor:pointer}
+.xmas-season-btn[hidden]{display:none}
 .nav-back{
   display:block; width:100%; max-width:760px; margin:22px auto 0;
   padding:14px; border:2px solid var(--teal); border-radius:14px; background:transparent;
@@ -1871,6 +1877,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       <p class="level4-session-message" id="level4SessionMessage">只有此 Level 2 活動</p>
     </details>
     <div class="activity-grid" id="activityGrid"></div>
+    <button class="xmas-season-btn" id="btnXmasSeason" type="button" data-testid="button-xmas-season" hidden>聖誕主題：開</button>
     <button class="nav-back" id="btnBackToLevel">返回主頁</button>
   </div>
 
@@ -3146,7 +3153,7 @@ function affectedDirectionLabel(){
 }
 function isPublicLevel5VerticalFlow(){
   return !research.active && state.level === '5' &&
-    !['fridge','cards','mahjong'].includes(state.theme);
+    !['fridge','cards','mahjong','xmastree'].includes(state.theme);
 }
 function isPublicLevel5DimsumLayout(){
   return isPublicLevel5VerticalFlow() && state.theme === 'dimsum';
@@ -4558,12 +4565,59 @@ function playShopDing(){
     o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+0.5);
   }catch(e){}
 }
+/* v149 患側方向：超市／洗衫晾衫故事（Level 3/4）原本嘅排位（購物車、讀卡器、雪櫃、洗衣機、衣櫃喺右邊）
+   適合右患側向外伸。揀咗左患側就將成個場景左右調轉，等病人一樣係向患側嗰邊打開。
+   唔會調轉嘅嘢：所有字、有字包裝嘅貨品同八達通、購物單、底部 1–7 步驟條。
+   純畫面擺位，同動作判定無關。 */
+const storySideFlip = { on:false, cw:0, panel:false };
+function storySideFlipWanted(){
+  // v149 聖誕樹（Level 3／4）都跟患側：手上件飾物喺健側嗰邊等，舉手就向患側、向上掛上樹
+  return isShoulderFlexionLevel() && affectedSideSign()<0 && (state.theme==='supermarket'||isLaundryStoryTheme()||isXmasTreeTheme());
+}
+function storySideFlipSyncPanel(want){ // 角度面板跟住搬去右邊，唔會遮住調轉咗嘅洗衣機／衣櫃
+  if(storySideFlip.panel===want) return;
+  storySideFlip.panel=want;
+  const stage=document.querySelector('.game-stage');
+  if(stage) stage.classList.toggle('story-side-flip',want);
+}
+function storySideFlipText(text,x,y,maxW){ // 字喺落筆位置再反一次，就會正返；靠左／靠右對調，字仍然佔返同一個位
+  const a=this.textAlign, base=CanvasRenderingContext2D.prototype.fillText;
+  this.save(); this.translate(2*x,0); this.scale(-1,1);
+  this.textAlign=(a==='left'||a==='start')?'right':(a==='right'||a==='end')?'left':a;
+  if(maxW===undefined) base.call(this,text,x,y); else base.call(this,text,x,y,maxW);
+  this.restore();
+}
+function storySideFlipBegin(ctx,cw){
+  const want=storySideFlipWanted();
+  storySideFlipSyncPanel(want);
+  if(!want) return false;
+  ctx.save(); ctx.translate(cw,0); ctx.scale(-1,1);
+  ctx.beginPath(); // 清走上一格留低嘅路徑：調轉後場景嘅裁剪框方向相反，唔清就會喺舊路徑位置穿一個窿
+  storySideFlip.on=true; storySideFlip.cw=cw;
+  ctx.fillText=storySideFlipText;
+  return true;
+}
+function storySideFlipEnd(ctx){
+  if(!storySideFlip.on) return;
+  delete ctx.fillText; storySideFlip.on=false; ctx.restore();
+}
+function storySideUpright(ctx,fn){ // 調轉入面有啲嘢要照正常方向畫（購物單、1–7 步驟條）
+  ctx.save(); ctx.translate(storySideFlip.cw,0); ctx.scale(-1,1);
+  delete ctx.fillText; storySideFlip.on=false;
+  try{ fn(); } finally{ storySideFlip.on=true; ctx.fillText=storySideFlipText; ctx.restore(); }
+}
+function storySideUprightImg(img){ // 有字或者有方向標誌嘅圖：貨品、八達通
+  if(img===imgShopOctopus) return true;
+  for(const id in SHOP_ITEMS){ if(SHOP_ITEMS[id].img()===img) return true; }
+  return false;
+}
 function shopItemImg(id){ const it=SHOP_ITEMS[id]; const im=it&&it.img(); return (im&&im.complete&&im.naturalWidth>0)?im:null; }
 function drawShopImgFit(ctx,img,cx,cy,maxW,maxH,alpha){
   if(!img||!img.complete||!img.naturalWidth) return;
   const s=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight);
   const w=img.naturalWidth*s,h=img.naturalHeight*s;
   ctx.save(); if(alpha!=null) ctx.globalAlpha=alpha;
+  if(storySideFlip.on&&storySideUprightImg(img)){ ctx.translate(2*cx,0); ctx.scale(-1,1); }
   ctx.drawImage(img,cx-w/2,cy-h/2,w,h); ctx.restore();
 }
 function drawShopBgCover(ctx,img,cw,ch,fallback,fitHeight){
@@ -4592,12 +4646,18 @@ function shopGeometry(cw,ch,noPanel){
   const contentTop=bannerY+bannerH+10*cssScale; // 橫額以下先可以放貨品
   const itemSize=Math.min(cw,ch)*(portrait?0.19:0.21);
   const shelfItemY=contentTop+itemSize*0.55;
+  // v149 購物車放大、企喺地下：車轆貼近畫面底；「攞架購物車」嗰步最大（唔好頂到橫額），貨架嗰步就唔好遮住貨
+  const cartFloorY=ch*0.975, cartRatio=580/603;
+  const cartBigW=Math.min(Math.min(cw,ch)*(portrait?0.62:0.74),(cartFloorY-contentTop)/cartRatio,cw*(portrait?0.70:0.40));
+  const cartAisleW=Math.max(Math.min(cw,ch)*(portrait?0.34:0.38),Math.min(cartBigW,(cartFloorY-shelfItemY-itemSize*(portrait?0.62:0.10))/cartRatio));
   return {
     portrait, cssScale, hudTop, panelRight, bannerY, bannerFont, bannerH, contentTop,
+    cw, ch, cartFloorY, cartRatio,
     laneX:cw*0.5, laneBottom:ch*0.86,
     shelfItemY, shelfY:shelfItemY+itemSize*0.5+4, shelfW:cw*(portrait?0.82:0.56), shelfH:Math.max(14,ch*0.022),
     itemSize,
-    cartX:cw*(portrait?0.76:0.82), cartY:ch*(portrait?0.80:0.76), cartW:Math.min(cw,ch)*(portrait?0.34:0.38),
+    cartX:Math.min(cw*(portrait?0.70:0.76),cw*0.99-cartAisleW/2), cartY:cartFloorY-cartAisleW*cartRatio*0.5, cartW:cartAisleW,
+    bigCart:{ x:cw*(portrait?0.60:0.66), y:cartFloorY-cartBigW*cartRatio*0.5, w:cartBigW },
     // 收銀枱：枱面喺畫面下半；貨排喺中間偏左，環保袋放枱面右邊，讀卡器最右
     counterX:cw*(portrait?0.40:0.44), counterY:ch*(portrait?0.66:0.74), counterW:cw*(portrait?0.74:0.50), // v127 枱面加闊，貨放大
     bagCounterX:cw*(portrait?0.86:0.82), readerX:cw*(portrait?0.88:0.93), readerY:ch*(portrait?0.54:0.64),
@@ -4688,6 +4748,7 @@ function drawShopImgSink(ctx,img,cx,cy,maxW,maxH,sink,shadow){
   const top=cy-h/2+(maxH-h)/2*clamp01(sink)+h*0.03*clamp01(sink);
   ctx.save();
   if(shadow){ ctx.fillStyle='rgba(60,40,10,0.24)'; ctx.beginPath(); ctx.ellipse(cx,top+h-h*0.02,w*0.44,Math.max(2,h*0.045),0,0,Math.PI*2); ctx.fill(); }
+  if(storySideFlip.on&&storySideUprightImg(img)){ ctx.translate(2*cx,0); ctx.scale(-1,1); }
   ctx.drawImage(img,cx-w/2,top,w,h); ctx.restore();
 }
 function drawShopHomeLabel(ctx,text,x,y,slotS){
@@ -4730,15 +4791,39 @@ function drawShopBanner(ctx,cw,g,text,sub){
   ctx.restore();
   return by+bh;
 }
-function drawShopArmMarker(ctx,g,targetX,targetY,progress){
-  // 抬手進度：由畫面底部升上目標貨品嘅手掌標記（純提示，唔係追蹤點）。v126 改用真手掌圖。
-  const p=clamp01(progress);
-  const x0=g.laneX,y0=g.laneBottom;
-  const x=x0+(targetX-x0)*p,y=y0+(targetY-y0)*p;
+// v149 抬手提示：隻手主要係向上升，只係微微斜向患側（畫面座標以右患側為準，左患側成個畫面會調轉）。
+// 治療師要求：Level 3／4 個動作係「向上舉」，提示唔可以令病人以為要打橫伸手去攞。
+function shopLiftCue(g,targetX,targetY){
+  const cw=g.laneX*2, m=Math.min(cw,g.laneBottom/0.86);
+  const x0=g.laneX-cw*0.03, y0=g.laneBottom;
+  const y1=Math.min(targetY,y0-m*0.40);
+  // 橫向最多行「升高幾多」嘅四成：睇落係向上，唔係打橫
+  const x1=x0+Math.max(cw*0.04,Math.min(cw*0.12,(y0-y1)*0.40,targetX-x0));
+  return { x0, y0, x1, y1 };
+}
+function drawShopLiftArrow(ctx,x0,y0,x1,y1){ // 虛線＋箭嘴：指住「向上」
+  const a=Math.atan2(y1-y0,x1-x0), h=Math.max(16,Math.hypot(x1-x0,y1-y0)*0.07);
+  const head=()=>{ ctx.beginPath();ctx.moveTo(x1+Math.cos(a)*h*0.6,y1+Math.sin(a)*h*0.6);
+    ctx.lineTo(x1+Math.cos(a+2.5)*h,y1+Math.sin(a+2.5)*h);ctx.lineTo(x1+Math.cos(a-2.5)*h,y1+Math.sin(a-2.5)*h);ctx.closePath(); };
   ctx.save();
-  ctx.setLineDash([12,10]);ctx.lineWidth=5;ctx.strokeStyle='rgba(26,107,90,0.45)';
-  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(targetX,targetY);ctx.stroke();
-  ctx.setLineDash([]);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  // 白色底邊：喺貨架、衫上面都睇得清楚
+  ctx.lineWidth=10;ctx.strokeStyle='rgba(255,255,255,0.78)';
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  head();ctx.lineWidth=6;ctx.stroke();
+  ctx.setLineDash([12,10]);ctx.lineWidth=5;ctx.strokeStyle='rgba(26,107,90,0.80)';
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  ctx.setLineDash([]);ctx.fillStyle='rgba(26,107,90,0.92)';
+  head();ctx.fill();
+  ctx.restore();
+}
+function drawShopArmMarker(ctx,g,targetX,targetY,progress){
+  // 抬手進度：由畫面底部向上升嘅手掌標記（純提示，唔係追蹤點）。v126 改用真手掌圖。
+  const p=clamp01(progress);
+  const cue=shopLiftCue(g,targetX,targetY), x0=cue.x0, y0=cue.y0;
+  const x=x0+(cue.x1-x0)*p,y=y0+(cue.y1-y0)*p;
+  ctx.save();
+  drawShopLiftArrow(ctx,x0,y0,cue.x1,cue.y1);
   // 手臂（衫袖色，同手掌圖嘅袖口一樣）
   ctx.lineWidth=Math.max(16,g.itemSize*0.22);ctx.lineCap='round';ctx.strokeStyle='rgba(88,184,176,0.92)';
   ctx.beginPath();ctx.moveTo(x0,y0+g.itemSize*0.3);ctx.lineTo(x,y+g.itemSize*0.28);ctx.stroke();
@@ -4773,6 +4858,7 @@ function drawShopCartWithItems(ctx,g,items,alphaItems){
   return n;
 }
 function drawShopListCard(ctx,cw,ch,g,title){
+  if(storySideFlip.on) return storySideUpright(ctx,()=>drawShopListCard(ctx,cw,ch,g,title));
   const font=Math.round(Math.min(cw,ch)*(g.portrait?0.05:0.056));
   const lines=shopStory.list;
   const bw=Math.min(cw*0.78,font*13),bh=font*(2.2+lines.length*1.45);
@@ -4817,10 +4903,10 @@ function drawSupermarketScene(ctx,cw,ch){
     drawShopListCard(ctx,cw,ch,g,'購物單');
   }else if(scene==='cart'){
     drawShopBanner(ctx,cw,g,step.text,'抬到目標角度就攞到');
-    const target={x:g.cartX,y:g.cartY-g.cartW*0.1};
-    drawShopGlow(ctx,target.x,target.y,g.cartW*0.42);
-    drawShopImgFit(ctx,imgShopCart,g.cartX,g.cartY,g.cartW*(anim.phase==='fly'?1+0.12*Math.sin(animP*Math.PI):1),g.cartW*1.2);
-    if(anim.phase!=='fly') drawShopArmMarker(ctx,g,target.x,target.y,progress);
+    const bc=g.bigCart, target={x:bc.x,y:bc.y-bc.w*0.05};
+    drawShopGlow(ctx,target.x,target.y,bc.w*0.46);
+    drawShopImgFit(ctx,imgShopCart,bc.x,bc.y,bc.w*(anim.phase==='fly'?1+0.06*Math.sin(animP*Math.PI):1),bc.w*1.2);
+    if(anim.phase!=='fly') drawShopArmMarker(ctx,g,bc.x-bc.w*0.29,bc.y-bc.w*0.16,progress); // 隻手升向車柄
   }else if(scene==='aisle'){
     const itemId=step.item;const it=SHOP_ITEMS[itemId];
     const line=shopStory.list.find(l=>l.id===itemId);
@@ -4855,7 +4941,10 @@ function drawSupermarketScene(ctx,cw,ch){
     drawShopCartWithItems(ctx,g,shopStory.cart);
   }else if(scene==='cashier'){
     // 收銀枱：左下購物車（剩餘貨）、中間枱面（已攞出嘅貨）、右邊讀卡器、環保袋
-    const g2=Object.assign({},g,{cartX:cw*(g.portrait?0.16:0.12),cartY:ch*(g.portrait?0.80:0.80),cartW:g.cartW*0.8});
+    // v149 收銀處架車：橫向放大兼企喺地下（靠左，唔好遮住環保袋）；直向照舊
+    const cashOldW=Math.min(cw,ch)*(g.portrait?0.34:0.38)*0.8;
+    const cashW=g.portrait?cashOldW:Math.max(cashOldW,Math.min(g.cartW,g.bagX-g.bagW*0.5-cw*0.006));
+    const g2=Object.assign({},g,g.portrait?{cartX:cw*0.16,cartY:ch*0.80,cartW:cashW}:{cartX:Math.max(cw*0.12,cashW/2+cw*0.004),cartY:g.cartFloorY-cashW*g.cartRatio*0.5,cartW:cashW});
     const counterSlots=Math.max(1,shopStory.counter.length+1);
     const cs=Math.min(g.itemSize,g.counterW/Math.max(3,counterSlots)); // v127 枱面貨同貨架一樣大（多件先逐漸縮細）
     const counterPos=i=>({ x:g.counterX-g.counterW/2+cs*0.6+i*cs*0.95, y:g.counterY });
@@ -4950,6 +5039,1457 @@ function drawSupermarketScene(ctx,cw,ch){
     }else{
       drawLaundryBanner(ctx,cw,hb,step.text,'買咗 '+shopStory.shelved.length+' 件，全部收好',H.banner);
     }
+  }
+  ctx.restore();
+}
+/* ==================== v149 佈置聖誕樹（Level 3/4 肩前屈：聖誕主題） ====================
+   跟 v139 洗衫晾衫同一個做法：全畫面場景＋故事步驟。scene 步驟自動播放（病人休息睇動畫），
+   rep 步驟要抬臂達標一次。一棵樹 10 下：圍燈飾 3 → 掛飾物 3 → 放禮物 2 → 樹頂大星星 2。
+   鏡頭：掛嘅時候推近棵樹（橫向差唔多佔晒成個畫面），階段完結同影相先拉遠睇全棵樹。
+   做完一下：鈴聲（每下高一個音）＋動畫，角落有聖誕角色探頭講一句短讚好；階段完結角色全身出場講一句。
+   同一件 15 秒都未掛到，部機自動掛好（另外記數，成績頁寫明）。
+   做完一棵：時間仲多就佈置多一棵（白雪聖誕樹）；時間唔多就幫隔離棵細聖誕樹掛星星。
+   夠鐘一定「開燈」先出成績頁，做到邊度都當完成。
+   純視覺同音效獎勵層：只讀取 shoulderFlexionState 嘅進度／達標訊號，達標判定完全唔變。 */
+const XMAS_SEASON_STORAGE_KEY = 'fthue.xmasSeason.v149';
+const XMAS_TREE_ASPECT = 601/900;      // img/xmas/tree.png 闊／高
+const XMAS_STAR_ABOVE = 0.27;          // 樹頂上面預留畀大星星嘅位（佔樹高）
+const XMAS_GIFT_BELOW = 0.07;          // 樹底下面預留畀禮物嘅位（佔樹高）
+const XMAS_TOP_STAR_H = 0.26;          // 樹頂大星星（佔樹高）：比飾物入面粒金色星星大一圈
+const XMAS_ORN_H = 0.16;               // 樹上飾物（佔樹高）
+const XMAS_ACTION_MS = 900;            // 抬手達標後，飾物掛上樹嘅動畫
+const XMAS_SCENE_PAD_MS = 450;         // 動畫完結後停一停先去下一步
+const XMAS_INTRO_MS = 3600;            // 階段開頭：讀階段句（休息）
+const XMAS_WALK_IN_MS = 1400;          // 階段完結：角色由畫面一邊跳住行入嚟
+const XMAS_WALK_TALK_MS = 2800;        // 喺樹旁邊跳舞、講一句（休息）
+const XMAS_WALK_OUT_MS = 1200;         // 講完跳完：跳住行去另一邊，出晒畫面
+const XMAS_WALK_HOP_MS = 340;          // 行嗰陣大約每 0.34 秒跳一下
+const XMAS_GROUP_IN_MS = 700;          // 完成／影相：四個角色由右邊跳入嚟企好
+const XMAS_STAGE_ASPECT = 0.77;         // 排位用：最闊嗰個角色（雪人）嘅闊高比
+const XMAS_STAGE_OVERLAP = 0.35;       // 角色企喺棵樹前面、靠右邊：鏡頭向左讓位，等角色最多得呢個比例嘅身闊同棵樹重疊（大部分身體唔遮住棵樹）
+const XMAS_STAGE_TREE_CUT = 0.15;      // 讓位嗰陣，棵樹左邊最多出畫面呢個比例（佔樹闊；嗰度只係最底層嘅樹葉尖）
+const XMAS_STAGE_SWAY = 0.12;          // 跳舞時左右踏步嘅幅度（佔身闊）
+const XMAS_STAGE_COVER_MAX = 0.48;     // 橫向：角色再大都好，同棵樹重疊唔可以多過呢個比例嘅身闊（大部分身體喺棵樹旁邊）
+const XMAS_WIDE_TOP = 0.015;           // 橫向睇成棵樹嗰陣：樹頂星星頂到差唔多畫面頂（棵樹喺正中間，兩邊先係按鈕）
+const XMAS_HUD_BUTTONS_W = 540;         // 右上角按鈕行（返回、自拍、暫停、休息、停止）由右邊數起佔幾闊（CSS px）
+const XMAS_HUD_BUTTONS_H = 62;          // 按鈕行底（CSS px）
+const XMAS_GROUP_CHAR_H = 0.52;        // 橫向大合照：四個角色每個最高佔畫面高度幾多（兩個企左、兩個企右）
+const XMAS_GROUP_OVER_TREE = 0.06;     // 大合照：靠樹嗰兩個角色可以行入樹邊少少（佔樹闊）
+const XMAS_STAGE_CHAR_H = 0.68;         // 行入嚟嗰個角色嘅高度（佔畫面高度）：要大、要一眼認得
+const XMAS_PRAISE_MS = XMAS_WALK_IN_MS+XMAS_WALK_TALK_MS;   // 階段完結：行入嚟＋講一句（休息）
+const XMAS_DANCE_EVERY_MS = 120000;    // 每玩兩分鐘：角色行出嚟跳舞，病人放低手休息
+const XMAS_DANCE_MS = 30000;           // 跳 30 秒
+const XMAS_DANCE_MIN_LEFT_S = 60;      // 剩返唔夠一分鐘就唔再開跳舞休息
+const XMAS_DANCE_MUSIC_AT_MS = 2600;   // 讀完「休息一陣，放低隻手。」先開始播歌
+const XMAS_DANCE_SAY = '休息一陣，放低隻手。';
+const XMAS_REST_SAY_MS = 2400;         // 讀「放低隻手抖一抖。」大約要嘅時間
+const XMAS_REST_MS = 4000;             // 讀完之後再停 4 秒
+const XMAS_DONE_MS = 7000;             // 成棵樹做好：聖誕歌幾秒，再讀完成句
+const XMAS_DONE_SAY_AT_MS = 3400;      // 聖誕歌播完先讀完成句
+const XMAS_AGAIN_MS = 3000;            // 「再佈置多一棵」
+const XMAS_SMALL_INTRO_MS = 2400;      // 「仲有少少時間」
+const XMAS_FINALE_MS = 4500;           // 夠鐘：開燈＋落雪，之後先出成績頁
+const XMAS_NEW_TREE_MIN_LEFT_S = 90;   // 做完一棵仲有多過 90 秒先開新一棵
+const XMAS_SMALL_SPOT_COUNT = 12;      // 細聖誕樹上面嘅星星位
+const XMAS_SNOW_MAX = 36;              // 雪花數目上限（舊平板都唔會慢）
+const XMAS_GLOW_PERIOD_MS = 2000;      // 全樹一光一暗：每 2 秒一次（上限係每秒一次）
+const XMAS_FLASH_MS = 320;             // 「影相」：畫面白一白，只閃一次，唔儲存任何鏡頭影像
+const XMAS_AUTO_HANG_MS = 15000;       // 同一件 15 秒都未掛到：自動掛好
+const XMAS_AUTO_TICK_MAX_MS = 250;     // 計時每格最多計咁多（暫停、分頁喺背景唔會計落去）
+const XMAS_ZOOM_MS = 900;              // 鏡頭推近／拉遠：0.9 秒，慢入慢出
+const XMAS_HAND_EMOJI = '✋🏻';          // 手上件飾物下面隻手：同 Level 5 打開手掌嗰隻一樣
+const XMAS_HAND_OPEN_SCALE = 1.5;        // Level 5 打開手掌比拳頭大一半，呢度照跟
+const XMAS_HOLD_SCALE = 1.35;          // 橫向：手上件飾物放大啲，遠睇都清楚（冇箱、冇圈，淨係得佢）
+const XMAS_ZOOM_WIDTH_MAX = 0.90;      // 推近之後棵樹最闊佔畫面闊度（差唔多成個畫面）
+const XMAS_PEEK_MS = 1500;             // 角色探頭：1.5 秒後縮返落去
+const XMAS_PEEK_DELAY_MS = 350;        // 件飾物掛到先探頭
+const XMAS_PEEK_RISE_MS = 220;
+const XMAS_PEEK_DROP_MS = 260;
+const XMAS_PEEK_SIZE = 0.25;           // 探頭角色全身高度（佔畫面短邊）；露出上面 64%
+const XMAS_PEEK_SHOW = 0.64;
+const XMAS_CHARS = ['santa','snowman','reindeer','elf'];
+const XMAS_CHAR_ASPECT = { santa:221/300, snowman:230/300, reindeer:189/300, elf:209/300 };
+const XMAS_STAGES = [
+  { key:'lights', n:3, zh:'燈飾', en:'Lights', who:'santa',
+    intro:'先幫聖誕樹圍上燈飾！', introEn:'First, put lights around the tree!',
+    text:'圍一圈燈飾', textEn:'Add a ring of lights', say:'舉高隻手，圍一圈燈飾',
+    praise:'嘩，越嚟越靚喎！', praiseEn:'Wow, it looks better and better!' },
+  { key:'orn', n:3, zh:'飾物', en:'Ornaments', who:'snowman', restAfter:true,
+    intro:'跟住掛上聖誕波同公仔！', introEn:'Next, hang the baubles and figures!',
+    text:'掛一件飾物', textEn:'Hang an ornament', say:'舉高隻手，掛一件飾物',
+    praise:'好有聖誕氣氛呀！', praiseEn:'It feels like Christmas!' },
+  { key:'gift', n:2, zh:'禮物', en:'Presents', who:'reindeer',
+    intro:'樹底放埋聖誕禮物！', introEn:'Put the presents under the tree!',
+    text:'放一份禮物', textEn:'Place a present', say:'舉高隻手，放一份禮物',
+    praise:'好多禮物呀，多謝你！', praiseEn:'So many presents. Thank you!' },
+  { key:'star', n:2, zh:'星星', en:'Star', who:'elf',
+    intro:'最後放埋粒大星星上樹頂！', introEn:'Finally, put the big star on top!',
+    text:'升高粒星星', textEn:'Raise the star', say:'舉高隻手，升高粒星星',
+    praise:'聖誕快樂！', praiseEn:'Merry Christmas!' },
+];
+const XMAS_TREE_REPS = XMAS_STAGES.reduce((a,s)=>a+s.n,0);   // 10
+// 探頭短讚好：四句輪流。自動掛好嗰下只講「繼續加油！」（唔會讚啱位）
+const XMAS_PEEK_LINES = [
+  { zh:'好靚呀！', en:'So pretty!' }, { zh:'好嘢！', en:'Nice!' },
+  { zh:'繼續加油！', en:'Keep going!' }, { zh:'啱晒位！', en:'Right on the spot!' },
+];
+const XMAS_PEEK_AUTO_LINE = 2;
+const XMAS_ORN_POOL = ['bauble','ginger','bow','bell_gold','star_gold','bell_blue'];
+const XMAS_GIFT_POOL = ['gift_red','gift_yellow','gift_blue'];
+const XMAS_LIGHT_PALETTES = [
+  ['#ff5050','#ffd23c','#50a0ff','#ffffff'],
+  ['#ff8ad0','#7ef0c0','#ffb23c','#c9a0ff'],
+];
+// 三圈燈飾（由低到高）：fy＝佔樹高，hw＝半闊佔樹闊，bulbs＝燈泡數
+const XMAS_RINGS = [
+  { fy:0.76, hw:0.40, bulbs:8 }, { fy:0.56, hw:0.31, bulbs:6 }, { fy:0.36, hw:0.20, bulbs:4 },
+];
+// 三件飾物：左右交替（fx＝離樹中線，佔樹闊；fy＝佔樹高）
+const XMAS_ORN_SPOTS = [ { fx:-0.15, fy:0.60 }, { fx:0.16, fy:0.45 }, { fx:-0.08, fy:0.30 } ];
+// 兩份禮物：樹底左、右（fy＝禮物底邊，佔樹高；h＝禮物高，佔樹高）
+// 第一份放右邊、第二份放左邊：手上嗰份喺畫面左下角等緊，唔會遮住已經放好嗰份
+const XMAS_GIFT_SPOTS = [ { fx:0.30, fy:1.05, h:0.20 }, { fx:-0.30, fy:1.05, h:0.19 } ];
+// 大星星沿住樹邊升上樹頂：每舉一下升一截，第二下到頂
+const XMAS_STAR_PATH = [
+  { fx:0.34, fy:0.40, s:0.80 }, { fx:0.19, fy:0.17, s:0.90 }, { fx:0, fy:0.03-XMAS_TOP_STAR_H/2, s:1 },
+];
+// 推近嗰陣每個階段要睇到嘅樹身範圍（lo–hi，佔樹高）同最少要睇到幾多（win）
+// 橫向（電視、筆電、平板）：棵樹盡量闊到差唔多成個畫面，鏡頭對住今次掛嗰件
+const XMAS_FOCUS = {
+  lights:{ lo:0.30, hi:0.90, win:0.32 }, orn:{ lo:0.14, hi:0.74, win:0.32 },   // 最少見到三分一棵樹，唔會變成一幅綠色牆
+  gift:{ lo:0.66, hi:1.12, win:0.40 }, star:{ lo:-0.30, hi:0.56, win:0.54 },   // 禮物：要同時見到樹腳啲樹葉同地下
+};
+// 直向：成個階段範圍一次過睇得晒，樹葉底（或者禮物底）貼住最底嗰行上面，鏡頭唔使逐下上落
+const XMAS_FOCUS_TALL = {
+  lights:{ lo:0.20, hi:0.905, win:0.705, anchor:'bottom' }, orn:{ lo:0.20, hi:0.905, win:0.705, anchor:'bottom' },
+  gift:{ lo:0.66, hi:1.08, win:0.42, anchor:'bottom' },
+  // 星星階段棵樹由頂到底都喺畫面：同橫向一樣，右邊留一條位畀探頭角色
+  star:{ lo:-0.30, hi:0.56, win:0.60, column:true },
+};
+// 樹身輪廓：由樹頂（0）到樹幹底（1）每 5% 一格，離樹中線最遠去到邊（佔樹闊）。兩款樹取大嗰個。
+// 用嚟計探頭角色同氣泡會唔會遮住棵樹。
+const XMAS_TREE_EDGE = [0.03,0.075,0.13,0.175,0.225,0.23,0.295,0.32,0.32,0.37,0.385,0.385,0.44,0.465,0.465,0.50,0.50,0.39,0.14,0.15,0.17];
+function xmasTreeEdge(fy){
+  if(!(fy>=0&&fy<=1)) return 0;
+  const n=XMAS_TREE_EDGE.length-1, f=fy*n, i=Math.min(n-1,Math.floor(f));
+  return Math.max(XMAS_TREE_EDGE[i],XMAS_TREE_EDGE[i+1]);
+}
+const XMAS_SMALL_SPOTS = [
+  [0,0.20],[-0.12,0.34],[0.13,0.36],[-0.20,0.48],[0.02,0.50],[0.21,0.50],
+  [-0.28,0.62],[-0.06,0.64],[0.16,0.63],[0.31,0.64],[-0.20,0.75],[0.20,0.75],
+];
+// 鈴聲音階：Do Re Mi Fa So La Ti Do Re Mi（一棵樹 10 下，每下高一個音）
+const XMAS_BELL_SCALE = [523.25,587.33,659.25,698.46,783.99,880.00,987.77,1046.50,1174.66,1318.51];
+const XMAS_CAROL_NOTES = [['E',1],['E',1],['E',2],['E',1],['E',1],['E',2],['E',1],['G',1],['C',1.5],['D',0.5],['E',2]];
+const XMAS_CAROL_FREQ = { C:523.25, D:587.33, E:659.25, G:783.99 };
+const XMAS_CAROL_BEAT_S = 0.23;
+// 跳舞休息播嘅歌：Jingle Bells 副歌（1857 年，公有領域），一小節一小節咁播，暫停或者完場就即刻停
+const XMAS_DANCE_BEAT_S = 0.27;
+const XMAS_DANCE_FREQ = { C:523.25, D:587.33, E:659.25, F:698.46, G:783.99 };
+const XMAS_DANCE_BARS = {
+  a:[['E',1],['E',1],['E',2]], b:[['E',1],['G',1],['C',1.5],['D',0.5]], c:[['E',4]],
+  d:[['F',1],['F',1],['F',1.5],['F',0.5]], e:[['F',1],['E',1],['E',1],['E',0.5],['E',0.5]],
+  f:[['E',1],['D',1],['D',1],['E',1]], g:[['D',2],['G',2]], h:[['G',1],['G',1],['F',1],['D',1]], i:[['C',4]],
+};
+const XMAS_DANCE_BAR_ORDER = 'aabcdefgaabcdehiaabcdehi';
+/* 輕輕嘅背景音樂（治療師要求）：掛飾物期間細細聲播，音樂盒音色；有語音指示就再收細。
+   兩首慢歌輪流播：《平安夜》（1818 年）同《O Christmas Tree》（德國民謠），樂曲都屬公有領域。
+   每小節 3 拍；'-' 係休止。跳舞休息、完成、暫停、完場都會停。 */
+const XMAS_BG_VOL = 0.05, XMAS_BG_DUCK = 0.30, XMAS_BG_RESUME_S = 0.45, XMAS_BG_GAP_S = 3.2, XMAS_BG_AHEAD_S = 0.25;
+const XMAS_BG_FREQ = { C4:261.63, D4:293.66, E4:329.63, F4:349.23, G4:392.00, A4:440.00, B4:493.88,
+  C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99, A5:880.00 };
+const XMAS_BG_SONGS = [
+  { beat:0.48, bars:[
+    [['G4',1.5],['A4',0.5],['G4',1]], [['E4',3]], [['G4',1.5],['A4',0.5],['G4',1]], [['E4',3]],
+    [['D5',2],['D5',1]], [['B4',3]], [['C5',2],['C5',1]], [['G4',3]],
+    [['A4',2],['A4',1]], [['C5',1.5],['B4',0.5],['A4',1]], [['G4',1.5],['A4',0.5],['G4',1]], [['E4',3]],
+    [['A4',2],['A4',1]], [['C5',1.5],['B4',0.5],['A4',1]], [['G4',1.5],['A4',0.5],['G4',1]], [['E4',3]],
+    [['D5',2],['D5',1]], [['F5',1.5],['D5',0.5],['B4',1]], [['C5',3]], [['E5',3]],
+    [['C5',1],['G4',1],['E4',1]], [['G4',1.5],['F4',0.5],['D4',1]], [['C4',3]],
+  ] },
+  { beat:0.56, bars:[
+    [['-',2],['G4',1]],
+    [['C5',0.75],['C5',0.25],['C5',1.5],['D5',0.5]], [['E5',0.75],['E5',0.25],['E5',1.5],['E5',0.5]],
+    [['D5',0.5],['E5',0.5],['F5',1],['B4',1]], [['D5',1],['C5',1],['-',0.5],['G5',0.5]],
+    [['G5',0.5],['E5',0.5],['A5',1.5],['G5',0.5]], [['G5',0.5],['F5',0.5],['F5',1.5],['F5',0.5]],
+    [['F5',0.5],['D5',0.5],['G5',1.5],['F5',0.5]], [['F5',0.5],['E5',0.5],['E5',1],['G4',1]],
+    [['C5',0.75],['C5',0.25],['C5',1.5],['D5',0.5]], [['E5',0.75],['E5',0.25],['E5',1.5],['E5',0.5]],
+    [['D5',0.5],['E5',0.5],['F5',1],['B4',1]], [['D5',1],['C5',2]],
+  ] },
+];
+const xmasBg = { gain:null, actx:null, on:false, nextT:0, song:0, bar:0, nodes:[], level:-1 };
+const xmasStory = {
+  active:false, steps:[], idx:0, stepStartedMs:0, stage:0, rounds:0, palette:0, snowTree:false,
+  ornList:[], giftList:[], lights:0, orns:[], gifts:[], starStep:0, topLit:false,
+  small:false, smallStars:0, repsDone:0, totalReps:0, autoReps:0, completed:false, doneBurst:false,
+  anim:{ phase:'idle', startedMs:0, step:null, fromP:0, k:0, auto:false },
+  rewardMs:2600, spokenKey:'', ended:false, finale:null,
+  waitMs:0, lastTickMs:0, peek:null, peekCount:0, cam:null,
+  playMs:0, lastPlayMs:0, danceCount:0, danceBar:0,
+  ornSpots:[], star5:null, l5:{ back:null, held:false, lastMs:0 },   // Level 5：病人自己擺嘅位
+};
+const xmasImgs = {};
+let xmasChipRects = [];   // 畫布像素：追蹤提示細牌唔可以遮住嘅位（橫額、對話框、樹頂星星）
+let xmasBannerRect = null; // 畫布像素：上一格橫額嘅位（探頭角色唔可以遮住）
+function xmasImage(name){
+  let im=xmasImgs[name];
+  if(!im){ im=new Image(); im.src='img/xmas/'+name+'.png'; xmasImgs[name]=im; }
+  return im;
+}
+/* 背景：維多利亞港海旁（黃昏），好似海旁嗰棵大聖誕樹。地面（海旁地磚）喺圖嘅最底 20%。
+   圖鋪滿成個版面、貼底；直向畫面睇圖偏右嗰截，見到最高嗰幢大廈。
+   背景同棵樹一齊跟鏡頭郁，所以推近嗰陣樹腳一定仲企喺地面；推近之後背景會矇啲，唔會搶住棵樹。
+   圖未載入、或者鏡頭望到圖外面：上面用天空色、下面用地磚色頂住。 */
+const XMAS_BG_SRC = 'img/xmas/harbour_bg.jpg';
+const XMAS_BG_SKY = '#7491ea', XMAS_BG_FLOOR = '#fad09e';
+const XMAS_BG_FLOOR_AT = 0.915;        // 背景圖入面地磚頂邊喺幾高（地磚只佔最底薄薄一條，其餘全部係維港）
+const XMAS_BG_WASH = 0.16;             // 背景上面鋪一層淡白，等樹同飾物更突出
+const XMAS_BG_WASH_ZOOM = 0.26;        // 鏡頭推近（病人做緊動作）時再淡啲，背景唔搶眼
+// 背景淡幾多：拉遠（休息／慶祝）睇清楚海景；推近做動作時背景退後
+function xmasBgWash(z){ return XMAS_BG_WASH+XMAS_BG_WASH_ZOOM*Math.max(0,Math.min(1,((Number(z)||1)-1)/1.2)); }
+let xmasBgImg = null;
+function xmasBgFocusX(portrait){ return portrait?0.70:0.50; }
+// 背景圖喺版面嘅位置（拉遠版面像素）
+function xmasBgRect(cw,ch,portrait,iw,ih){
+  const sc=Math.max(cw/iw,ch/ih), w=iw*sc, h=ih*sc;
+  return { x:Math.max(cw-w,Math.min(0,cw/2-w*xmasBgFocusX(portrait))), y:ch-h, w, h };
+}
+function drawXmasBackground(ctx,cw,ch,portrait,cam){
+  if(!xmasBgImg){ xmasBgImg=new Image(); xmasBgImg.src=XMAS_BG_SRC; }
+  const im=xmasBgImg, z=cam?cam.z:1, ready=im.complete&&im.naturalWidth>0;
+  const R=xmasBgRect(cw,ch,portrait,ready?im.naturalWidth:16,ready?im.naturalHeight:9);
+  const floorY=(R.y+R.h*XMAS_BG_FLOOR_AT)*z+(cam?cam.oy:0);   // 地磚頂邊喺畫面邊度
+  ctx.fillStyle=XMAS_BG_SKY; ctx.fillRect(0,0,cw,ch);
+  if(floorY<ch){ ctx.fillStyle=XMAS_BG_FLOOR; ctx.fillRect(0,Math.max(0,floorY),cw,ch-Math.max(0,floorY)); }
+  if(!ready) return;
+  ctx.save(); if(cam){ ctx.translate(cam.ox,cam.oy); ctx.scale(z,z); }
+  ctx.drawImage(im,R.x,R.y,R.w,R.h);
+  ctx.restore();
+}
+/* 季節開關：選遊戲頁預設有聖誕樹；治療師可以喺頁底關咗佢，喺呢部機記住 */
+function xmasSeasonOn(){
+  try{ return localStorage.getItem(XMAS_SEASON_STORAGE_KEY)!=='off'; }catch(_e){ return true; }
+}
+function setXmasSeason(on){
+  try{ localStorage.setItem(XMAS_SEASON_STORAGE_KEY,on?'on':'off'); }catch(_e){}
+}
+function xmasLevelHasTree(level){ return level==='3'||level==='4'||level==='5'; }   // Level 5：揸拳頭攞起飾物，擺上樹
+function xmasAvailableForLevel(level){ return !research.active&&xmasLevelHasTree(String(level))&&xmasSeasonOn(); }
+function xmasSeasonThemes(list,level){
+  const rest=list.filter(id=>id!=='xmastree');
+  return xmasAvailableForLevel(level)?['xmastree'].concat(rest):rest;
+}
+function isXmasTreeTheme(){ return isShoulderFlexionLevel()&&!research.active&&state.theme==='xmastree'; }
+// Level 5 版：玩法沿用現有 Level 5（揸拳頭攞起 → 擺過去 → 打開隻手），故事、角色、鈴聲同 Level 3／4 共用
+function isXmas5Game(){ return state.level==='5'&&!research.active&&state.theme==='xmastree'; }
+function isXmasAnyGame(){ return isXmasTreeTheme()||isXmas5Game(); }
+
+/* ---------- Level 5 版：揸拳頭攞起 → 擺上棵樹 → 打開隻手 ----------
+   畫面最底一條枱面：件飾物喺枱面中間等。冇黃圈、冇格仔、冇箱：棵樹邊度都擺得。
+   撞到之前掛好嗰件：自動幫手擺去隔離。喺樹外面放手：件飾物飄返枱面，唔扣分、唔出聲、唔講錯。
+   15 秒未掛到：自動掛好（攞起咗就由頭再計 15 秒）。偵測、揸／放門檻全部沿用 Level 5，一個數都冇改。 */
+const XMAS5_LANE_WIDE = 0.25, XMAS5_LANE_TALL = 0.20;   // 枱面佔畫面高度（橫向／直向）
+const XMAS5_LANE_COLOR = '#1f5a3a', XMAS5_LANE_TRIM = '#f2c230';   // 深綠枱布：紅、金、銀、藍色飾物都睇得清楚
+const XMAS5_ZONE_PAD = 0.08;                 // 樹邊放寬幾多（佔畫面短邊），另外再加件飾物半個半徑
+const XMAS5_STAR_SPOT = { fx:0.10, fy:0.22 };  // 細星星預設位（自動掛好先用）
+const XMAS5_BIG_STAR_FOCUS = 0.12;           // 放大星星嗰陣鏡頭對住樹身邊度（佔樹高）
+const XMAS5_FLOAT_MS = 150;                  // 飄返枱面嘅快慢
+const XMAS5_NAMES = {
+  lights:{ zh:'燈飾', en:'the lights' }, orn:{ zh:'飾物', en:'an ornament' }, gift:{ zh:'禮物', en:'a present' },
+  star:{ zh:'星星', en:'the star' }, bigstar:{ zh:'大星星', en:'the big star' }, small:{ zh:'星星', en:'a star' },
+};
+const XMAS5_LANE_AWAY_MS = 700;               // 影相嗰陣枱面收埋要幾耐
+// 枱面而家仲有幾多（1＝成張；0＝收埋晒）。完成影相嗰陣枱面慢慢落返去，棵樹佔返成個畫面。
+function xmas5LaneK(){
+  const l=xmasStory.l5;
+  if(!xmasStory.finale){ l.awayAt=0; return 1; }
+  if(!l.awayAt) l.awayAt=nowMs();
+  return 1-xmasEase((nowMs()-l.awayAt)/XMAS5_LANE_AWAY_MS);
+}
+function xmas5LaneFrac(cw,ch){ return (ch>cw?XMAS5_LANE_TALL:XMAS5_LANE_WIDE)*xmas5LaneK(); }
+function xmas5SceneH(cw,ch){ return Math.round(ch*(1-xmas5LaneFrac(cw,ch))); }
+// 枱面上件飾物畫幾大：唔可以高過枱面（攞起嘅範圍照用 Level 5 原本嗰個大半徑，冇縮細）
+function xmas5ItemVisualRadius(cw,ch,r){ return Math.max(24,Math.min(r,(ch-xmas5SceneH(cw,ch))*0.5-8)); }
+function xmas5HomeSpot(cw,ch){ const top=xmas5SceneH(cw,ch); return { x:cw*0.5, y:(top+ch)/2 }; }
+function xmas5Name(action,k){ return XMAS5_NAMES[action==='star'&&k>=1?'bigstar':action]||XMAS5_NAMES.orn; }
+// 而家要病人攞邊一件：過場、角色講嘢、休息、跳舞、動畫播緊、影相嗰陣冇（枱面清空）
+function xmas5WantedItem(){
+  if(!isXmas5Game()||!xmasStory.active||xmasStory.ended||xmasStory.finale||xmasStory.anim.phase!=='idle') return null;
+  const s=xmasCurrentStep();
+  if(!s||s.kind!=='rep') return null;
+  const k=s.loop?xmasStory.smallStars:s.k;
+  return { action:s.action, k, key:xmasStory.rounds+':'+s.action+':'+k };
+}
+function xmas5LiveItem(){ return foods.find(f=>!f.removed&&f.type==='xmas_item')||null; }
+function drawXmas5Item(ctx,it,x,y,r){
+  const pal=XMAS_LIGHT_PALETTES[xmasStory.palette]||XMAS_LIGHT_PALETTES[0];
+  if(it.action==='lights') drawXmasGarlandItem(ctx,x,y,r*2.4,pal);
+  else if(it.action==='orn') drawXmasSprite(ctx,xmasStory.ornList[it.k]||'bauble',x,y,r*1.9);
+  else if(it.action==='gift') drawXmasSprite(ctx,xmasStory.giftList[it.k]||'gift_red',x,y,r*1.8);
+  else if(it.action==='star'&&it.k>=1) drawXmasTopStar(ctx,x,y,r*1.7,0.5);
+  else drawXmasSprite(ctx,'star_small',x,y,r*1.9);
+}
+function xmas5Layout(){
+  const cw=gameCanvas.width, ch=gameCanvas.height, sceneH=xmas5SceneH(cw,ch), c=xmasStory.cam&&xmasStory.cam.cur;
+  return { cw, ch, sceneH, X:xmasGeometry(cw,sceneH), cam:c?{ z:c.z||1, ox:c.ox||0, oy:c.oy||0 }:{ z:1, ox:0, oy:0 } };
+}
+// 畫面位置 → 樹上面嘅位置（fx＝離樹中線，佔樹闊；fy＝由樹頂落，佔樹高）
+function xmas5ToTree(L,x,y){
+  const T=L.X.tree, px=(x-L.cam.ox)/L.cam.z, py=(y-L.cam.oy)/L.cam.z;
+  return { fx:(px-T.cx)/T.w, fy:(py-T.top)/T.h };
+}
+/* 喺呢度放手算唔算「擺咗上樹」：好鬆。樹身輪廓四邊再放寬一截；禮物連樹底地下都算，大星星連樹頂上面都算；
+   細聖誕樹嗰陣枱面以上邊度都算。只有仲喺枱面、或者離棵樹好遠先唔算。 */
+function xmas5InZone(L,want,x,y,vr){
+  if(y>L.sceneH+vr*0.3) return false;
+  if(want.action==='small') return true;
+  const T=L.X.tree, pad=(Math.min(L.cw,L.sceneH)*XMAS5_ZONE_PAD+vr*0.5)/L.cam.z, mx=pad/T.w, my=pad/T.h;
+  const p=xmas5ToTree(L,x,Math.min(y,L.sceneH));
+  if(p.fy>=-my&&p.fy<=1+my&&Math.abs(p.fx)<=xmasTreeEdge(Math.max(0.02,Math.min(0.86,p.fy)))+mx) return true;
+  if(want.action==='gift') return p.fy>=0.80-my&&p.fy<=1.22+my&&Math.abs(p.fx)<=0.70+mx;
+  // 大星星：樹頂附近成條闊柱都算（鏡頭對住樹頂，畫面大半係天空，唔好要病人對得好準）
+  if(want.action==='star'&&want.k>=1) return p.fy>=-0.60-my&&p.fy<=0.40+my&&Math.abs(p.fx)<=0.50+mx;
+  return false;
+}
+// 已經掛咗喺樹身嘅飾物同細星星（新嗰件唔可以遮住佢哋）
+function xmas5Taken(){
+  const out=[];
+  xmasStory.orns.forEach((id,i)=>{ if(id&&xmasStory.ornSpots[i]) out.push(xmasStory.ornSpots[i]); });
+  if(xmasStory.star5&&xmasStory.starStep>=1) out.push(xmasStory.star5);
+  return out;
+}
+function xmas5OrnInside(fx,fy){ return fy>=0.16&&fy<=0.84&&Math.abs(fx)<=Math.max(0,xmasTreeEdge(fy)-0.07); }
+// 病人放手嗰個位 → 樹身入面最近嘅位；如果遮住之前嗰件，就喺隔離搵個空位（先搵左右，再搵斜上斜下）
+function xmas5SnapOrn(T,fx,fy){
+  const y=Math.max(0.16,Math.min(0.84,fy)), lim=Math.max(0,xmasTreeEdge(y)-0.07), x=Math.max(-lim,Math.min(lim,fx));
+  const taken=xmas5Taken(), gap=T.h*XMAS_ORN_H*0.95;
+  const clear=(ax,ay)=>taken.every(q=>Math.hypot((ax-q.fx)*T.w,(ay-q.fy)*T.h)>=gap);
+  if(clear(x,y)) return { fx:x, fy:y };
+  const angles=[0,Math.PI,Math.PI*0.25,Math.PI*0.75,-Math.PI*0.25,-Math.PI*0.75,Math.PI*0.5,-Math.PI*0.5];
+  for(let ring=1;ring<=10;ring++){
+    const d=gap*0.5*ring;
+    for(const a of angles){
+      const cx=x+Math.cos(a)*d/T.w, cy=y+Math.sin(a)*d/T.h;
+      if(xmas5OrnInside(cx,cy)&&clear(cx,cy)) return { fx:cx, fy:cy };
+    }
+  }
+  return { fx:x, fy:y };
+}
+// 定好今次掛喺邊：x 係 null＝用預設位（自動掛好）。燈飾、禮物、大星星有固定位，唔使定。
+function xmas5Settle(L,want,x,y){
+  const isOrn=want.action==='orn', isStar=want.action==='star'&&want.k===0;
+  if(!isOrn&&!isStar) return;
+  const pre=isOrn?XMAS_ORN_SPOTS[want.k%XMAS_ORN_SPOTS.length]:XMAS5_STAR_SPOT;
+  const p=x==null?pre:xmas5ToTree(L,x,Math.min(y,L.sceneH));
+  const spot=xmas5SnapOrn(L.X.tree,p.fx,p.fy);
+  if(isOrn) xmasStory.ornSpots[want.k]=spot; else xmasStory.star5=spot;
+}
+// 病人喺棵樹度打開隻手：算唔算掛到。算＝開始掛上去嘅動畫；唔算＝乜都唔做（件飾物飄返枱面）
+function xmas5TryPlace(item){
+  const want=xmas5WantedItem();
+  if(!want||!item||item.xmasKey!==want.key) return false;
+  const L=xmas5Layout(), vr=item.visualR||item.r;
+  if(!xmas5InZone(L,want,item.x,item.y,vr)) return false;
+  xmas5Settle(L,want,item.x,item.y);
+  startXmasAction(false,{ x:item.x, y:item.y, size:vr*2 });
+  return xmasStory.anim.phase==='fly';
+}
+function xmas5OverTree(item){
+  const want=xmas5WantedItem();
+  if(!want||!item) return false;
+  return xmas5InZone(xmas5Layout(),want,item.x,item.y,item.visualR||item.r);
+}
+// 15 秒自動掛好：件飾物由而家嘅位（枱面或者病人手上）自己飛上樹。照計一下，另外記低係自動。
+function xmas5AutoHang(){
+  const want=xmas5WantedItem();
+  if(!want) return false;
+  const L=xmas5Layout(), f=xmas5LiveItem(), home=xmas5HomeSpot(L.cw,L.ch);
+  const from=f?{ x:f.x, y:f.y, size:(f.visualR||f.r)*2 }:{ x:home.x, y:home.y, size:(L.ch-L.sceneH)*0.8 };
+  if(f){ if(f.held) xmas5ReleaseHeld(); f.removed=true; }
+  xmas5Settle(L,want,null,null);
+  startXmasAction(true,from);
+  if(xmasStory.anim.phase!=='fly') return false;
+  xmasStory.autoReps++;
+  score+=10; correctCount++; updateHUD();
+  return true;
+}
+// 每幀：枱面上面應該有邊件就擺邊件；唔啱嗰件收走；放低咗嘅飄返枱面中間
+function xmas5Tick(cw,ch){
+  const l5=xmasStory.l5, now=nowMs(), dt=Math.max(0,Math.min(250,now-(l5.lastMs||now)));
+  l5.lastMs=now;
+  const want=state.running?xmas5WantedItem():null;
+  foods.forEach(f=>{
+    if(f.removed||f.type!=='xmas_item') return;
+    if(!want||f.xmasKey!==want.key){ if(f.held) xmas5ReleaseHeld(); f.removed=true; }
+  });
+  let item=xmas5LiveItem();
+  if(want&&!item&&!state.paused){ ensureFoodCount(); item=xmas5LiveItem(); }
+  if(!want) l5.back=null;
+  if(item&&!item.held){
+    const home=xmas5HomeSpot(cw,ch), dx=home.x-item.x, dy=home.y-item.y;
+    if(Math.hypot(dx,dy)<1.5){ item.x=home.x; item.y=home.y; }
+    else{ const e=1-Math.exp(-dt/XMAS5_FLOAT_MS); item.x+=dx*e; item.y+=dy*e; }
+    item.baseX=home.x; item.baseY=home.y;
+  }
+  const held=!!(item&&item.held);
+  if(held&&!l5.held) xmasStory.waitMs=0;   // 攞起咗：15 秒由頭再計
+  l5.held=held;
+}
+// 橫額：一次只講一樣（未攞 → 攞起；攞住 → 擺上樹；到咗樹 → 打開隻手；掛到 → 讚）
+function xmas5BannerText(step,k,fly){
+  if(fly) return step.action==='gift'?dealText('放好喇！','Well done!'):dealText('掛好喇！','Well done!');
+  const item=xmas5LiveItem();
+  if(item&&item.held){
+    if(xmas5OverTree(item)) return dealText('打開隻手','Open your hand');
+    return step.action==='small'?dealText('擺上細聖誕樹','Put it on the small tree'):dealText('擺上聖誕樹','Put it on the tree');
+  }
+  const nm=xmas5Name(step.action,k);
+  return dealText('揸拳頭，攞起'+nm.zh,'Make a fist to pick up '+nm.en);
+}
+function xmas5StepSay(step){ return '揸拳頭，攞起'+xmas5Name(step.action,step.loop?0:step.k).zh+'。'; }
+// 掛上去嘅動畫：由病人放手嗰個位飛去樹上面嗰個位，縮返啱大細，搖一搖
+function drawXmas5Fly(ctx,X,z,to,anim,act,k,animP,settle,arriving,palette){
+  const from=anim.from||to, size0=Math.max(40,(anim.from&&anim.from.size)||X.gs), big=act==='star'&&k>=1;
+  const id=act==='orn'?xmasStory.ornList[k]:act==='gift'?xmasStory.giftList[k]:'star_small';
+  const h0=size0*(act==='gift'?0.90:big?0.85:0.95);
+  if(!arriving){
+    const p=laundryPathPos(from,to,animP/0.3,Math.min(X.m*0.05,Math.hypot(to.x-from.x,to.y-from.y)*0.12));
+    if(act==='lights') drawXmasGarlandItem(ctx,p.x,p.y,size0*1.2,palette);
+    else if(big) drawXmasTopStar(ctx,p.x,p.y,h0,0.5);
+    else drawXmasSprite(ctx,id,p.x,p.y,h0);
+    return;
+  }
+  if(act==='lights') return;   // 燈飾：樹上面嗰圈自己畫出嚟
+  const destH=(big?X.starPoint(XMAS_STAR_PATH.length-1).h:act==='orn'?X.ornSpot(k).h:act==='gift'?X.giftSpot(k).h:act==='star'?X.star5Spot().h:X.smallSpot(k).h)*z;
+  const sz=h0+(destH-h0)*clamp01(settle/0.35);
+  if(big) drawXmasTopStar(ctx,to.x,to.y,sz,0.5+0.5*settle);
+  else if(act==='gift') drawXmasSprite(ctx,id,to.x,to.y-Math.abs(Math.sin(settle*Math.PI*2))*destH*0.28*(1-settle),sz);
+  else drawXmasSprite(ctx,id,to.x,to.y,sz,Math.sin(settle*Math.PI*4)*0.26*(1-settle));
+}
+// Level 5 成個畫面：上面係聖誕樹場景（同 Level 3／4 同一套），最底係枱面
+function drawXmas5(ctx,cw,ch){
+  const sceneH=xmas5SceneH(cw,ch), css=cw/Math.max(1,gameCanvas.clientWidth||cw);
+  drawXmasScene(ctx,cw,sceneH);
+  xmas5Tick(cw,ch);
+  ctx.save();
+  if(ch-sceneH<2){ ctx.restore(); return; }
+  ctx.fillStyle=XMAS5_LANE_COLOR; ctx.fillRect(0,sceneH,cw,ch-sceneH);
+  ctx.fillStyle=XMAS5_LANE_TRIM; ctx.fillRect(0,sceneH,cw,Math.max(4,Math.round(6*css)));
+  ctx.restore();
+}
+function xmasPick(pool,n,round){
+  const L=pool.length, off=((Math.max(1,round)-1)*n)%L;
+  return Array.from({length:n},(_,i)=>pool[(off+i)%L]);
+}
+// 故事劇本：scene 步驟自動播放（唔使抬手）；rep 步驟要抬臂達標一次。
+function buildXmasSteps(round){
+  const steps=[], r=Math.max(1,round||1), last=XMAS_STAGES.length-1;
+  if(r>1) steps.push({ kind:'scene', cut:'again', stage:0, ms:XMAS_AGAIN_MS,
+    text:'第 '+r+' 棵聖誕樹', en:'Tree '+r, say:'做得好，再佈置多一棵。' });
+  XMAS_STAGES.forEach((st,si)=>{
+    steps.push({ kind:'scene', cut:'intro', stage:si, ms:XMAS_INTRO_MS, text:st.intro, en:st.introEn, say:st.intro });
+    for(let k=0;k<st.n;k++) steps.push({ kind:'rep', action:st.key, stage:si, k, n:st.n, text:st.text, en:st.textEn, say:st.say });
+    if(si<last){
+      // 角色跳住行入嚟，企定先講嗰句
+      steps.push({ kind:'scene', cut:'praise', stage:si, ms:XMAS_PRAISE_MS, sayAtMs:XMAS_WALK_IN_MS, text:st.praise, en:st.praiseEn, say:st.praise });
+      // 做完頭兩個階段（6 下）：放低隻手抖一抖，讀完再停 4 秒
+      if(st.restAfter) steps.push({ kind:'scene', cut:'rest', stage:si, ms:XMAS_REST_SAY_MS+XMAS_REST_MS,
+        text:'放低隻手抖一抖', en:'Put your hand down and rest', say:'放低隻手抖一抖。' });
+      // 講完跳完：角色跳住行去另一邊，出晒畫面先開始下一個階段
+      steps.push({ kind:'scene', cut:'bye', stage:si, ms:XMAS_WALK_OUT_MS, text:'', en:'', say:'' });
+    }
+  });
+  steps.push({ kind:'scene', cut:'done', stage:last, ms:XMAS_DONE_MS, end:true, sayAtMs:XMAS_DONE_SAY_AT_MS,
+    text:XMAS_STAGES[last].praise, en:XMAS_STAGES[last].praiseEn, say:'聖誕樹佈置好喇，聖誕快樂！' });
+  return steps;
+}
+// 做完大樹、時間唔多：幫隔離棵細聖誕樹掛星星（做到夠鐘為止，做幾多都算）
+function buildXmasSmallSteps(){
+  const last=XMAS_STAGES.length-1;
+  return [
+    { kind:'scene', cut:'small', stage:last, ms:XMAS_SMALL_INTRO_MS, text:'仲有少少時間', en:'There is a little time left', say:'仲有少少時間。' },
+    { kind:'rep', action:'small', stage:last, loop:true, k:0, n:0, text:'掛星星', en:'Hang stars', say:'幫隔離棵細聖誕樹掛星星。' },
+  ];
+}
+function xmasRepCount(steps){ return steps.filter(s=>s.kind==='rep'&&!s.loop).length; }
+function resetXmasStory(){
+  xmasBgStop();
+  xmasStory.active=false; xmasStory.steps=[]; xmasStory.idx=0; xmasStory.stepStartedMs=0; xmasStory.stage=0;
+  xmasStory.rounds=0; xmasStory.palette=0; xmasStory.snowTree=false; xmasStory.ornList=[]; xmasStory.giftList=[];
+  xmasStory.lights=0; xmasStory.orns=[]; xmasStory.gifts=[]; xmasStory.starStep=0; xmasStory.topLit=false;
+  xmasStory.small=false; xmasStory.smallStars=0; xmasStory.repsDone=0; xmasStory.totalReps=0; xmasStory.autoReps=0;
+  xmasStory.completed=false; xmasStory.doneBurst=false;
+  xmasStory.anim={ phase:'idle', startedMs:0, step:null, fromP:0, k:0, auto:false };
+  xmasStory.rewardMs=2600; xmasStory.spokenKey=''; xmasStory.ended=false; xmasStory.finale=null;
+  xmasStory.waitMs=0; xmasStory.lastTickMs=0; xmasStory.peek=null; xmasStory.peekCount=0; xmasStory.cam=null;
+  xmasStory.playMs=0; xmasStory.lastPlayMs=0; xmasStory.danceCount=0; xmasStory.danceBar=0;
+  xmasStory.ornSpots=[]; xmasStory.star5=null; xmasStory.l5={ back:null, held:false, lastMs:0 };
+  xmasChipRects=[]; xmasBannerRect=null; xmasStory.holdRect=null;
+}
+// 開新一棵：第 2、4……棵係白雪聖誕樹，燈飾同飾物換另一套。之前嘅總數（包括自動掛好）照保留。
+function beginXmasStory(roundsDone,totalReps,autoReps,peekCount,play){
+  resetXmasStory();
+  if(play){ xmasStory.playMs=Math.max(0,play.playMs||0); xmasStory.danceCount=Math.max(0,play.danceCount||0); }   // 跳舞休息嘅計時跨樹照計
+  xmasStory.rounds=Math.max(0,roundsDone||0);
+  xmasStory.totalReps=Math.max(0,totalReps||0);
+  xmasStory.autoReps=Math.max(0,autoReps||0);
+  xmasStory.peekCount=Math.max(0,peekCount||0);
+  const round=xmasStory.rounds+1;
+  xmasStory.palette=(round-1)%XMAS_LIGHT_PALETTES.length;
+  xmasStory.snowTree=round%2===0;
+  xmasStory.ornList=xmasPick(XMAS_ORN_POOL,XMAS_STAGES[1].n,round);
+  xmasStory.giftList=xmasPick(XMAS_GIFT_POOL,XMAS_STAGES[2].n,round);
+  xmasStory.steps=buildXmasSteps(round);
+  xmasStory.active=true; xmasStory.stepStartedMs=nowMs();
+}
+// 大樹保持佈置好嘅樣，隔離加一棵細樹
+function beginXmasSmallTree(){
+  xmasStory.small=true; xmasStory.smallStars=0;
+  xmasStory.steps=buildXmasSmallSteps(); xmasStory.idx=0; xmasStory.stepStartedMs=nowMs();
+  xmasStory.stage=XMAS_STAGES.length-1; xmasStory.spokenKey=''; xmasStory.waitMs=0;
+}
+function xmasCurrentStep(){ return xmasStory.steps[xmasStory.idx]||null; }
+function xmasNextRepStep(){
+  for(let i=xmasStory.idx;i<xmasStory.steps.length;i++) if(xmasStory.steps[i].kind==='rep') return xmasStory.steps[i];
+  return null;
+}
+// 由呢步開始，去到下一個 rep 步驟之前嘅所有 scene 步驟總時長（獎勵週期要蓋住佢哋）
+function xmasSceneMsUntilNextRep(fromIdx){
+  let ms=0;
+  for(let i=fromIdx;i<xmasStory.steps.length;i++){
+    const s=xmasStory.steps[i];
+    if(s.kind==='rep') break;
+    ms+=s.ms||0;
+  }
+  return ms;
+}
+function xmasGoToStep(i){
+  xmasStory.idx=Math.min(i,xmasStory.steps.length-1);
+  xmasStory.stepStartedMs=nowMs(); xmasStory.waitMs=0;
+  const cur=xmasCurrentStep();
+  if(cur){
+    xmasStory.stage=cur.stage;
+    if(cur.kind==='scene') xmasStory.peek=null;
+    if(cur.cut==='done') playXmasCarol();
+    if(cur.cut==='dance') xmasStory.lastPlayMs=xmasStory.stepStartedMs;   // 跳舞由呢一刻起計
+  }
+}
+// 做完一棵大樹之後：時間多就再嚟一棵，時間少就掛細樹星星
+function xmasAfterTree(){
+  if(state.running&&timeLeft>XMAS_NEW_TREE_MIN_LEFT_S) beginXmasStory(xmasStory.rounds,xmasStory.totalReps,xmasStory.autoReps,xmasStory.peekCount,{ playMs:xmasStory.playMs, danceCount:xmasStory.danceCount });
+  else beginXmasSmallTree();
+}
+/* 跳舞休息：每玩兩分鐘，一個角色跳住行入嚟，喺棵樹前面（靠右邊）跳 30 秒，病人放低手休息，跳完行出去再繼續。
+   唔會打斷一下動作：喺病人做完一下嗰刻先排入去。如果跟住係階段完結（角色講嘢／抖一抖／行出去），等佢哋完咗先跳；
+   成棵樹啱啱做完就留返下一棵先跳；剩返唔夠一分鐘唔再開。 */
+function xmasDanceDue(){ return xmasStory.playMs>=XMAS_DANCE_EVERY_MS&&!!state.running&&timeLeft>=XMAS_DANCE_MIN_LEFT_S; }
+function xmasQueueDance(afterIdx){
+  const steps=xmasStory.steps;
+  let j=afterIdx+1;
+  while(j<steps.length&&steps[j].kind==='scene'&&(steps[j].cut==='praise'||steps[j].cut==='rest'||steps[j].cut==='bye')) j++;
+  const nxt=steps[j];
+  if(!nxt||nxt.end||nxt.cut==='dance') return false;
+  const n=xmasStory.danceCount++, who=XMAS_CHARS[n%XMAS_CHARS.length], side=n%2?'right':'left';
+  const done=steps[afterIdx], view=done&&done.kind==='rep'?{ action:done.action, k:done.k }:null;   // 鏡頭留喺啱啱掛好嗰件嗰度
+  steps.splice(j,0,
+    { kind:'scene', cut:'dance', stage:nxt.stage, who, side, turn:n, view, ms:XMAS_WALK_IN_MS+XMAS_DANCE_MS, sayAtMs:XMAS_WALK_IN_MS,
+      text:'休息一陣，放低隻手', en:'Rest. Put your hand down', say:XMAS_DANCE_SAY },
+    { kind:'scene', cut:'bye', stage:nxt.stage, who, side, view, ms:XMAS_WALK_OUT_MS, text:'', en:'', say:'' });
+  xmasStory.playMs=0; xmasStory.danceBar=0;
+  return true;
+}
+// 跳舞嗰陣一小節一小節咁播歌（danceMs＝角色企定之後過咗幾耐）
+function xmasDanceMusicTick(danceMs){
+  const barMs=4*XMAS_DANCE_BEAT_S*1000, i=Math.floor((danceMs-XMAS_DANCE_MUSIC_AT_MS)/barMs);
+  if(i<0||i>=XMAS_DANCE_BAR_ORDER.length||i<xmasStory.danceBar) return false;
+  xmasStory.danceBar=i+1;
+  playXmasDanceBar(XMAS_DANCE_BARS[XMAS_DANCE_BAR_ORDER[i]]);
+  return true;
+}
+// 15 秒自動掛好嘅計時：只喺「等緊病人舉手」嗰陣計。過場、角色講嘢、休息、暫停、動畫播緊都唔計。
+function xmasWaitingForLift(){
+  if(!xmasStory.active||xmasStory.ended||xmasStory.finale||xmasStory.anim.phase!=='idle') return false;
+  const cur=xmasCurrentStep();
+  if(!cur||cur.kind!=='rep') return false;
+  if(!state.running||state.paused) return false;
+  if(typeof recoveryPauseActive!=='undefined'&&recoveryPauseActive) return false;
+  if(isXmas5Game()) return !!xmas5LiveItem();   // Level 5：枱面有件飾物等緊（或者病人攞住）先計
+  // 獎勵動畫播緊唔計；動畫播完但一直等唔到病人放低手（例如器材遮住）就照計
+  return !shoulderRewardCycle.active||shoulderRewardVisualFinished();
+}
+function xmasTickAutoHang(){
+  const now=nowMs(), last=xmasStory.lastTickMs||now;
+  xmasStory.lastTickMs=now;
+  if(!xmasWaitingForLift()) return false;
+  xmasStory.waitMs+=Math.max(0,Math.min(XMAS_AUTO_TICK_MAX_MS,now-last));
+  if(xmasStory.waitMs<XMAS_AUTO_HANG_MS) return false;
+  return xmasAutoHang();
+}
+/* 自動掛好：唔經偵測，直接當呢一下完成。鈴聲、動畫、分數同自己做一樣；另外記低幾多下係自動。
+   同時開一個獎勵週期，等動畫播完先再接受下一次抬手。 */
+function xmasAutoHang(){
+  if(!xmasWaitingForLift()) return false;
+  if(isXmas5Game()) return xmas5AutoHang();
+  startXmasAction(true);
+  if(xmasStory.anim.phase!=='fly') return false;
+  xmasStory.autoReps++;
+  score+=10; correctCount++; updateHUD();
+  shoulderFlexionCycleAwarded=true;
+  if(shoulderRewardCycle.active) shoulderRewardCycle.reset();
+  startShoulderRewardCycle();
+  shoulderRewardCycle.repetitionReady=true;
+  return true;
+}
+// 每幀：scene 步驟時間到就自動行落一步；夠鐘開燈完結就出成績頁
+function updateXmasStory(){
+  if(!xmasStory.active||xmasStory.ended) return;
+  if(xmasStory.finale){
+    xmasBgMusicTick(false);
+    if(nowMs()-xmasStory.finale.startedMs>=XMAS_FINALE_MS){
+      xmasStory.ended=true;
+      if(state.running) endGame();
+    }
+    return;
+  }
+  // 玩咗幾耐（暫停、分頁喺背景唔計）；跳舞休息嗰 30 秒唔會喺暫停嗰陣偷偷行完
+  const tNow=nowMs(), tGap=Math.max(0,tNow-(xmasStory.lastPlayMs||tNow)), live=!!state.running&&!state.paused;
+  const tUsed=live?Math.min(XMAS_AUTO_TICK_MAX_MS,tGap):0, s0=xmasCurrentStep();
+  xmasStory.lastPlayMs=tNow;
+  if(s0&&s0.cut==='dance'){
+    const held=tGap-tUsed;
+    if(held>0){
+      xmasStory.stepStartedMs+=held;
+      // 暫停咗幾耐，「跳完先再計下一下」嗰段時間都跟住延長幾耐
+      if(shoulderRewardCycle.active&&typeof shoulderRewardCycle.finishAtMs==='number') shoulderRewardCycle.finishAtMs+=held;
+    }
+    if(live) xmasDanceMusicTick(tNow-xmasStory.stepStartedMs-XMAS_WALK_IN_MS);
+  }else xmasStory.playMs+=tUsed;
+  xmasBgMusicTick(xmasBgWanted(s0));
+  let guard=0;
+  while(guard++<12){
+    const s=xmasCurrentStep();
+    if(!s||s.kind!=='scene') break;
+    if(nowMs()-xmasStory.stepStartedMs<s.ms) break;
+    if(s.end){ xmasAfterTree(); break; }
+    xmasGoToStep(xmasStory.idx+1);
+  }
+  // 探頭角色：出現嗰刻講一句短讚好（排最低優先，唔會打斷步驟指示）
+  const pk=xmasStory.peek;
+  if(pk){
+    const t=nowMs()-pk.startedMs;
+    if(t>=0&&!pk.spoken){ pk.spoken=true; try{ speakCantonese(pk.zh,{priority:'praise'}); }catch(e){} }
+    if(t>=XMAS_PEEK_MS) xmasStory.peek=null;
+  }
+  const cur=xmasCurrentStep();
+  if(cur&&xmasStory.anim.phase==='idle'){
+    // 階段句每個階段讀一次；動作句同一階段只讀一次（唔會逐下重複講）
+    const l5=isXmas5Game();
+    const key=cur.kind==='rep'?'rep:'+cur.action+(l5&&cur.action==='star'?':'+cur.k:''):'scene:'+cur.cut+':'+cur.stage+(cur.turn!=null?':'+cur.turn:'');
+    if(xmasStory.spokenKey!==key){
+      if(cur.sayAtMs&&nowMs()-xmasStory.stepStartedMs<cur.sayAtMs) return;
+      xmasStory.spokenKey=key;
+      try{
+        // 做動作嗰步：10 秒冇動作會再讀；過場（休息）唔會重讀。角色嗰句係讚好，排最低優先。
+        if(cur.kind==='rep') stepSay(l5?xmas5StepSay(cur):cur.say);   // Level 5 講「揸拳頭，攞起……」，唔講「舉高隻手」
+        else { stepRepeatClear(); if(cur.say) speakCantonese(cur.say,cur.cut==='praise'?{priority:'praise'}:undefined); }
+      }catch(e){}
+    }
+  }
+  xmasTickAutoHang();
+}
+// 呢一下之後要唔要探頭：每個階段最後一下唔探（跟住角色會全身出場）；細樹每兩粒星探一次
+function xmasPeekAfter(s){
+  if(!s||s.kind!=='rep') return false;
+  if(s.loop) return xmasStory.smallStars%2===1;
+  return s.k<s.n-1;
+}
+function xmasStartPeek(auto,next){
+  const i=xmasStory.peekCount++;
+  const line=XMAS_PEEK_LINES[auto?XMAS_PEEK_AUTO_LINE:i%XMAS_PEEK_LINES.length];
+  xmasStory.peek={ who:XMAS_CHARS[(i+1)%XMAS_CHARS.length], zh:line.zh, en:line.en,
+    startedMs:nowMs()+XMAS_PEEK_DELAY_MS, spoken:false, next:next||null };
+}
+// 抬臂達標（或者自動掛好）：執行而家呢個 rep 步驟嘅動畫（如果而家仲喺 scene，就跳去下一個 rep）
+function startXmasAction(auto,from){
+  if(!xmasStory.active||xmasStory.finale||xmasStory.anim.phase!=='idle') return;
+  let s=xmasCurrentStep();
+  if(!s||s.kind!=='rep'){
+    const next=xmasNextRepStep();
+    if(!next) return;
+    xmasGoToStep(xmasStory.steps.indexOf(next));
+    s=next;
+  }
+  // from＝Level 5 病人放手嗰個位（畫面像素）：件飾物由嗰度飛上樹
+  xmasStory.anim={ phase:'fly', startedMs:nowMs(), step:s, k:s.loop?xmasStory.smallStars:s.k, auto:!!auto, from:from||null,
+    fromP:(auto||from)?0:clamp01(Number(shoulderFlexionState.progress)||0) };
+  xmasStory.waitMs=0;
+  if(!s.loop&&xmasDanceDue()) xmasQueueDance(xmasStory.idx);   // 夠兩分鐘：呢一下之後加一段跳舞休息
+  xmasStory.rewardMs=Math.max(SHOULDER_REWARD_MIN_MS,
+    XMAS_ACTION_MS+XMAS_SCENE_PAD_MS+(s.loop?0:xmasSceneMsUntilNextRep(xmasStory.idx+1)));
+  // 做完一下：鈴聲每下高一個音（新一棵樹由頭開始），等病人知道嗰一下已經計咗
+  playXmasBell(s.loop?xmasStory.smallStars:xmasStory.repsDone);
+  if(xmasPeekAfter(s)) xmasStartPeek(!!auto,{ action:s.action, k:(s.loop?xmasStory.smallStars:s.k)+1 });
+}
+function applyXmasStep(s){
+  if(!s) return;
+  if(s.action==='lights') xmasStory.lights=Math.max(xmasStory.lights,s.k+1);
+  else if(s.action==='orn') xmasStory.orns[s.k]=xmasStory.ornList[s.k];
+  else if(s.action==='gift') xmasStory.gifts[s.k]=xmasStory.giftList[s.k];
+  else if(s.action==='star'){ xmasStory.starStep=Math.max(xmasStory.starStep,s.k+1); if(xmasStory.starStep>=XMAS_STAGES[3].n) xmasStory.topLit=true; }
+  else if(s.action==='small') xmasStory.smallStars++;
+  xmasStory.repsDone++; xmasStory.totalReps++;
+}
+function finishXmasAction(){
+  const s=xmasStory.anim.step;
+  applyXmasStep(s);
+  xmasStory.anim={ phase:'idle', startedMs:0, step:null, fromP:0, k:0, auto:false };
+  xmasStory.waitMs=0;
+  if(!s||s.loop) return;
+  // 動畫完結即推進到下一步（之後嘅 scene 步驟由 updateXmasStory 計時）
+  if(xmasStory.idx===xmasStory.steps.indexOf(s)) xmasGoToStep(xmasStory.idx+1);
+  const nxt=xmasCurrentStep();
+  if(nxt&&nxt.kind==='scene'&&nxt.end){ xmasStory.completed=true; xmasStory.rounds++; xmasStory.repsDone=0; }
+}
+function updateXmasAction(){
+  if(xmasStory.anim.phase!=='fly') return;
+  if(nowMs()-xmasStory.anim.startedMs>=XMAS_ACTION_MS) finishXmasAction();
+}
+function xmasFinaleActive(){ return !!(xmasStory.active&&xmasStory.finale&&!xmasStory.ended); }
+// 後備：畫面冇重畫（例如分頁喺背景）都唔會卡住喺開燈畫面
+function xmasFinaleOverdue(){ return xmasFinaleActive()&&nowMs()-xmasStory.finale.startedMs>=XMAS_FINALE_MS+1500; }
+/* 夠鐘：唔即刻出成績頁，先開燈幾秒。回傳 true＝已經接手（時間停喺 0）。
+   大樹做好咗（或者掛緊細樹星星）＝「一齊影相」；大樹未做完＝「聖誕樹開燈」。做到邊度都當完成。 */
+function xmasTimeUp(){
+  if(!isXmasAnyGame()||!xmasStory.active||xmasStory.ended) return false;
+  if(xmasStory.finale) return true;
+  if(xmasStory.anim.phase==='fly') finishXmasAction();   // 最後嗰一下照計，飾物即時掛好
+  const cur=xmasCurrentStep();
+  const treeDone=xmasStory.small||!!(cur&&cur.kind==='scene'&&cur.end);
+  xmasStory.finale={ kind:treeDone?'photo':'timeup', startedMs:nowMs(), hopIn:treeDone&&!(cur&&cur.kind==='scene'&&cur.end) };
+  xmasStory.peek=null;
+  try{ stepRepeatClear(); speakCantonese(treeDone?'開燈喇，一齊影相！':'時間到喇，聖誕樹開燈！'); }catch(e){}
+  playXmasBell(7);
+  return true;
+}
+// 成績頁一句：只講今次做到幾多（唔同上次比較，冇「未完成」）；自動掛好嘅下數另外寫明
+function xmasSummaryText(){
+  const r=xmasStory.rounds, part=xmasStory.repsDone, stars=xmasStory.smallStars, auto=xmasStory.autoReps;
+  if(r<=0&&xmasStory.totalReps<=0) return '';
+  const autoZh='自動掛好：'+auto+' 下。', autoEn=' Hung automatically: '+auto+'.';
+  if(r>=1){
+    const zh='佈置聖誕樹：今次佈置好 '+r+' 棵聖誕樹'
+      +(xmasStory.small?(stars>0?'，仲幫細聖誕樹掛咗 '+stars+' 粒星星':''):(part>0?'，第 '+(r+1)+' 棵掛咗 '+part+' 件':''))+'。'+autoZh+'聖誕快樂！';
+    const en='Christmas tree: '+r+' tree'+(r>1?'s':'')+' decorated today'
+      +(xmasStory.small?(stars>0?', plus '+stars+' star'+(stars>1?'s':'')+' on the small tree':''):(part>0?'; tree '+(r+1)+' has '+part+' decoration'+(part>1?'s':''):''))+'.'+autoEn+' Merry Christmas!';
+    return dealText(zh,en);
+  }
+  return dealText('佈置聖誕樹：今次掛咗 '+part+' 件（一棵樹 '+XMAS_TREE_REPS+' 件），聖誕樹已經開燈。'+autoZh,
+    'Christmas tree: '+part+' of '+XMAS_TREE_REPS+' decorations hung today, and the tree lights are on.'+autoEn);
+}
+/* ---------- 聲音：全部由程式合成，冇聲音檔 ---------- */
+function xmasTone(actx,freq,t0,dur,vol,type){
+  const o=actx.createOscillator(); o.type=type||'sine'; o.frequency.setValueAtTime(freq,t0);
+  const gn=actx.createGain(); gn.gain.setValueAtTime(0.0001,t0);
+  gn.gain.exponentialRampToValueAtTime(vol,t0+0.012); gn.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(gn); gn.connect(actx.destination); o.start(t0); o.stop(t0+dur+0.03);
+}
+function xmasBellFreq(i){ const n=XMAS_BELL_SCALE.length; return XMAS_BELL_SCALE[((Math.floor(Number(i)||0)%n)+n)%n]; }
+// 鈴聲：第 i 下用音階第 i 個音（Do Re Mi……），高八度做主音，聽落似鐘聲
+function playXmasBell(i){
+  try{
+    const actx=getAudioCtx(), t0=actx.currentTime, f=xmasBellFreq(i);
+    xmasTone(actx,f*2,t0,0.60,0.24); xmasTone(actx,f,t0,0.40,0.10); xmasTone(actx,f*4,t0,0.22,0.05);
+  }catch(e){}
+}
+// 聖誕歌幾秒：《Jingle Bells》副歌頭一句（1857 年出版，樂曲屬公有領域），逐個音合成
+function playXmasCarol(){
+  try{
+    const actx=getAudioCtx(); let t=actx.currentTime+0.05;
+    XMAS_CAROL_NOTES.forEach(n=>{
+      const f=XMAS_CAROL_FREQ[n[0]], dur=n[1]*XMAS_CAROL_BEAT_S;
+      xmasTone(actx,f,t,Math.max(0.22,dur*0.95),0.20,'triangle'); xmasTone(actx,f*2,t,Math.max(0.16,dur*0.6),0.06);
+      t+=dur;
+    });
+  }catch(e){}
+}
+function playXmasDanceBar(bar){
+  try{
+    const actx=getAudioCtx(); let t=actx.currentTime+0.03;
+    (bar||[]).forEach(n=>{
+      const f=XMAS_DANCE_FREQ[n[0]], dur=n[1]*XMAS_DANCE_BEAT_S;
+      xmasTone(actx,f,t,Math.max(0.20,dur*0.92),0.18,'triangle'); xmasTone(actx,f*2,t,Math.max(0.14,dur*0.55),0.05);
+      t+=dur;
+    });
+  }catch(e){}
+}
+/* 背景音樂：用音訊時鐘一小節一小節咁排（拍子穩定），全部經一個總音量掣出聲 */
+function xmasBgGain(actx){
+  if(xmasBg.gain&&xmasBg.actx===actx) return xmasBg.gain;
+  const gn=actx.createGain(); gn.gain.setValueAtTime(0,actx.currentTime); gn.connect(actx.destination);
+  xmasBg.gain=gn; xmasBg.actx=actx; xmasBg.level=0;
+  return gn;
+}
+function xmasBgLevel(actx,level,tc){
+  const gn=xmasBgGain(actx);
+  if(xmasBg.level===level) return;
+  xmasBg.level=level;
+  try{ gn.gain.cancelScheduledValues(actx.currentTime); gn.gain.setTargetAtTime(level,actx.currentTime,tc||0.08); }catch(e){}
+}
+function xmasBgNote(actx,freq,t0,dur,vol){
+  const out=xmasBgGain(actx), ring=Math.min(1.7,Math.max(0.5,dur*1.25));
+  [[freq,vol],[freq*2,vol*0.30]].forEach(pr=>{
+    const o=actx.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(pr[0],t0);
+    const gn=actx.createGain(); gn.gain.setValueAtTime(0.0001,t0);
+    gn.gain.exponentialRampToValueAtTime(pr[1],t0+0.015); gn.gain.exponentialRampToValueAtTime(0.0001,t0+ring);
+    o.connect(gn); gn.connect(out); o.start(t0); o.stop(t0+ring+0.03);
+    xmasBg.nodes.push(o);
+  });
+}
+function xmasBgStop(){
+  xmasBg.on=false;
+  try{
+    if(xmasBg.gain&&xmasBg.actx){
+      xmasBgLevel(xmasBg.actx,0,0.03);
+      const t=xmasBg.actx.currentTime+0.16;
+      xmasBg.nodes.forEach(o=>{ try{ o.stop(t); }catch(e){} });
+    }
+  }catch(e){}
+  xmasBg.nodes=[];
+}
+function xmasBgSpeaking(){
+  try{ if(speechBusyRank()>0) return true; }catch(e){}
+  try{ return !!(window.speechSynthesis&&window.speechSynthesis.speaking); }catch(e){ return false; }
+}
+// 每幀叫一次：on＝而家應該有背景音樂（等緊／掛緊飾物，冇暫停）。回傳今次有冇排咗新一小節。
+function xmasBgMusicTick(on){
+  try{
+    if(!on){ if(xmasBg.on) xmasBgStop(); return false; }
+    const actx=getAudioCtx(), now=actx.currentTime;
+    if(!xmasBg.on){ xmasBg.on=true; xmasBg.nextT=now+XMAS_BG_RESUME_S; }
+    xmasBgLevel(actx,xmasBgSpeaking()?XMAS_BG_DUCK:1,0.10);
+    if(now<xmasBg.nextT-XMAS_BG_AHEAD_S) return false;
+    const song=XMAS_BG_SONGS[xmasBg.song%XMAS_BG_SONGS.length];
+    if(xmasBg.bar>=song.bars.length){   // 一首歌播完：停幾秒先播下一首
+      xmasBg.song=(xmasBg.song+1)%XMAS_BG_SONGS.length; xmasBg.bar=0;
+      xmasBg.nextT=Math.max(now,xmasBg.nextT)+XMAS_BG_GAP_S;
+      return false;
+    }
+    let t=Math.max(now+0.02,xmasBg.nextT);
+    xmasBg.nodes=[];
+    song.bars[xmasBg.bar++].forEach(n=>{
+      const dur=n[1]*song.beat;
+      if(n[0]!=='-') xmasBgNote(actx,XMAS_BG_FREQ[n[0]],t,dur,XMAS_BG_VOL);
+      t+=dur;
+    });
+    xmasBg.nextT=t;
+    return true;
+  }catch(e){ return false; }
+}
+function xmasBgWanted(step){
+  if(!xmasStory.active||xmasStory.ended||xmasStory.finale) return false;
+  if(!state.running||state.paused) return false;
+  if(typeof recoveryPauseActive!=='undefined'&&recoveryPauseActive) return false;
+  if(typeof restPauseActive!=='undefined'&&restPauseActive) return false;
+  return !!step&&step.cut!=='dance'&&step.cut!=='bye'&&step.cut!=='done';
+}
+function xmasBgSongSeconds(i){ const sg=XMAS_BG_SONGS[i]; return sg.bars.length*3*sg.beat; }
+function xmasDanceSongSeconds(){ return XMAS_DANCE_BAR_ORDER.length*4*XMAS_DANCE_BEAT_S; }
+function xmasCarolSeconds(){ return XMAS_CAROL_NOTES.reduce((a,n)=>a+n[1],0)*XMAS_CAROL_BEAT_S; }
+/* ---------- 版面（拉遠嗰陣嘅位置；推近只係用鏡頭放大呢個版面） ---------- */
+function xmasGeometry(cw,ch){
+  const g=shopGeometry(cw,ch,isXmas5Game()), portrait=g.portrait, m=Math.min(cw,ch), css=g.cssScale;   // Level 5 冇角度面板
+  const baseY=ch;                             // 畫面底邊（底部冇步驟格，一次只出一句指示）
+  const floorY=ch-m*0.02;                     // 公仔同禮物企喺呢條線（海旁地磚薄薄一條）
+  const treeFloor=floorY;
+  // 樹頂上面一定留夠位畀大星星：橫向喺頂部按鈕行下面，直向喺橫額下面，唔會頂住橫額同追蹤提示細牌
+  const topLimit=portrait?g.contentTop:g.hudTop+10*css;
+  // 橫向（電視、筆電、平板打橫）：睇成棵樹嗰陣棵樹企正中間、由畫面頂去到地磚，係成棵樹畫得到嘅最大；直向照舊
+  // 樹頂星星喺畫面正中間：右上角按鈕行未伸到中間就頂到畫面頂；細畫面按鈕行會伸到中間，星星就留喺按鈕行下面
+  let treeTop=topLimit;
+  if(!portrait){
+    const hTry=(treeFloor-ch*XMAS_WIDE_TOP)/(1+XMAS_STAR_ABOVE+XMAS_GIFT_BELOW);
+    treeTop=cw*0.5+hTry*XMAS_TOP_STAR_H*0.14+8*css<=cw-XMAS_HUD_BUTTONS_W*css?Math.max(6*css,ch*XMAS_WIDE_TOP):XMAS_HUD_BUTTONS_H*css;
+  }
+  const avail=Math.max(160,treeFloor-treeTop);
+  let h=avail/(1+XMAS_STAR_ABOVE+XMAS_GIFT_BELOW), w=h*XMAS_TREE_ASPECT;
+  const maxW=cw*(portrait?0.50:0.40);
+  if(w>maxW){ w=maxW; h=w/XMAS_TREE_ASPECT; }
+  const cx=cw*(portrait?0.40:0.50);
+  const tree={ cx, top:treeFloor-h*XMAS_GIFT_BELOW-h, w, h };
+  const gs=m*(portrait?0.19:0.21);            // 手上件飾物嘅大細
+  // 手上件飾物等緊嘅位：永遠喺畫面左下角，唔跟鏡頭郁（冇畫箱，淨係見到件飾物）
+  const boxW=Math.min(m*0.18,cw*0.16), boxH=boxW*0.62, boxX=boxW/2+cw*0.012;
+  const box={ x:boxX, y:floorY-boxH/2, w:boxW, h:boxH, mouth:{ x:boxX, y:floorY-boxH-gs*0.18 } };
+  // 探頭角色：畫面右下角由畫面底升上嚟。left／top＝佢企嗰個角落嘅範圍
+  const peekFullH=Math.min(m*XMAS_PEEK_SIZE,(baseY-topLimit)*0.42), peekShow=peekFullH*XMAS_PEEK_SHOW, peekColW=peekFullH*0.78+6*css;
+  const peek={ fullH:peekFullH, show:peekShow, colW:peekColW, left:cw-peekColW, top:baseY-peekShow-8*css };
+  // 樹右邊：橫額（橫向）、角色公仔、細聖誕樹
+  const sideX0=cx+w*0.60+14*css, sideX1=cw-10*css, sideW=Math.max(80,sideX1-sideX0);
+  const bubbleFont=Math.round(g.bannerFont*0.9);
+  const famRoom=floorY-g.bannerY-bubbleFont*3.3-16*css;
+  const famH=Math.max(70,Math.min(m*(portrait?0.30:0.52),portrait?ch*0.24:famRoom,sideW/0.80));
+  const smallH=Math.min(h*0.56,(sideW*0.46)/XMAS_TREE_ASPECT), smallW=smallH*XMAS_TREE_ASPECT;
+  const small={ cx:sideX0+sideW*0.24, top:treeFloor-smallH*1.02, w:smallW, h:smallH };
+  const fam={ x:sideX0+sideW*(portrait?0.50:0.55), bottom:floorY, h:famH };
+  const famSmall={ x:sideX0+sideW*0.76, bottom:floorY, h:Math.min(famH,sideW*0.46/0.80) };
+  // 階段完結同跳舞休息：鏡頭唔拉遠（照舊係掛飾物嗰個近鏡），角色跳入嚟企喺畫面右邊、棵樹前面，畫到好大（容易認、夠開心）；
+  // 鏡頭向左讓少少位，等角色大部分身體唔遮住棵樹；頭頂留位畀對話框。sway＝跳舞時左右踏步嘅幅度
+  // 橫向：推近嘅樹最闊佔畫面九成，讓位後樹右邊去到 0.85 個樹闊；角色闊度封頂，保證重疊少過一半
+  const stageRoom=portrait?Infinity:(cw-8*css-cw*XMAS_ZOOM_WIDTH_MAX*(1-XMAS_STAGE_TREE_CUT))/(1+XMAS_STAGE_SWAY-XMAS_STAGE_COVER_MAX)/XMAS_STAGE_ASPECT;
+  const stageH=Math.max(Math.min(famH,stageRoom),Math.min(ch*XMAS_STAGE_CHAR_H,floorY-topLimit-bubbleFont*3.8,cw*0.62/0.80,stageRoom));
+  const stageW=stageH*XMAS_STAGE_ASPECT, stageSway=Math.max(0,Math.min(stageW*XMAS_STAGE_SWAY,(cw-8*css-stageW)/2));
+  const stage={ x:cw-8*css-stageW/2-stageSway, bottom:floorY, h:stageH, w:stageW, sway:stageSway };
+  // 影相：橫向四個角色企埋一排；直向分前後兩排（好似大合照），全部喺樹右邊
+  let group, speakerIndex;
+  if(portrait){
+    const gh=Math.max(60,Math.min(famH,(sideW/2)/0.80)), colL=sideX0+sideW*0.27, colR=sideX0+sideW*0.73;
+    group=[ { x:colL, bottom:floorY-gh*0.62, h:gh }, { x:colR, bottom:floorY-gh*0.62, h:gh }, { x:colL, bottom:floorY, h:gh }, { x:colR, bottom:floorY, h:gh } ];
+    speakerIndex=1;
+  }else{
+    // 橫向大合照：棵樹喺正中間，兩個角色企左邊、兩個企右邊，畫得夠大（企埋啲，似大合照）
+    const edge=6*css, room=cx-w/2+w*XMAS_GROUP_OVER_TREE-edge, half=XMAS_STAGE_ASPECT/2;
+    const gh=Math.max(60,Math.min(ch*XMAS_GROUP_CHAR_H,room/(XMAS_STAGE_ASPECT+0.56),floorY-topLimit-bubbleFont*3.8));
+    const inner=cx-w/2+w*XMAS_GROUP_OVER_TREE-gh*half, outer=Math.max(edge+gh*half,inner-gh*0.80);   // 靠住棵樹企，唔會出界
+    group=[ { x:outer, bottom:floorY, h:gh, from:'left' }, { x:inner, bottom:floorY, h:gh, from:'left' },
+            { x:cw-inner, bottom:floorY, h:gh, from:'right' }, { x:cw-outer, bottom:floorY, h:gh, from:'right' } ];
+    speakerIndex=XMAS_CHARS.length-1;
+  }
+  // 睇成棵樹嗰陣（橫向）：橫額喺右上角、樹頂星星旁邊開始
+  const wideBanner=portrait?null:{ x0:Math.min(sideX1-Math.min(300*css,cw*0.30),cx+h*0.15+12*css), x1:sideX1 };
+  return {
+    g, portrait, m, baseY, floorY, treeFloor, topLimit, tree, gs, box, peek, small, fam, famSmall, stage, group, speakerIndex, bubbleFont,
+    side:{ x0:sideX0, x1:sideX1 },
+    banner:wideBanner,
+    bubbleMaxW:portrait?Math.max(180*css,sideX1-(cx+w*0.5)-6*css):sideW,   // 直向：對話框唔好遮住棵樹
+    ringPoint(T,k,u){ const r=XMAS_RINGS[k], hw=T.w*r.hw; return { x:T.cx-hw+2*hw*u, y:T.top+T.h*r.fy+T.h*0.035*Math.sin(u*Math.PI) }; },
+    ornSpot(k){ const s=xmasStory.ornSpots[k]||XMAS_ORN_SPOTS[k%XMAS_ORN_SPOTS.length]; return { x:tree.cx+tree.w*s.fx, y:tree.top+tree.h*s.fy, h:tree.h*XMAS_ORN_H }; },
+    star5Spot(){ const s=xmasStory.star5||XMAS5_STAR_SPOT; return { x:tree.cx+tree.w*s.fx, y:tree.top+tree.h*s.fy, h:tree.h*XMAS_ORN_H }; },   // Level 5 細星星
+    giftSpot(k){ const s=XMAS_GIFT_SPOTS[k%XMAS_GIFT_SPOTS.length], gh=tree.h*s.h; return { x:tree.cx+tree.w*s.fx, y:tree.top+tree.h*s.fy-gh/2, h:gh }; },
+    starPoint(i){ const p=XMAS_STAR_PATH[Math.max(0,Math.min(XMAS_STAR_PATH.length-1,i))]; return { x:tree.cx+tree.w*p.fx, y:tree.top+tree.h*p.fy, h:tree.h*XMAS_TOP_STAR_H*p.s }; },
+    smallSpot(i){ const s=XMAS_SMALL_SPOTS[i%XMAS_SMALL_SPOT_COUNT]; return { x:small.cx+small.w*s[0], y:small.top+small.h*s[1], h:small.h*0.17 }; },
+  };
+}
+// 大星星頂喺樹頂嗰陣佔嘅位（拉遠嗰陣嘅畫布像素）：俾測試同細牌擺位用
+function xmasTopStarRect(X){
+  const p=X.starPoint(XMAS_STAR_PATH.length-1), w=p.h*298/320;
+  return { left:p.x-w/2, right:p.x+w/2, top:p.y-p.h/2, bottom:p.y+p.h/2 };
+}
+// 呢一下要掛去邊（拉遠版面嘅位置同半徑）
+function xmasStepTarget(X,action,k){
+  if(action==='lights'){ const dir=k%2?-1:1, p=X.ringPoint(X.tree,k,dir>0?0:1); return { x:p.x, y:p.y, r:X.tree.h*0.055 }; }
+  if(action==='orn'){ const s=X.ornSpot(k); return { x:s.x, y:s.y, r:s.h*0.62 }; }
+  if(action==='gift'){ const s=X.giftSpot(k); return { x:s.x, y:s.y, r:s.h*0.52 }; }
+  if(action==='star'&&isXmas5Game()){   // Level 5：第一粒係細星星（掛樹身），第二粒係大星星（上樹頂）
+    if(k<1){ const q=X.star5Spot(); return { x:q.x, y:q.y, r:q.h*0.62 }; }
+    const t=X.starPoint(XMAS_STAR_PATH.length-1); return { x:t.x, y:t.y, r:t.h*0.50 };
+  }
+  if(action==='star'){ const b=X.starPoint(k+1); return { x:b.x, y:b.y, r:b.h*0.50 }; }
+  const s=X.smallSpot(k); return { x:s.x, y:s.y, r:s.h*0.70 };
+}
+/* ---------- 階段完結：角色跳住行入嚟 → 跳舞講嘢 → 跳住行去另一邊 ---------- */
+// 由邊一邊入嚟：每個階段、每棵樹輪流換邊（左入右出／右入左出）
+function xmasWalkSide(stage,rounds){ return ((Number(stage)||0)+(Number(rounds)||0))%2?'right':'left'; }
+/* 角色而家喺邊（畫面像素，唔跟鏡頭）。cut＝praise（行入嚟＋講嘢）／dance（行入嚟＋跳 30 秒）／rest（企喺度陪病人休息）／bye（行出去）。
+   回傳：x＝中線、lift＝離地幾高、rot＝身體側一側、phase＝in／talk／rest／out、inX／outX＝出入畫面嘅位（成個角色喺畫面外）。 */
+function xmasWalkPose(X,cw,who,side,cut,elapsedMs,t){
+  const P=X.stage, h=P.h, w=h*(XMAS_CHAR_ASPECT[who]||0.74), off=w*0.62+cw*0.01;
+  const inX=side==='left'?-off:cw+off, outX=side==='left'?cw+off:-off, el=Math.max(0,Number(elapsedMs)||0), tt=Number(t)||0;
+  const walk=(a,b,ms)=>{
+    const p=Math.max(0,Math.min(1,el/ms)), hops=Math.max(2,Math.floor(ms/XMAS_WALK_HOP_MS)), u=p*hops*Math.PI;
+    return { x:a+(b-a)*p, lift:Math.abs(Math.sin(u))*h*0.15, rot:Math.sin(u)*0.09*(b>a?1:-1) };
+  };
+  let o;
+  if(cut==='bye') o=Object.assign({ phase:'out' },walk(P.x,outX,XMAS_WALK_OUT_MS));
+  else if((cut==='praise'||cut==='dance')&&el<XMAS_WALK_IN_MS) o=Object.assign({ phase:'in' },walk(inX,P.x,XMAS_WALK_IN_MS));
+  else if(cut==='dance'){
+    // 跳舞：一下一下彈（大約每秒一下）、左右踏步、每 6 秒一下大跳兼擰轉面
+    const d=el-XMAS_WALK_IN_MS, c=d%6000, big=c<800?Math.sin(c/800*Math.PI):0;
+    o={ phase:'dance', x:P.x+Math.sin(d/1100)*(P.sway||0), lift:Math.abs(Math.sin(d/300))*h*0.07+big*h*0.12, rot:Math.sin(d/300)*0.09, flip:Math.floor(d/6000)%2===1 };
+  }
+  else if(cut==='rest') o={ phase:'rest', x:P.x, lift:Math.abs(Math.sin(tt/420))*h*0.035, rot:Math.sin(tt/520)*0.06 };   // 休息：輕輕搖
+  else o={ phase:'talk', x:P.x, lift:Math.abs(Math.sin(tt/260))*h*0.085, rot:Math.sin(tt/260)*0.08 };                    // 跳舞：一下一下彈
+  o.bottom=P.bottom; o.h=h; o.w=w; o.side=side; o.inX=inX; o.outX=outX;
+  return o;
+}
+/* ---------- 鏡頭 ---------- */
+// 而家應該推近定拉遠：掛緊（同階段句最尾嗰 0.9 秒）推近；角色講嘢、休息、完成、影相拉遠
+function xmasView(step,elapsedMs,finale){
+  if(finale||!step) return { zoom:false };
+  if(step.kind==='rep') return { zoom:true, action:step.action, k:step.loop?xmasStory.smallStars:step.k };
+  // 角色出嚟打氣／跳舞休息：唔拉遠，留喺啱啱掛飾物嗰個近鏡，只係向左讓少少位畀角色
+  if(step.cut==='praise'||step.cut==='rest'||step.cut==='bye'||step.cut==='dance'){
+    const st=XMAS_STAGES[Math.max(0,Math.min(XMAS_STAGES.length-1,step.stage))], v=step.view||{ action:st.key, k:st.n-1 };
+    return { zoom:true, action:v.action, k:v.k, mascot:true };
+  }
+  // 階段開始嗰句：唔拉遠，直接去今個階段嘅近鏡（棵樹夠大，少啲鏡頭郁動）
+  if(step.cut==='intro') return { zoom:true, action:XMAS_STAGES[Math.max(0,Math.min(XMAS_STAGES.length-1,step.stage))].key, k:0 };
+  if(step.cut==='small'&&elapsedMs>=(step.ms||0)-XMAS_ZOOM_MS) return { zoom:true, action:'small', k:0 };
+  return { zoom:false };
+}
+// 推近嗰陣鏡頭對住樹身邊一截（佔樹高）
+function xmasFocusFy(action,k){
+  if(action==='lights') return XMAS_RINGS[Math.max(0,Math.min(XMAS_RINGS.length-1,k))].fy;
+  if(action==='orn') return XMAS_ORN_SPOTS[k%XMAS_ORN_SPOTS.length].fy;
+  if(action==='gift') return 0.95;
+  if(action==='star'&&k>=1&&isXmas5Game()) return XMAS5_BIG_STAR_FOCUS;   // Level 5：鏡頭望低少少，見多啲棵樹，病人易啲對位
+  const a=XMAS_STAR_PATH[Math.max(0,Math.min(XMAS_STAR_PATH.length-2,k))], b=XMAS_STAR_PATH[Math.max(1,Math.min(XMAS_STAR_PATH.length-1,k+1))];
+  return (a.fy+b.fy)/2;
+}
+/* 鏡頭目標：畫面位置 = 版面位置 × z ＋ (ox, oy)。
+   推近：棵樹闊度最多佔畫面 90%，左右樹邊一定喺畫面入面。
+   橫向：棵樹差唔多佔晒成個畫面（左邊留少少位畀手上件飾物），鏡頭對住今次掛嗰件。
+   直向：樹葉最闊嗰截喺最底嗰行（手上件飾物、探頭角色）上面。 */
+function xmasCameraTarget(X,cw,ch,view){
+  if(!view||!view.zoom) return { zoom:false, z:1, ox:0, oy:0, treeW:X.tree.w };
+  const g=X.g, css=g.cssScale, tall=X.portrait, P=X.peek;
+  const bandTop=tall?g.bannerY+g.bannerFont*1.75:g.hudTop+10*css;
+  const bandBottom=tall?P.top:X.baseY-6*css, band=Math.max(80,bandBottom-bandTop);
+  const F=(tall?XMAS_FOCUS_TALL:XMAS_FOCUS)[view.action]||XMAS_FOCUS.orn;
+  const regX0=tall?(isXmas5Game()?8*css:X.box.x+X.box.w/2+8*css):cw*0.07, regX1=tall?(F.column?P.left-4*css:cw-8*css):cw*0.97, regW=Math.max(120,regX1-regX0);
+  const sx=(regX0+regX1)/2, sy=(bandTop+bandBottom)/2;
+  if(view.action==='small'){
+    const S=X.small, z=Math.max(1,Math.min(band/(S.h*1.16),regW/(S.w*1.25)));
+    const wx=S.cx, wy=S.top+S.h*0.50;
+    return { zoom:true, z, ox:sx-wx*z, oy:sy-wy*z, treeW:S.w*z, bandTop, bandBottom, regX0, regX1, sx, sy };
+  }
+  let w=Math.min(cw*XMAS_ZOOM_WIDTH_MAX,regW), h=w/XMAS_TREE_ASPECT;
+  const hMax=band/F.win;
+  if(h>hMax){ h=hMax; w=h*XMAS_TREE_ASPECT; }
+  if(h<X.tree.h){ h=X.tree.h; w=X.tree.w; }       // 唔會細過拉遠嗰陣
+  const z=h/X.tree.h, win=band/h, lim=(a,lo,hi)=>lo>hi?(lo+hi)/2:Math.max(lo,Math.min(hi,a));
+  let c;
+  if(F.anchor==='bottom') c=F.hi-win/2;
+  else{
+    // 睇得晒成個階段範圍就企定唔郁；睇唔晒先跟住今次嗰件上落
+    c=win>=F.hi-F.lo?(F.lo+F.hi)/2:lim(xmasFocusFy(view.action,view.k||0),F.lo+win/2,F.hi-win/2);
+    c=lim(c,-0.32+win/2,1.14-win/2);              // 唔好望出樹頂星星上面／樹幹下面太多
+  }
+  const wx=X.tree.cx, wy=X.tree.top+X.tree.h*c;
+  // 唔好望到地磚下面：畫面底邊最多去到海旁地磚底（放禮物嗰陣地磚都只係薄薄一條）
+  const oy=Math.max(sy-wy*z,ch-ch*z);
+  // 角色企喺右邊嗰陣：成個畫面向左移少少（唔改遠近），棵樹左邊最多出畫面一成半
+  let shift=0;
+  if(view.mascot){
+    const P=X.stage, room=P.x-P.w/2-P.sway+P.w*XMAS_STAGE_OVERLAP;      // 棵樹右邊最多去到呢度
+    shift=Math.max(0,Math.min(sx+w/2-room,sx-w/2+w*XMAS_STAGE_TREE_CUT));
+  }
+  return { zoom:true, z, ox:sx-wx*z-shift, oy, treeW:w, win, centerFy:c, bandTop, bandBottom, regX0, regX1, sx:sx-shift, sy, shift };
+}
+function xmasEase(t){ const e=Math.max(0,Math.min(1,t)); return e<0.5?2*e*e:1-Math.pow(-2*e+2,2)/2; }
+// 而家嘅鏡頭：目標變咗就由而家嘅位置用 0.9 秒慢慢過去
+function xmasCameraNow(target,key){
+  const now=nowMs(), c=xmasStory.cam;
+  if(!c){ xmasStory.cam={ key, from:{ z:1, ox:0, oy:0 }, to:target, startedMs:now-XMAS_ZOOM_MS, cur:{ z:1, ox:0, oy:0 } }; if(target.zoom) xmasStory.cam.startedMs=now; }
+  else if(c.key!==key){ xmasStory.cam={ key, from:{ z:c.cur.z, ox:c.cur.ox, oy:c.cur.oy }, to:target, startedMs:now, cur:c.cur }; }
+  const k=xmasStory.cam, e=xmasEase((now-k.startedMs)/XMAS_ZOOM_MS);
+  k.to=target;
+  k.cur={ z:k.from.z+(target.z-k.from.z)*e, ox:k.from.ox+(target.ox-k.from.ox)*e, oy:k.from.oy+(target.oy-k.from.oy)*e, moving:e<1 };
+  return k.cur;
+}
+/* 探頭角色同氣泡擺喺邊（每次探頭計一次，之後企定）。回傳畫面像素。
+   cams＝探頭期間鏡頭會經過嘅位置（而家嗰個同下一下嗰個），兩個都要唔遮先算安全。
+   avoid.circles／avoid.rects＝版面位置（今次同下次掛嘅位、已經掛好嘅燈飾／飾物／禮物、大星星、細聖誕樹）；avoid.screen＝畫面位置（手上件飾物、橫額）。
+   次序：右下角 → 沿住右邊向上搵 → 都冇位就唔出角色（照講嗰句）。
+   氣泡：角色頭頂 → 角色左邊 → 都遮住飾物或者今次掛嘅位就唔出氣泡。 */
+// 探頭角色唔可以遮住嘅嘢：今次同下次掛嘅位、已經掛好嘅燈飾／飾物／禮物、大星星、細聖誕樹、手上件飾物
+function xmasPeekAvoid(X,act,k,next){
+  const T=X.tree, circles=[xmasStepTarget(X,act,k),next?xmasStepTarget(X,next.action,next.k):null], rects=[];
+  const box2=(q,f)=>({ left:q.x-q.h*f, right:q.x+q.h*f, top:q.y-q.h*0.5, bottom:q.y+q.h*0.5 });
+  const rings=Math.max(xmasStory.lights,act==='lights'?k+1:0), br=T.h*0.03;
+  for(let i=0;i<Math.min(rings,XMAS_RINGS.length);i++){
+    const r=XMAS_RINGS[i], y=T.top+T.h*r.fy;
+    rects.push({ left:T.cx-T.w*r.hw-br, right:T.cx+T.w*r.hw+br, top:y-br, bottom:y+T.h*0.035+br });
+  }
+  xmasStory.orns.forEach((id,i)=>{ if(id) rects.push(box2(X.ornSpot(i),0.5)); });
+  const gifts=Math.max(act==='gift'?k:0,0);
+  XMAS_GIFT_SPOTS.forEach((_,i)=>{ if(xmasStory.gifts[i]||i<gifts) rects.push(box2(X.giftSpot(i),0.7)); });
+  if(act==='star'){ rects.push(box2(X.starPoint(k),0.7),box2(X.starPoint(k+1),0.7)); }
+  if(xmasStory.small){ const M=X.small; rects.push({ left:M.cx-M.w/2, right:M.cx+M.w/2, top:M.top, bottom:M.top+M.h }); }
+  const screen=[{ left:X.box.x-X.box.w/2, right:X.box.x+X.box.w/2, top:X.box.mouth.y-X.gs*0.5, bottom:X.floorY }];
+  return { circles, rects, screen, allowTree:!X.portrait };
+}
+function xmasPeekPlan(X,cw,ch,who,cams,avoid,bubbleSize){
+  const css=X.g.cssScale, P=X.peek, asp=XMAS_CHAR_ASPECT[who]||0.74, pad=6*css, T=X.tree;
+  const list=(cams||[]).filter(Boolean);
+  const overlap=(a,b,p)=>a.left<b.right+p&&a.right>b.left-p&&a.top<b.bottom+p&&a.bottom>b.top-p;
+  const hitsTree=R=>list.some(C=>{
+    const stepY=Math.max(2,T.h*C.z*0.025);
+    for(let y=R.top-pad;y<=R.bottom+pad+stepY;y+=stepY){
+      const yy=Math.min(y,R.bottom+pad), fy=((yy-C.oy)/C.z-T.top)/T.h, e=xmasTreeEdge(fy);
+      if(e>0){
+        const cxS=T.cx*C.z+C.ox, half=T.w*e*C.z;
+        if(cxS+half+pad>R.left&&cxS-half-pad<R.right) return true;
+      }
+    }
+    return false;
+  });
+  const hitsItems=R=>{
+    if((avoid&&avoid.screen||[]).some(r=>r&&overlap(R,r,pad))) return true;
+    return list.some(C=>{
+      const circ=(avoid&&avoid.circles||[]).some(q=>{
+        if(!q) return false;
+        const x=q.x*C.z+C.ox, y=q.y*C.z+C.oy, r=q.r*C.z+pad;
+        const dx=Math.max(R.left-x,0,x-R.right), dy=Math.max(R.top-y,0,y-R.bottom);
+        return dx*dx+dy*dy<r*r;
+      });
+      if(circ) return true;
+      return (avoid&&avoid.rects||[]).some(q=>q&&overlap(R,{ left:q.left*C.z+C.ox, right:q.right*C.z+C.ox, top:q.top*C.z+C.oy, bottom:q.bottom*C.z+C.oy },pad));
+    });
+  };
+  // 橫向棵樹差唔多佔晒成個畫面：角色可以企喺樹葉前面，但一定唔遮住飾物、燈飾、禮物同今次掛嘅位
+  const clear=R=>!hitsItems(R)&&((avoid&&avoid.allowTree)||!hitsTree(R));
+  // 夠位就用正常大細；唔夠位（例如禮物好大件）就用細一級，都係企喺右邊
+  const cands=[];
+  [1,0.8,0.64].forEach(sc=>{
+    const fullH=P.fullH*sc, show=P.show*sc, w=fullH*asp;
+    cands.push({ mode:'corner', x:cw-w/2-6*css, bottom:X.baseY, fullH, w, show,
+      rect:{ left:cw-w-6*css, right:cw-6*css, top:X.baseY-show, bottom:X.baseY } });
+    const sh=fullH*0.80, sw=sh*asp, inW=sw*0.82;
+    for(let b=X.baseY-show*0.4;b-sh>=X.topLimit;b-=sh*0.5){
+      cands.push({ mode:'side', x:cw-inW+sw/2, bottom:b, fullH:sh, w:sw, show:sh, inW, rect:{ left:cw-inW, right:cw, top:b-sh, bottom:b } });
+    }
+  });
+  const char=cands.find(c=>clear(c.rect))||null;
+  let bubble=null;
+  if(char&&bubbleSize){
+    const bw=bubbleSize.w, bh=bubbleSize.h, tail=bubbleSize.tail||0, R=char.rect;
+    const ax=Math.max(6*css,Math.min(cw-6*css-bw,char.x-bw/2));
+    const above={ side:'above', left:ax, right:ax+bw, top:R.top-tail-bh, bottom:R.top-tail, tailX:Math.max(ax+tail,Math.min(ax+bw-tail,char.x)) };
+    const ly=R.top+(R.bottom-R.top)*0.12;
+    const left={ side:'left', left:R.left-tail-bw, right:R.left-tail, top:ly, bottom:ly+bh, tailY:ly+bh*0.5 };
+    const inside=B=>B.left>=4*css&&B.top>=X.topLimit;
+    bubble=[above,left].find(B=>inside(B)&&clear(B))||[above,left].find(B=>inside(B)&&!hitsItems(B))||null;
+  }
+  return { char, bubble };
+}
+function drawXmasSprite(ctx,name,x,y,h,rot,alpha){
+  const im=xmasImage(name);
+  ctx.save(); ctx.translate(x,y); if(rot) ctx.rotate(rot); if(alpha!=null) ctx.globalAlpha=alpha;
+  if(im&&im.complete&&im.naturalWidth){ const w=h*im.naturalWidth/im.naturalHeight; ctx.drawImage(im,-w/2,-h/2,w,h); }
+  else{ ctx.beginPath(); ctx.arc(0,0,h*0.42,0,Math.PI*2); ctx.fillStyle='#e0483e'; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='#3c2814'; ctx.stroke(); }
+  ctx.restore();
+}
+/* ---------- 繪畫 ---------- */
+function drawXmasTreeBody(ctx,T,snow){
+  const im=xmasImage(snow?'tree_snow':'tree');
+  if(im&&im.complete&&im.naturalWidth){ ctx.drawImage(im,T.cx-T.w/2,T.top,T.w,T.h); return; }
+  ctx.save(); ctx.beginPath(); ctx.moveTo(T.cx,T.top); ctx.lineTo(T.cx+T.w*0.46,T.top+T.h*0.82); ctx.lineTo(T.cx-T.w*0.46,T.top+T.h*0.82); ctx.closePath();
+  ctx.fillStyle=snow?'#eef6ff':'#3f9a3f'; ctx.fill(); ctx.lineWidth=4; ctx.strokeStyle='#1d4d22'; ctx.stroke();
+  ctx.fillStyle='#8d5c34'; ctx.fillRect(T.cx-T.w*0.13,T.top+T.h*0.82,T.w*0.26,T.h*0.18); ctx.restore();   // 樹腳係一碌粗樹幹（冇花盆）
+}
+// 聖誕角色：x＝中線，bottom＝腳底，h＝全身高；rot＝搖一搖（以腳底做軸）
+function drawXmasChar(ctx,who,x,bottom,h,rot,flip){
+  const im=xmasImage(who), w=h*(XMAS_CHAR_ASPECT[who]||0.74);
+  if(im&&im.complete&&im.naturalWidth){
+    ctx.save(); ctx.translate(x,bottom); if(rot) ctx.rotate(rot); if(flip) ctx.scale(-1,1); ctx.drawImage(im,-w/2,-h,w,h); ctx.restore();
+  }
+  return { x, top:bottom-h, w };
+}
+// 角色講嘢個框：喺公仔頭頂；太長就喺逗號位分兩行，再唔夠位先縮細字
+function drawXmasBubble(ctx,cw,X,at,text,maxWidth,fontPx,minLeft){
+  if(!at||!text) return null;
+  const fam='px "PingFang TC","Noto Sans TC",sans-serif';
+  let font=fontPx||X.bubbleFont, lines=[text];
+  ctx.save();
+  const wide=()=>{ ctx.font='800 '+font+fam; return Math.max(...lines.map(t=>ctx.measureText(t).width)); };
+  const maxW=Math.max(120,maxWidth||X.bubbleMaxW);
+  if(wide()+font*1.3>maxW){
+    const cut=text.indexOf('，')>0?text.indexOf('，')+1:(text.indexOf(', ')>0?text.indexOf(', ')+1:(text.indexOf('. ')>0?text.indexOf('. ')+1:0));
+    if(cut>0&&cut<text.length-1) lines=[text.slice(0,cut).trim(),text.slice(cut).trim()];
+  }
+  if(wide()+font*1.3>maxW) font=Math.max(16,Math.floor(font*(maxW-font*1.3)/wide()));
+  const bw=Math.min(maxW,wide()+font*1.5), bh=font*(0.75+1.15*lines.length);
+  const pad=8*X.g.cssScale;
+  const lo=minLeft!=null&&minLeft+bw<=cw-pad?Math.max(pad,minLeft):pad;   // 對話框唔好遮住棵樹
+  const bx=Math.max(lo,Math.min(cw-pad-bw,at.x-bw/2)), by=at.top-bh-font*0.55;
+  rrPath(ctx,bx,by,bw,bh,Math.min(22,bh*0.3)); ctx.fillStyle='rgba(255,255,255,0.96)'; ctx.fill();
+  ctx.lineWidth=4; ctx.strokeStyle='#1A6B5A'; ctx.stroke();
+  const tx=Math.max(bx+font,Math.min(bx+bw-font,at.x));
+  ctx.beginPath(); ctx.moveTo(tx-font*0.4,by+bh-2); ctx.lineTo(tx,by+bh+font*0.5); ctx.lineTo(tx+font*0.4,by+bh-2); ctx.closePath();
+  ctx.fillStyle='rgba(255,255,255,0.96)'; ctx.fill(); ctx.stroke();
+  ctx.fillRect(tx-font*0.4+2,by+bh-5,font*0.8-4,6);
+  ctx.fillStyle='#17463d'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='800 '+font+fam;
+  lines.forEach((t,i)=>ctx.fillText(t,bx+bw/2,by+font*(0.95+1.15*i),bw-font*0.5));
+  ctx.restore();
+  return { left:bx, top:by, right:bx+bw, bottom:by+bh };
+}
+// 探頭角色個短氣泡：字細啲，單行
+function xmasPeekBubbleSize(ctx,X,text){
+  const font=Math.round(X.bubbleFont*0.80);
+  ctx.save(); ctx.font='800 '+font+'px "PingFang TC","Noto Sans TC",sans-serif';
+  const tw=ctx.measureText(text).width; ctx.restore();
+  return { w:tw+font*1.3, h:font*1.8, tail:font*0.5, font };
+}
+function drawXmasPeekBubble(ctx,B,text,size){
+  const font=size.font, t=size.tail;
+  ctx.save();
+  rrPath(ctx,B.left,B.top,B.right-B.left,B.bottom-B.top,Math.min(20,(B.bottom-B.top)*0.3)); ctx.fillStyle='rgba(255,255,255,0.97)'; ctx.fill();
+  ctx.lineWidth=4; ctx.strokeStyle='#1A6B5A'; ctx.stroke();
+  ctx.beginPath();
+  if(B.side==='left'){ ctx.moveTo(B.right-2,B.tailY-t*0.7); ctx.lineTo(B.right+t,B.tailY); ctx.lineTo(B.right-2,B.tailY+t*0.7); }
+  else{ ctx.moveTo(B.tailX-t*0.7,B.bottom-2); ctx.lineTo(B.tailX,B.bottom+t); ctx.lineTo(B.tailX+t*0.7,B.bottom-2); }
+  ctx.closePath(); ctx.fillStyle='rgba(255,255,255,0.97)'; ctx.fill(); ctx.stroke();
+  if(B.side==='left') ctx.fillRect(B.right-5,B.tailY-t*0.7+2,6,t*1.4-4); else ctx.fillRect(B.tailX-t*0.7+2,B.bottom-5,t*1.4-4,6);
+  ctx.fillStyle='#17463d'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='800 '+font+'px "PingFang TC","Noto Sans TC",sans-serif';
+  ctx.fillText(text,(B.left+B.right)/2,(B.top+B.bottom)/2+font*0.04,B.right-B.left-font*0.4);
+  ctx.restore();
+}
+function drawXmasScene(ctx,cw,ch){
+  if(!xmasStory.active&&state.running) beginXmasStory();
+  updateXmasAction();
+  updateXmasStory();
+  const X=xmasGeometry(cw,ch), g=X.g, T=X.tree, anim=xmasStory.anim, css=g.cssScale, now=nowMs();
+  const step=anim.step||xmasCurrentStep()||{ kind:'scene', cut:'intro', stage:0, ms:XMAS_INTRO_MS, text:XMAS_STAGES[0].intro, en:XMAS_STAGES[0].introEn };
+  const fly=anim.phase==='fly', l5=isXmas5Game();
+  const animP=fly?clamp01((now-anim.startedMs)/XMAS_ACTION_MS):0;
+  const progress=fly?1:(l5?0:clamp01(Number(shoulderFlexionState.progress)||0));
+  const isRep=step.kind==='rep', act=isRep?step.action:'';
+  const k=isRep?(step.loop?(fly?anim.k:xmasStory.smallStars):step.k):0;
+  const finale=xmasStory.finale;
+  const doneScene=!finale&&step.kind==='scene'&&step.cut==='done';
+  const allOn=!!finale||doneScene||xmasStory.small;
+  const palette=XMAS_LIGHT_PALETTES[xmasStory.palette]||XMAS_LIGHT_PALETTES[0];
+  // 全樹一光一暗：每 2 秒一次，慢慢變（唔係閃）
+  const pulse=allOn?0.5+0.5*Math.sin(now/XMAS_GLOW_PERIOD_MS*Math.PI*2):0.75;
+  // 抬手時件飾物跟住手行；達標後頭 30% 動畫補完餘下嘅路，之後 70% 係掛好嘅動畫
+  const carryP=fly?anim.fromP+(1-anim.fromP)*clamp01(animP/0.3):progress;
+  const settle=fly?clamp01((animP-0.3)/0.7):0, arriving=fly&&animP>=0.3;
+  // 鏡頭
+  const view=xmasView(step,fly?0:now-xmasStory.stepStartedMs,finale);
+  const camTarget=xmasCameraTarget(X,cw,ch,view);
+  const cam=xmasCameraNow(camTarget,(view.zoom?view.action+':'+(view.k||0)+(view.mascot?':m':''):'wide')+'|'+cw+'x'+ch);
+  const z=cam.z, S=p=>({ x:p.x*z+cam.ox, y:p.y*z+cam.oy });
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,cw,ch); ctx.clip();
+  // 背景（維港海旁）同棵樹一齊跟鏡頭郁：推近嗰陣樹腳仲企喺地面
+  if(storySideFlip.on) storySideUpright(ctx,()=>drawXmasBackground(ctx,cw,ch,X.portrait,{ z:cam.z, ox:cw-cam.ox-cam.z*cw, oy:cam.oy })); // 維港照正常方向，仍然跟住鏡頭
+  else drawXmasBackground(ctx,cw,ch,X.portrait,cam);
+  ctx.fillStyle='rgba(255,252,246,'+xmasBgWash(cam?cam.z:1).toFixed(3)+')'; ctx.fillRect(0,0,cw,ch);   // 背景淡少少，等樹同飾物更突出
+  /* ===== 跟鏡頭嘅部分：棵樹同樹上面所有嘢 ===== */
+  ctx.save(); ctx.translate(cam.ox,cam.oy); ctx.scale(z,z);
+  drawXmasTreeBody(ctx,T,xmasStory.snowTree);
+  for(let i=0;i<xmasStory.lights;i++) drawXmasRing(ctx,X,T,i,palette,1,i%2?-1:1,pulse);
+  xmasStory.orns.forEach((id,i)=>{ if(id){ const s=X.ornSpot(i); drawXmasSprite(ctx,id,s.x,s.y,s.h); } });
+  xmasStory.gifts.forEach((id,i)=>{ if(id){ const s=X.giftSpot(i); drawXmasSprite(ctx,id,s.x,s.y,s.h); } });
+  if(l5&&xmasStory.star5&&xmasStory.starStep>=1){ const s=X.star5Spot(); drawXmasSprite(ctx,'star_small',s.x,s.y,s.h); }   // Level 5 細星星
+  // 細聖誕樹（做完大樹、時間唔多先出）
+  if(xmasStory.small){
+    drawXmasTreeBody(ctx,X.small,false);
+    for(let i=0;i<Math.min(xmasStory.smallStars,XMAS_SMALL_SPOT_COUNT);i++){ const s=X.smallSpot(i); drawXmasSprite(ctx,'star_small',s.x,s.y,s.h); }
+  }
+  let starW=null, target=null;
+  if(!finale&&isRep){
+    target=xmasStepTarget(X,act,k);
+    if(act==='star'&&!l5){
+      const a=X.starPoint(k), b=X.starPoint(k+1);
+      const e=fly?anim.fromP+(1-anim.fromP)*(1-Math.pow(1-animP,2.2)):progress;
+      const p={ x:a.x+(b.x-a.x)*e, y:a.y+(b.y-a.y)*e, h:a.h+(b.h-a.h)*e };
+      drawXmasTopStar(ctx,p.x,p.y,p.h,0.3+0.5*e);
+      starW=p;
+    }else if(arriving&&act==='lights'){
+      drawXmasRing(ctx,X,T,k,palette,settle,k%2?-1:1,1);
+    }
+  }
+  // 大星星：階段 4 開始見到；未升嘅時候喺樹邊，升完就喺樹頂
+  const starStageOn=xmasStory.topLit||xmasStory.starStep>0||(step.stage===3&&!xmasStory.small);
+  if(starStageOn&&!(isRep&&act==='star'&&!finale)&&(!l5||xmasStory.topLit)){   // Level 5：大星星喺枱面等，上咗樹頂先喺呢度畫
+    const p=X.starPoint(xmasStory.topLit?XMAS_STAR_PATH.length-1:xmasStory.starStep);
+    drawXmasTopStar(ctx,p.x,p.y,p.h,xmasStory.topLit?(allOn?pulse:1):0.3);
+    starW=p;
+  }
+  // 全身角色：階段完結一個；完成同影相四個一齊，全部企喺樹右邊（直向分前後兩排）
+  let speaker=null;
+  const walkScene=!finale&&step.kind==='scene'&&(step.cut==='praise'||step.cut==='dance'||step.cut==='rest'||step.cut==='bye');
+  const sceneWide=!finale&&step.kind==='scene'&&step.cut==='again';
+  const photo=(finale&&finale.kind==='photo')||doneScene;
+  if(photo){
+    // 四個角色一個跟一個跳入嚟企好：橫向兩個由左、兩個由右；直向全部由右（之前已經喺畫面就唔使再入）
+    const gt=doneScene?now-xmasStory.stepStartedMs:(finale&&finale.hopIn?now-finale.startedMs:1e9);
+    X.group.forEach((p,i)=>{
+      const e=clamp01((gt-i*60)/XMAS_GROUP_IN_MS), u=e*2*Math.PI;
+      const at=drawXmasChar(ctx,XMAS_CHARS[i],p.x+((p.from==='left'?-p.h:cw+p.h)-p.x)*(1-e),p.bottom-(e<1?Math.abs(Math.sin(u))*p.h*0.14:0),p.h,e<1?-Math.sin(u)*0.08:Math.sin(now/700+i*1.3)*0.04);
+      if(i===X.speakerIndex) speaker={ x:p.x, top:p.bottom-p.h, w:at.w, ready:e>=1 };
+    });
+  }else if(sceneWide||(finale&&finale.kind==='timeup')){
+    const who=XMAS_STAGES[Math.max(0,Math.min(XMAS_STAGES.length-1,step.stage))].who;
+    speaker=drawXmasChar(ctx,who,X.fam.x,X.fam.bottom,X.fam.h,Math.sin(now/700)*0.03);
+  }
+  ctx.restore();
+  /* ===== 唔跟鏡頭嘅部分：手上件飾物（左下角）、探頭角色、文字 =====
+     畫面盡量簡單：冇飾物箱、冇黃圈、冇虛線。病人淨係見到棵樹同手上嗰件，舉手就自動掛上樹。 */
+  if(l5&&fly&&!finale&&isRep) drawXmas5Fly(ctx,X,z,S(target),anim,act,k,animP,settle,arriving,palette);
+  if(!l5&&!finale&&isRep&&act!=='star'){
+    const carry=X.gs*(act==='lights'?0.62:act==='small'?0.60:0.78)*(X.portrait?1:XMAS_HOLD_SCALE);
+    const to=S(target), lift=xmasLiftPath(X,cw,ch,act,carry,to);
+    const id=act==='orn'?xmasStory.ornList[k]:act==='gift'?xmasStory.giftList[k]:'star_small';
+    if(!arriving){
+      // 舉手＝件飾物向上升（唔係打橫行）；舉夠之後先飄去樹上面嗰個位
+      const q=fly?anim.fromP:progress, at={ x:lift.x0+(lift.x1-lift.x0)*q, y:lift.y0+(lift.y1-lift.y0)*q };
+      const p=fly?xmasLiftFly(at,to,clamp01(animP/0.3),X.m):at;
+      xmasStory.holdRect={ left:Math.min(lift.x0,lift.x1)-carry*0.6, right:Math.max(lift.x0,lift.x1)+carry*0.6, top:lift.y1-carry*0.6, bottom:X.baseY };
+      // 先畫手掌，再畫件飾物：件飾物成件見到，好似托喺手掌上面
+      drawXmasHand(ctx,cw,ch,p.x,p.y+xmasHandDrop(act,carry,cw,ch));
+      if(act==='lights') drawXmasGarlandItem(ctx,p.x,p.y,carry,palette);
+      else drawXmasSprite(ctx,id,p.x,p.y,carry);
+    }else if(act!=='lights'){
+      // 掛好：縮返啱大細；飾物搖一搖，禮物彈一彈
+      const dest=(act==='orn'?X.ornSpot(k):act==='gift'?X.giftSpot(k):X.smallSpot(k)).h*z;
+      const sz=carry+(dest-carry)*clamp01(settle/0.35);
+      if(act==='gift') drawXmasSprite(ctx,id,to.x,to.y-Math.abs(Math.sin(settle*Math.PI*2))*dest*0.28*(1-settle),sz);
+      else drawXmasSprite(ctx,id,to.x,to.y,sz,Math.sin(settle*Math.PI*4)*0.26*(1-settle));
+    }
+  }
+  // 階段完結／跳舞休息：角色跳住行入嚟企喺畫面右邊、棵樹前面 → 跳舞講嘢 → 跳住行去另一邊（畫喺最前，唔跟鏡頭）
+  let walker=null;
+  if(walkScene){
+    const who=step.who||XMAS_STAGES[Math.max(0,Math.min(XMAS_STAGES.length-1,step.stage))].who;
+    walker=xmasWalkPose(X,cw,who,step.side||xmasWalkSide(step.stage,xmasStory.rounds),step.cut,now-xmasStory.stepStartedMs,now);
+    drawXmasChar(ctx,who,walker.x,walker.bottom-walker.lift,walker.h,walker.rot,walker.flip);
+  }
+  if(doneScene&&!xmasStory.doneBurst){
+    xmasStory.doneBurst=true;
+    const p=S(X.starPoint(XMAS_STAR_PATH.length-1));
+    fxBurst(p.x,p.y,{ count:36, speed:5, colors:['#FFE27A','#F2C230','#FFFFFF','#E07B39'] });
+  }
+  // 探頭角色：升上嚟、揮一揮、縮返落去；出一個短氣泡。位置每次探頭計一次，之後企定唔跳
+  const pk=xmasStory.peek;
+  let peekBubble=null;
+  if(pk&&!finale&&now>=pk.startedMs){
+    const t=now-pk.startedMs, sizeKey=cw+'x'+ch, text=dealText(pk.zh,pk.en);
+    if(!pk.plan||pk.planKey!==sizeKey){
+      const avoid=xmasPeekAvoid(X,act,k,pk.next);
+      if(xmasBannerRect) avoid.screen.push(xmasBannerRect);
+      if(xmasStory.holdRect) avoid.screen.push(xmasStory.holdRect);   // 唔好遮住手上件飾物升上去嗰條路
+      const nextCam=pk.next?xmasCameraTarget(X,cw,ch,{ zoom:true, action:pk.next.action, k:pk.next.k }):null;
+      pk.size=xmasPeekBubbleSize(ctx,X,text);
+      pk.plan=xmasPeekPlan(X,cw,ch,pk.who,[camTarget,nextCam],avoid,pk.size);
+      pk.planKey=sizeKey;
+    }
+    const up=xmasEase(t/XMAS_PEEK_RISE_MS)*(1-xmasEase((t-(XMAS_PEEK_MS-XMAS_PEEK_DROP_MS))/XMAS_PEEK_DROP_MS));
+    const P=pk.plan.char, wave=Math.sin(t/XMAS_PEEK_MS*Math.PI*4)*0.07*up;
+    if(P&&P.mode==='corner'){
+      ctx.save(); ctx.beginPath(); ctx.rect(P.rect.left-P.w,P.bottom-P.fullH*1.3,P.w*3,P.fullH*1.3); ctx.clip();
+      drawXmasChar(ctx,pk.who,P.x,P.bottom+P.fullH-P.show*up,P.fullH,wave);
+      ctx.restore();
+    }else if(P) drawXmasChar(ctx,pk.who,P.x+P.inW*(1-up),P.bottom,P.fullH,-0.10+wave);
+    if(P&&pk.plan.bubble&&up>0.6){ drawXmasPeekBubble(ctx,pk.plan.bubble,text,pk.size); peekBubble=pk.plan.bubble; }
+  }
+  // 文字：階段句同動作句用橫額；角色嗰句用對話框
+  let bannerBottom=0, bubble=null, region=X.banner;
+  const introZoom=view.zoom&&!isRep&&step.cut==='intro', actView=isRep?act:(introZoom?view.action:'');
+  const l5Rep=l5&&isRep;
+  if(!X.portrait&&view.zoom&&(isRep||introZoom)){
+    // 推近（橫向）：橫額放右上角，今次掛嘅位喺畫面中間，唔會被遮住
+    const x1=cw-10*css, minW=introZoom?Math.min(560*css,cw*0.50):Math.min((l5Rep?380:300)*css,cw*(l5Rep?0.36:0.30));   // 階段句長啲，橫額要闊啲
+    let half=camTarget.treeW*0.5;
+    if(camTarget.centerFy!=null){
+      const fy=camTarget.centerFy-camTarget.win/2+g.bannerH/Math.max(1,T.h*camTarget.z);
+      half=camTarget.treeW*Math.max(0.06,fy<=0?0.06:xmasTreeEdge(Math.min(1,fy)));
+      if(actView==='star') half=Math.max(half,T.h*camTarget.z*XMAS_TOP_STAR_H*0.50);
+    }
+    region={ x0:Math.min(x1-minW,camTarget.sx+half+12*css), x1 };
+  }
+  const speakerAt=walker?(walker.phase==='talk'?{ x:walker.x, top:walker.bottom-walker.h }:null)
+    :(speaker&&speaker.ready!==false?{ x:speaker.x*z+cam.ox, top:speaker.top*z+cam.oy }:null);
+  if(finale){
+    const txt=finale.kind==='photo'?dealText('聖誕快樂！','Merry Christmas!'):dealText('時間到喇，聖誕樹開燈！','Time is up. Lights on!');
+    bannerBottom=drawLaundryBanner(ctx,cw,g,txt,'',X.banner);
+  }else if(step.kind==='scene'&&(step.cut==='praise'||step.cut==='done')){
+    bubble=drawXmasBubble(ctx,cw,X,speakerAt,dealText(step.text,step.en),walker?Math.max(X.bubbleMaxW,cw*0.5):null);
+  }else if(step.kind==='scene'&&step.cut==='bye'){
+    // 角色行出去嗰陣：冇字，淨係睇佢跳走
+  }else{
+    bannerBottom=drawLaundryBanner(ctx,cw,g,l5Rep?xmas5BannerText(step,k,fly):dealText(step.text,step.en),'',region);
+  }
+  xmasChipRects=[];
+  xmasBannerRect=bannerBottom?{ left:region?region.x0:0, right:region?region.x1:cw, top:g.bannerY, bottom:bannerBottom }:null;
+  if(xmasBannerRect) xmasChipRects.push(xmasBannerRect);
+  if(bubble) xmasChipRects.push(bubble);
+  if(peekBubble) xmasChipRects.push(peekBubble);
+  if(starW){ const c=S(starW), hh=starW.h*z/2; xmasChipRects.push({ left:c.x-hh, right:c.x+hh, top:c.y-hh, bottom:c.y+hh }); }
+  if(finale){
+    const el=now-finale.startedMs;
+    drawXmasSnow(ctx,cw,ch,now,css);
+    if(finale.kind==='photo'&&el>=900&&el<900+XMAS_FLASH_MS){ // 影相：白一白，只一次
+      ctx.save(); ctx.globalAlpha=0.85*(1-(el-900)/XMAS_FLASH_MS); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cw,ch); ctx.restore();
+    }
+  }
+  fxUpdateDraw(ctx);
+  ctx.restore();
+}
+function drawXmasBulb(ctx,x,y,r,col,bright){
+  ctx.save();
+  ctx.globalAlpha=0.16+0.34*bright; ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,r*2.3,0,Math.PI*2); ctx.fill();
+  ctx.globalAlpha=1; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=col; ctx.fill();
+  ctx.lineWidth=Math.max(1.5,r*0.22); ctx.strokeStyle='#3c2814'; ctx.stroke();
+  ctx.restore();
+}
+// 一圈燈飾：upTo（0–1）＝畫到幾多；dir 1＝由左邊開始，-1＝由右邊開始
+function drawXmasRing(ctx,X,T,k,palette,upTo,dir,bright){
+  const r=XMAS_RINGS[k], seg=22, end=Math.max(0,Math.min(1,upTo));
+  if(end<=0) return;
+  ctx.save(); ctx.lineWidth=Math.max(2,T.h*0.007); ctx.strokeStyle='#3c2814'; ctx.lineCap='round'; ctx.beginPath();
+  for(let i=0;i<=seg;i++){
+    const u=(i/seg)*end, p=X.ringPoint(T,k,dir>0?u:1-u);
+    if(i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke(); ctx.restore();
+  const br=Math.max(4,T.h*0.019);
+  for(let j=0;j<r.bulbs;j++){
+    const u=(j+0.5)/r.bulbs;
+    if(u>end) break;
+    const p=X.ringPoint(T,k,dir>0?u:1-u);
+    drawXmasBulb(ctx,p.x,p.y+br*0.9,br,palette[(j+k)%palette.length],bright);
+  }
+}
+// 手上件飾物下面隻手：同 Level 5 打開手掌一樣（膚色手掌、同一個大細、同一套字型），純提示，唔係追蹤點
+/* v149 手上件飾物點樣升：喺目標下面、偏健側少少嗰度等，舉手就差唔多直上。
+   橫向最多行「升高幾多」嘅四成，睇落係「向上舉」，唔會以為要打橫郁。目標喺低位（樹底禮物）都照升高，舉夠先放落去。 */
+function xmasLiftPath(X,cw,ch,act,carry,to){
+  const hs=xmasHandSize(cw,ch), css=X.g.cssScale;
+  const minX=Math.max(carry*0.72+cw*0.01,hs*0.5+cw*0.01);
+  const y0=Math.min(X.box.mouth.y,X.baseY-6*css-xmasHandDrop(act,carry,cw,ch)-hs*0.5);
+  const y1=Math.min(to.y,Math.max(y0-X.m*0.40,X.topLimit+carry*0.6));
+  const lean=Math.max(cw*0.03,Math.min(cw*0.12,(y0-y1)*0.40));
+  const x0=Math.min(Math.max(minX,to.x-lean),cw-minX-cw*0.03);
+  const x1=x0+Math.max(cw*0.03,Math.min(lean,to.x-x0));
+  return { x0, y0, x1, y1 };
+}
+function xmasLiftFly(from,to,p,m){
+  const e=1-Math.pow(1-p,2.2), arc=Math.min(m*0.05,Math.hypot(to.x-from.x,to.y-from.y)*0.25);
+  return { x:from.x+(to.x-from.x)*e, y:from.y+(to.y-from.y)*e-Math.sin(p*Math.PI)*arc };
+}
+function xmasHandSize(cw,ch){ return Math.max(104,Math.min(124,Math.min(cw,ch)*.16))*XMAS_HAND_OPEN_SCALE; }
+// 手掌中心喺件飾物中心下面幾多：指尖啱啱托住件飾物底，唔遮住件飾物
+function xmasHandDrop(act,carry,cw,ch){ return carry*(act==='lights'?0.20:0.46)+xmasHandSize(cw,ch)*0.36; }
+function drawXmasHand(ctx,cw,ch,x,y){
+  const size=xmasHandSize(cw,ch);
+  ctx.save(); ctx.globalAlpha=.98; ctx.fillStyle='#000';   // 填色要實色：之前畫嘢留低嘅半透明填色會令隻手變淡
+  ctx.font=`${Math.round(size)}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(XMAS_HAND_EMOJI,x,y+size*0.03);
+  ctx.restore();
+}
+// 手上嗰一小段燈飾
+function drawXmasGarlandItem(ctx,x,y,size,palette){
+  ctx.save(); ctx.lineWidth=Math.max(2,size*0.04); ctx.strokeStyle='#3c2814'; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x-size*0.48,y-size*0.10); ctx.quadraticCurveTo(x,y+size*0.22,x+size*0.48,y-size*0.10); ctx.stroke(); ctx.restore();
+  [-0.30,0,0.30].forEach((f,i)=>drawXmasBulb(ctx,x+size*f,y+size*(i===1?0.14:0.06),size*0.11,palette[i%palette.length],1));
+}
+function drawXmasTopStar(ctx,x,y,h,glow){
+  // 柔和黃色光暈：一望就知係壓軸大星星，同飾物入面粒金色星星有分別
+  const R=h*0.70, cy=y-h*0.10;
+  const gr=ctx.createRadialGradient(x,cy,h*0.10,x,cy,R);
+  gr.addColorStop(0,'rgba(255,236,130,'+(0.55+0.35*glow).toFixed(3)+')'); gr.addColorStop(0.6,'rgba(255,224,100,'+(0.22+0.20*glow).toFixed(3)+')'); gr.addColorStop(1,'rgba(255,224,100,0)');
+  ctx.save(); ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(x,cy,R,0,Math.PI*2); ctx.fill(); ctx.restore();
+  drawXmasSprite(ctx,'star_top',x,y,h);
+}
+// 落雪：數目有上限，位置由時間直接計出嚟（唔使記住每一粒）
+function drawXmasSnow(ctx,cw,ch,t,scale){
+  ctx.save(); ctx.fillStyle='rgba(255,255,255,0.92)';
+  for(let i=0;i<XMAS_SNOW_MAX;i++){
+    const a=(i*0.6180339)%1, b=(i*0.3819660+0.17)%1;
+    const y=((t/(5200+2600*b))+a)%1*ch, x=((b+0.04*Math.sin(t/900+i))%1+1)%1*cw;
+    ctx.beginPath(); ctx.arc(x,y,(2.2+3.2*a)*scale,0,Math.PI*2); ctx.fill();
   }
   ctx.restore();
 }
@@ -5180,34 +6720,49 @@ function laundryStoryGeometry(cw,ch){
   const basketW=Math.min(m*(portrait?0.42:0.50),cw*(portrait?0.46:0.27)), basketH=basketW*322/520;
   const mkBasket=(x,k)=>{ const w=basketW*(k||1), h=basketH*(k||1); return { x, y:floorY-h*0.5, w, h, mouth:{ x, y:floorY-h*0.84 } }; };
   const basketX=Math.max(basketW/2+cw*0.012,cw*(portrait?0.24:0.19));
+  const bigLook=!isLaundryPegStoryGame();     // v149 治療師要求：洗衫畫面個籃同洗衣機放大（Level 6 衣夾版照舊）
   const room=Math.max(60,floorY-g.contentTop-6);
   // 橫向：洗衣機／衣櫃靠右放大到差唔多成個畫面高，橫額移去佢左邊；直向：放喺橫額下面
   const tall=Math.max(60,floorY-g.bannerY-10*g.cssScale);
   const sideGap=12*g.cssScale;
-  // 洗衣機
-  const washerH=portrait?Math.min(ch*0.52,room,cw*0.52*560/404):Math.min(ch*0.80,tall,cw*0.36*560/404), washerW=washerH*404/560;
-  const washer={ x:cw-washerW/2-cw*0.02, y:floorY-washerH/2, w:washerW, h:washerH };
+  // 洗衣機（v149 橫向放大：頂貼住按鈕下面，底去到畫面最底，成部機都見到；1–7 步驟條喺呢幕讓開佢）
+  const washBaseH=Math.min(ch*0.80,tall,cw*0.36*560/404), washTop=78*g.cssScale, washBottom=ch-4*g.cssScale;
+  const washK=(bigLook&&!portrait)?Math.max(1,Math.min(1.5,cw*0.38/(washBaseH*404/560),(washBottom-washTop)/washBaseH)):1;
+  const washerH=portrait?Math.min(ch*0.52,room,cw*0.52*560/404):Math.min(ch*0.80,tall,cw*0.36*560/404)*washK, washerW=washerH*404/560;
+  const washer={ x:cw-washerW/2-cw*0.02, y:(washK>1?washBottom:floorY)-washerH/2, w:washerW, h:washerH };
   washer.door={ x:washer.x, y:washer.y-washerH/2+washerH*0.465, r:washerW*0.295 };
   washer.button={ x:washer.x-washerW/2+washerW*0.87, y:washer.y-washerH/2+washerH*0.095, r:washerW*0.07 };
   // 晾衫竹（露台個籃細少少，留多啲位畀竹上面嘅衫）
+  // 洗衫畫面個籃：橫向放大（最多 2 倍，要留位畀件衫向上升）兼擺近畫面中間
+  const washBK=!bigLook?1:portrait?1.25:Math.max(1,Math.min(2,(floorY-g.contentTop)*0.83/basketH,cw*0.40/basketW));
+  const washBW=basketW*washBK;
+  const washBX=(bigLook&&!portrait)?Math.max(washBW/2+cw*0.012,Math.min(cw*0.42,washer.x-washerW/2+washBW*0.10-washBW/2)):Math.max(washBW/2+cw*0.012,basketX);
   const poleY=g.contentTop+m*0.035;
-  const poleBasket=mkBasket(cw*0.5,0.8);
-  const hangH=Math.max(40,Math.min(m*(portrait?0.34:0.40),floorY-poleY-poleBasket.h*0.78));
+  // v149 晾衫個籃都放大：直向夠位就 1.25 倍；橫向要留位畀竹上面啲衫，所以按畫面高度計
+  const poleLap=(bigLook&&!portrait)?0.66:0.78;
+  const poleK=!bigLook?0.8:portrait?1.25:Math.max(0.8,Math.min(1.25,(floorY-poleY-m*0.335)/(basketH*poleLap)));
+  const poleBasket=mkBasket(cw*0.5,poleK);
+  const hangH=Math.max(40,Math.min(m*(portrait?0.34:0.40),floorY-poleY-poleBasket.h*poleLap));
   const poleX0=cw*0.04, poleX1=cw*0.96;
   // 衣櫃＋摺衫枱
   const wardH=portrait?Math.min(ch*0.50,room,cw*0.50*640/441):Math.min(ch*0.80,tall,cw*0.34*640/441), wardW=wardH*441/640;
   const wardrobe={ x:cw-wardW/2-cw*(portrait?0.01:0.02), y:floorY-wardH/2, w:wardW, h:wardH };
   const tableW=Math.min(m*(portrait?0.38:0.44),cw*(portrait?0.40:0.24));
-  const tableX=portrait?cw*0.31:(basketX+basketW/2+wardrobe.x-wardW/2)/2;
+  // v149 摺衫個籃都放大（唔好迫到張枱同衣櫃）
+  const wardLeft=wardrobe.x-wardW/2;
+  const roomBK=!bigLook?1:portrait?Math.max(1,Math.min(1.25,(wardLeft-cw*0.03)/basketW)):Math.max(1,Math.min(washBK,(wardLeft-tableW-cw*0.052)/basketW));
+  const roomBW=basketW*roomBK, roomBX=Math.max(roomBW/2+cw*0.012,basketX);
+  const tableX=portrait?cw*0.31:(roomBX+roomBW/2+wardLeft)/2;
   const table={ x:tableX, topY:ch*(portrait?0.66:0.76), w:tableW, th:Math.max(8,m*0.028), bottom:floorY };
   const foldW=gs*0.62, foldH=gs*0.25;
   const nItems=Math.max(1,laundryStory.list.length||4);
   const pileStep=Math.max(foldH*0.4,Math.min(foldH*0.82,(table.topY-g.contentTop-foldH*1.2)/nItems));
   return {
     g, portrait, m, stripH, stripY, floorY, gs, foldW, foldH,
-    washBasket:mkBasket(basketX), washer,
+    washBasket:mkBasket(washBX,washBK), washer,
     poleY, poleX0, poleX1, hangH, poleBasket,
-    roomBasket:mkBasket(basketX), wardrobe, table,
+    roomBasket:mkBasket(roomBX,roomBK), wardrobe, table,
+    washStrip:washK>1?{ x0:cw*0.02, x1:washer.x-washerW/2-sideGap }:null,
     // 橫向時橫額可以用嘅範圍（左邊避開度數面板，右邊避開洗衣機／衣櫃）
     washBanner:portrait?null:{ x0:g.panelRight, x1:washer.x-washerW/2-sideGap },
     roomBanner:portrait?null:{ x0:g.panelRight, x1:wardrobe.x-wardW/2-sideGap },
@@ -5476,11 +7031,12 @@ function drawLaundryHand(ctx,L,x,y){
   }
 }
 // 底部進度條：七個步驟，做完嘅變綠色，而家嗰步係黃色
-function drawLaundryStageStrip(ctx,cw,L,stage){
+function drawLaundryStageStrip(ctx,cw,L,stage,box){
+  if(storySideFlip.on) return storySideUpright(ctx,()=>drawLaundryStageStrip(ctx,cw,L,stage,box?{ x0:cw-box.x1, x1:cw-box.x0 }:null));
   const n=LAUNDRY_STAGES.length, gap=Math.max(4,L.m*0.008);
   // v143 Level 6 衣夾版：時間牌喺左下角，步驟條要避開
-  const left=isLaundryPegStoryGame()?104*L.g.cssScale:cw*0.02;
-  const totalW=Math.min(cw*0.96,cw*0.98-left,L.m*(L.portrait?0.96:1.5)), pw=(totalW-gap*(n-1))/n, x0=Math.max(left,cw/2-totalW/2), h=L.stripH;
+  const left=Math.max(isLaundryPegStoryGame()?104*L.g.cssScale:cw*0.02,box?box.x0:0), right=box?Math.min(cw*0.98,box.x1):cw*0.98; // box：洗衫嗰幕讓開放大咗嘅洗衣機
+  const totalW=Math.min(cw*0.96,right-left,L.m*(L.portrait?0.96:1.5)), pw=(totalW-gap*(n-1))/n, x0=Math.max(left,Math.min(cw/2-totalW/2,right-totalW)), h=L.stripH;
   const font=Math.round(Math.min(h*0.52,pw*0.26));
   ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.font='800 '+font+'px "PingFang TC","Noto Sans TC",sans-serif';
@@ -5527,6 +7083,26 @@ function drawLaundryStoryScene(ctx,cw,ch){
   // 抬手時件衫跟住手行嘅位置；達標後頭 30% 動畫補完餘下嘅路
   const carryP=fly?anim.fromP+(1-anim.fromP)*clamp01(animP/0.3):progress;
   const arcOf=(a,b)=>Math.max(L.m*0.06,Math.abs(b.x-a.x)*0.16);
+  // v149 Level 3／4 抬手提示：件衫連手由低位向上升（只係微微斜向患側），達標之後先自己飛去目的地。
+  // 治療師要求：唔好畫一條打橫嘅路線，免得病人以為要打橫伸手。Level 6 衣夾版照舊跟手形浮標。
+  const liftPath=(from,to)=>{
+    const top=g.bannerY+g.bannerFont*1.75+8*g.cssScale+L.gs*0.5;   // 件衫升到最高都唔好頂到橫額
+    const floorLimit=L.floorY+L.stripH*0.3-L.gs*0.42-Math.max(72,L.gs*0.66)*0.5; // 隻手唔好跌出畫面底
+    const yE=Math.max(top,Math.min(to.y,Math.min(from.y,floorLimit)-L.m*0.30));
+    const yS=Math.min(floorLimit,Math.max(from.y,yE+L.m*0.30));
+    const lean=Math.max(cw*0.03,Math.min(cw*0.12,(yS-yE)*0.40,to.x-from.x)); // 橫向最多係升高嘅四成
+    return { a:{ x:from.x, y:yS }, b:{ x:from.x+lean, y:yE } };
+  };
+  const liftLine=(from,to,arc)=>{
+    if(peg) return pathLine(from,to,arc);
+    if(fly) return;
+    const c=liftPath(from,to); drawShopLiftArrow(ctx,c.a.x,c.a.y+L.gs*0.42,c.b.x,c.b.y+L.gs*0.42);
+  };
+  const liftAlong=(from,to,arc,dy)=>{
+    if(peg) return along(from,to,arc,dy);
+    const c=liftPath(from,to), at=q=>({ x:c.a.x+(c.b.x-c.a.x)*q, y:c.a.y+(c.b.y-c.a.y)*q });
+    return fly?shopFlyPos(at(anim.fromP),to,clamp01(animP/0.3)):at(progress);
+  };
   ctx.save(); ctx.rect(0,0,cw,ch); ctx.clip();
   if(step.scene==='wash'){
     drawShopBgCover(ctx,imgLaundryRoomBg,cw,ch,'#efe3c6');
@@ -5546,9 +7122,9 @@ function drawLaundryStoryScene(ctx,cw,ch){
     if(act==='load'){
       const arc=arcOf(b.mouth,door);
       if(!fly||animP<0.3){
-        pathLine(b.mouth,door,arc);
-        const p=along(b.mouth,door,arc);
+        const p=liftAlong(b.mouth,door,arc);
         drawLaundryGarment(ctx,step.item,p.x,p.y,L.gs,L.gs);
+        liftLine(b.mouth,door,arc);
         handPic(p.x,p.y+L.gs*0.42);
       }else{ // 件衫縮入洗衣機門
         const q=clamp01((animP-0.3)/0.7), s=L.gs*(1-0.6*q);
@@ -5610,9 +7186,9 @@ function drawLaundryStoryScene(ctx,cw,ch){
       const s=L.slot(step.k,n), arc=arcOf(b.mouth,s)*0.5;
       if(stick) sub=dealText('用棍將件衫叉上竹','Use the stick to lift the garment onto the pole')+(countSub?' · '+countSub:'');
       if(!fly||animP<0.3){
-        pathLine(b.mouth,s,arc);
-        const p=along(b.mouth,s,arc);
+        const p=liftAlong(b.mouth,s,arc);
         drawLaundryGarment(ctx,step.item,p.x,p.y,Math.min(L.gs,s.w),L.gs);
+        liftLine(b.mouth,s,arc);
         handPic(p.x,p.y+L.gs*0.42);
       }else{ // 夾上竹：兩個衣夾跌落嚟夾實，件衫搖兩下
         const q=clamp01((animP-0.3)/0.7);
@@ -5644,9 +7220,9 @@ function drawLaundryStoryScene(ctx,cw,ch){
       const land=L.pile(laundryStory.pile.length), spot=laundryFoldSpot(L), arc=arcOf(b.mouth,spot);
       if(!fly) glow(spot.x,spot.y,L.gs*0.5);
       if(!fly||animP<0.3){
-        pathLine(b.mouth,spot,arc);
-        const p=along(b.mouth,spot,arc);
+        const p=liftAlong(b.mouth,spot,arc);
         drawLaundryGarment(ctx,step.item,p.x,p.y,L.gs,L.gs);
+        liftLine(b.mouth,spot,arc);
         handPic(p.x,p.y+L.gs*0.42);
       }else if(animP<0.65){ // 對摺
         const q=clamp01((animP-0.3)/0.35);
@@ -5659,9 +7235,9 @@ function drawLaundryStoryScene(ctx,cw,ch){
     }else if(act==='store'){
       const from=L.pile(Math.max(0,laundryStory.pile.length-1)), s=L.shelf(step.k), arc=arcOf(from,s)*0.6;
       if(!fly||animP<0.3){
-        pathLine(from,s,arc);
-        const p=along(from,s,arc,L.foldH*0.8);
+        const p=liftAlong(from,s,arc,L.foldH*0.8);
         drawLaundryFolded(ctx,step.item,p.x,p.y,L.foldW,L.foldH);
+        liftLine(from,s,arc);
         handPic(p.x,p.y+L.gs*0.36);
       }else{
         const q=clamp01((animP-0.3)/0.7), k=1+(L.foldW/s.w-1)*(1-q);
@@ -5678,7 +7254,7 @@ function drawLaundryStoryScene(ctx,cw,ch){
     if(pegCarry&&pegPts.dst) drawLaundryPath(ctx,pegPts.src,pegPts.dst,arcOf(pegPts.src,pegPts.dst)*0.5);
     if(t) drawLaundryPegTarget(ctx,L,t);
   }
-  drawLaundryStageStrip(ctx,cw,L,step.stage);
+  drawLaundryStageStrip(ctx,cw,L,step.stage,step.scene==='wash'?L.washStrip:null);
   drawLaundryBanner(ctx,cw,g,main,sub,step.scene==='wash'?L.washBanner:step.scene==='room'?L.roomBanner:null);
   fxUpdateDraw(ctx);
   ctx.restore();
@@ -6896,8 +8472,14 @@ function drawShoulderFlexionGuide(ctx,cw,ch){
   if(isDealTableTheme()){ drawDealTableScene(ctx,cw,ch); return; } // v138 麻雀／啤牌牌局
   if(state.theme==='bowlinglane'){ drawBowlingAlleyScene(ctx,cw,ch); return; }
   if(state.theme==='basketball'){ drawBasketballCourtScene(ctx,cw,ch); return; }
+  if(storySideFlipBegin(ctx,cw)){ // v149 左患側：超市／洗衫晾衫／聖誕樹場景左右調轉（字同維港背景照正常方向）
+    try{ if(state.theme==='supermarket') drawSupermarketScene(ctx,cw,ch); else if(isXmasTreeTheme()) drawXmasScene(ctx,cw,ch); else drawLaundryStoryScene(ctx,cw,ch); }
+    finally{ storySideFlipEnd(ctx); }
+    return;
+  }
   if(state.theme==='supermarket'){ drawSupermarketScene(ctx,cw,ch); return; }
   if(isLaundryStoryTheme()){ drawLaundryStoryScene(ctx,cw,ch); return; } // v139 洗衫晾衫故事
+  if(isXmasTreeTheme()){ drawXmasScene(ctx,cw,ch); return; } // v149 佈置聖誕樹
   if(isYumChaTheme()){ drawYumChaScene(ctx,cw,ch); return; } // v145 飲茶：揭蒸籠＋點心紙
   if(isTeahouseDimsumMode()){ drawTeahouseScene(ctx,cw,ch); return; }
   const x=cw*(ch>cw?.68:.58),bottom=ch*.80,top=ch*.32;
@@ -9176,6 +10758,24 @@ function renderActivityLibrary(){
     btn.addEventListener('click', ()=> selectActivity(id));
     grid.appendChild(btn);
   });
+  syncXmasSeasonButton();
+}
+// v149 季節掣：只喺有聖誕樹嘅 Level 出；一撳就開／關，喺呢部機記住
+function syncXmasSeasonButton(){
+  const b = document.getElementById('btnXmasSeason');
+  if(!b) return;
+  b.hidden = research.active || !xmasLevelHasTree(String(state.level));
+  const on = xmasSeasonOn();
+  b.textContent = dealText(on ? '聖誕主題：開' : '聖誕主題：關', on ? 'Christmas theme: On' : 'Christmas theme: Off');
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if(!b.dataset.bound){
+    b.dataset.bound = '1';
+    b.addEventListener('click', ()=>{
+      setXmasSeason(!xmasSeasonOn());
+      if(state.theme === 'xmastree' && !themeAvailableForLevel('xmastree')) state.theme = 'dimsum';
+      renderActivityLibrary();
+    });
+  }
 }
 /* v143 揀遊戲頁只留遊戲卡；購物單長度／點心顯示模式／衫量搬入設定頁嘅
    「進階設定（治療師用）」。預設值不變，所以助理唔使理。 */
@@ -9579,7 +11179,7 @@ const ADV_RULES = {
    治療師用嘅字眼（角度、相機、患側）只留喺設定頁同成績頁，唔讀畀病人聽。 */
 const PLAIN_SHOULDER_DO = {
   bowlinglane:'打保齡', basketball:'射籃', supermarket:'買餸', tsuenwan:'用望遠鏡睇風景',
-  laundry:'洗衫晾衫', cards:'揭牌', mahjong:'摸牌',
+  laundry:'洗衫晾衫', cards:'揭牌', mahjong:'摸牌', xmastree:'掛聖誕飾物',
 };
 const PLAIN_TAIL = '慢慢嚟，唔使急';
 // v148 動作動詞集中寫喺呢度：真機試聽讀音唔啱，可以一次過換
@@ -9627,6 +11227,7 @@ function plainStartLines(){
   if(theme === 'mahjong') return ['揀一組牌', '揸拳頭，攞起佢', '擺去放牌區，打開隻手'];
   if(theme === 'flowers') return ['揸拳頭，攞起枝花', '擺入花瓶', '打開隻手，放低'];
   if(theme === 'laundry') return ['揸拳頭，攞起件衫', '擺入同色嘅籃', '打開隻手，放低'];
+  if(theme === 'xmastree') return ['揸拳頭，攞起飾物', '擺上聖誕樹', '打開隻手，掛好'];   // v149
   if(theme === 'fridge') return ['揸拳頭，攞起食物', isFridgeZoneMode() ? '擺入着燈嗰格' : '擺入雪櫃', '打開隻手，放低'];
   if(theme === 'dimsum') return ['揸拳頭，攞起點心', '擺去同款嗰籠', '打開隻手，放低'];
   return ['揸拳頭，攞起'+item, '擺去同款嗰度', '打開隻手，放低'];
@@ -10288,6 +11889,7 @@ function trackChipCanvasObstacles(sr){
     add({ left:r.left + 10, top:r.top + 10, right:r.right - 10, bottom:r.bottom - 10 });
   }
   if(state.level === '67' && state.theme === 'cooking') add(cookStepLabelRect);
+  if(isXmasAnyGame()) xmasChipRects.forEach(add); // v149 橫額、對話框、樹頂星星
   return out;
 }
 function trackChipPlace(){
@@ -14517,6 +16119,14 @@ const THEMES = {
     thumbnail:'img/bball_court.png',thumbnailAlt:'荃灣屋邨籃球場，兩邊住宅大廈，遠處山景',
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.basketball; },
   }),
+  xmastree: mkTheme({
+    // v149 佈置聖誕樹：Level 3/4 每舉一下掛一件（純視覺獎勵層，不改互動判定）
+    id:'xmastree',title:'佈置聖誕樹',goal:'揸拳頭攞起飾物，擺上聖誕樹，打開隻手就掛好',
+    shoulderGoal:'每舉一下掛一件：圍燈飾、掛飾物、放禮物，最後放大星星上樹頂',
+    itemWord:'飾物',difficulty:'肩前屈抬臂',targetStyle:'panel',
+    thumbnail:'img/xmas/cover.jpg',thumbnailAlt:'佈置好嘅聖誕樹，樹頂有粒大星星，樹底有禮物',
+    categoriesFor(){ return LEVEL3_THEME_VARIANTS.xmastree; },
+  }),
   supermarket: mkTheme({
     id:'supermarket',title:'去超市買餸',goal:'抬高患側上肢到目標角度就攞到一件貨：跟購物單買齊、拍卡俾錢、返屋企放入雪櫃同廚櫃',
     itemWord:'貨品',difficulty:'肩前屈抬臂',targetStyle:'panel',
@@ -14750,6 +16360,14 @@ const LEVEL3_THEME_VARIANTS = {
       drawScale:0.85, labelGap:1.05,
       drawItem:(ctx,x,y,r)=>drawBasketballBallItem(ctx,x,y,r),
       drawIcon:(ctx,x,y,s)=>drawBasketballSprite(ctx,x,y,s*0.9),
+    },
+  ],
+  xmastree:[
+    // v149 聖誕樹：棵樹同飾物全部由場景層繪畫，通用 lane 物件唔顯示
+    { type:'xmas_ornament', itemLabel:'飾物', targetLabel:'聖誕樹', color:'#1A6B5A',
+      drawScale:0.85, labelGap:1.05,
+      drawItem:()=>{},
+      drawIcon:(ctx,x,y,s)=>drawXmasSprite(ctx,'bauble',x,y,s*1.5),
     },
   ],
   supermarket:[
@@ -15539,6 +17157,8 @@ function themeAvailableForLevel(themeId, level = state.level){
   if(themeId === 'basketball') return level === '3' || level === '4';
   // v125 超市買餸故事都係 Level 3/4 肩前屈專屬（純視覺獎勵層，不改互動判定）
   if(themeId === 'supermarket') return level === '3' || level === '4';
+  // v149 佈置聖誕樹：只喺有聖誕樹嘅 Level 出，而且季節掣要開咗
+  if(themeId === 'xmastree') return xmasAvailableForLevel(level);
   return themeId !== 'cooking';
 }
 function availableThemeOrder(level = state.level){
@@ -15550,12 +17170,13 @@ function availableThemeOrder(level = state.level){
   }
   if(level === '3' || level === '4'){
     // Same visual choices, different OT-selected shoulder-flexion band.
-    return ['bowlinglane','basketball','supermarket','tsuenwan','dimsum','laundry','cards','mahjong'];
+    // v149 聖誕主題開咗就排第一格；關咗（或者另一條流程）就冇呢格
+    return xmasSeasonThemes(['bowlinglane','basketball','supermarket','tsuenwan','dimsum','laundry','cards','mahjong'], level);
   }
   if(level === '4'){
     return ['dimsum','wipewindow','bowling','mahjongwash','buspay'];
   }
-  return THEME_ORDER.filter(id=>themeAvailableForLevel(id, level));
+  return xmasSeasonThemes(THEME_ORDER.filter(id=>themeAvailableForLevel(id, level)), level);   // v149：Level 5 都有聖誕樹（季節掣開咗先出）
 }
 function visibleThemeOrder(level = state.level){
   if(level !== '2') return availableThemeOrder(level);
@@ -15684,6 +17305,10 @@ function shoulderRewardDurationMs(){
     return Math.max(SHOULDER_REWARD_MIN_MS,photoCardRewardMs());
   }
   if(state.theme==='tsuenwan') return SHOULDER_PHOTO_REWARD_MS;
+  if(isXmasTreeTheme()){
+    // v149：掛飾物動畫＋跟住嘅過場（角色講嘢、休息）都蓋住，等過場完先再接受下一次抬手
+    return Math.max(SHOULDER_REWARD_MIN_MS,xmasStory.rewardMs);
+  }
   if(isLaundryStoryTheme()){
     // v139：動畫＋跟住嘅過場（洗衣機轉／太陽晒衫）都蓋住，等過場完先再接受下一次抬手
     return Math.max(SHOULDER_REWARD_MIN_MS,laundryStory.rewardMs);
@@ -15885,6 +17510,14 @@ function getActivityDefs(){
       drawItem:(ctx,x,y,r)=>drawDimsumPhoto(ctx,x,y,r,im),
       targetType:def.type, drawScale:0.95, labelGap:1.06, scale:1.05, color:'#2E6DA4' }];
   }
+  // v149 佈置聖誕樹（Level 5）：枱面每次只得一件，名都唔使寫
+  if(isXmas5Game()){
+    const it=xmas5WantedItem();
+    if(!it) return [];
+    return [{ type:'xmas_item', label:'', img:null, xmasKey:it.key,
+      drawItem:(ctx,x,y,r)=>drawXmas5Item(ctx,it,x,y,r),
+      targetType:'xmas_tree', drawScale:1, labelGap:1.04, scale:1, color:'#2E6DA4' }];
+  }
   return getCategories().map(c=>({
     type: c.type, label: c.itemLabel, img: c.img || null,
     drawItem: c.drawItem || null, targetType: c.type,
@@ -15900,6 +17533,7 @@ const FOOD_DEFS_DISTRACTOR = [
 ];
 // 進階難度：基於 correctCount 決定 distractor 數目
 function getDistractorCount(){
+  if(isXmas5Game()) return 0;   // v149 聖誕樹：冇干擾物
   if(state.mode !== 'dual') return 0;
   const progressCorrect = research.active && research.phaseBaseline
     ? Math.max(0, correctCount - research.phaseBaseline.correct) : correctCount;
@@ -16141,6 +17775,7 @@ function showFeedback(correct){
   // v139 洗衫晾衫：件衫入機／上竹本身就係即時回饋；中央大剔號會遮住畫面，只保留「叮」聲
   if(correct&&(isLaundryStoryTheme()||isLaundryPegStoryGame())) return;
   if(correct&&isPhotoCardTheme()) return; // v144 香港遊：風景變清本身就係即時回饋，大剔號會遮住風景
+  if(correct&&isXmasAnyGame()) return; // v149 聖誕樹：飾物掛上樹本身就係即時回饋
   if(correct&&isYumChaTheme()) return; // v145 飲茶：揭開蒸籠本身就係即時回饋，大剔號會遮住點心
   const el = document.getElementById('feedbackOverlay');
   el.textContent = correct ? '✓' : '✕';
@@ -16150,10 +17785,21 @@ function showFeedback(correct){
   setTimeout(()=>{ el.style.opacity = '0'; }, 600);
   setTimeout(()=>{ el.style.display = 'none'; }, 800);
 }
+// v149 聖誕樹（Level 5）
+// 程式代病人放手（自動掛好、過場清枱面）：同平時放手之後嘅收尾一樣
+function xmas5ReleaseHeld(){
+  if(!heldItem) return;
+  const now=nowMs();
+  heldItem.held=false; heldItem=null;
+  basicPostReleaseOpenStart=level5PostReleaseOpenMs()?now:0;
+  updatePublicPatientVoiceGuide({phase:'drop'});
+  noteHoldEnd(); noteReleaseAttemptEnd(true);
+  releaseDwellStart=0; releaseDwellPlate=null; releaseDwellPauseAt=0; releaseDwellLastOpenAt=0;
+}
 function triggerFeedback(correct){
   if(research.active && research.visitKind === 'assess') return;
   // v138 牌局：翻牌本身就係即時回饋；中央大剔號會遮住牌面，所以只保留「叮」聲
-  if(correct){ playCorrectSound(); if(!isDealTableTheme()) showFeedback(true); }
+  if(correct){ if(!isXmasAnyGame()) playCorrectSound(); if(!isDealTableTheme()) showFeedback(true); } // v149 聖誕樹：只用聖誕鐘聲（每下高一個音）
   else { playWrongSound(); showFeedback(false); }
 }
 const SHOULDER_HOLD_COUNT_CANTONESE={1:'一',2:'二',3:'三',4:'四',5:'五'};
@@ -16241,6 +17887,7 @@ function initGame(){
   resetPhotoCards();       // v144 香港地標閃咭狀態一併清齊
   resetYumCha();           // v145 飲茶點心紙狀態一併清齊
   resetLaundryStory();     // v139 洗衫晾衫故事狀態一併清齊
+  resetXmasStory();        // v149 聖誕樹故事狀態一併清齊
   resetDimsumOrderGame();  // v69 筷子點心落單狀態一併清齊
   resetLaundryOrderGame(); // v71 晾衫單狀態一併清齊
   resetFridgeGame();       // v72 雪櫃收納狀態一併清齊
@@ -16302,6 +17949,7 @@ function initGame(){
   if(gameStage) gameStage.classList.toggle('patient-shoulder-hud',
     !research.active && isShoulderFlexionLevel());
   if(gameStage) gameStage.classList.toggle('public-clean-hud', !research.active);
+  storySideFlipSyncPanel(storySideFlipWanted());
   if(gameStage) gameStage.classList.toggle('simple-words', simpleScreenText());
   if(gameStage) gameStage.classList.toggle('patient-card-instruction',
     isPublicSideCardGame());
@@ -16380,10 +18028,13 @@ function initGame(){
   if(gameTimerId) clearInterval(gameTimerId);
   gameTimerId = setInterval(()=>{
     if(state.paused || !state.running) return;
+    // v149 聖誕樹：夠鐘先開燈幾秒，時間停喺 0；開燈完先出成績頁
+    if(xmasFinaleActive()){ if(xmasFinaleOverdue()) endGame(); return; }
     timeLeft--;
     updateHUD();
     researchMaybeAdvancePhase();
     if(timeLeft <= 0){
+      if(xmasTimeUp()) return;
       endGame();
     }
   }, 1000);
@@ -16498,6 +18149,13 @@ function setupTargets(){
       w:tw, h:th, color:'#2E6DA4' }];
     return;
   }
+  if(isXmas5Game()){
+    // v149 聖誕樹（Level 5）：枱面以上成個場景都係「棵樹」，實際算唔算掛到由 xmas5TryPlace 決定
+    const th = xmas5SceneH(cw, ch);
+    targets = [{ type:'xmas_tree', label:'聖誕樹', img:null, drawIcon:null,
+      style:'xmas', x:cw / 2, y:th / 2, w:cw, h:th, color:'#1A6B5A' }];
+    return;
+  }
   if(isFridgeGame()){
     // Full width, upper four fifths. The lower fifth is a visually separate
     // source lane so the required upward transport is immediately obvious.
@@ -16525,6 +18183,7 @@ function setupTargets(){
     if(isPhotoCardTheme()){ targets=[]; return; } // v144 閃咭：張咭由場景直接繪畫
     if(isYumChaTheme()){ targets=[]; return; } // v145 飲茶：蒸籠、點心紙全部由場景直接繪畫
     if(isLaundryStoryTheme()){ targets=[]; return; } // v139 洗衫晾衫：全部由場景直接繪畫
+    if(isXmasTreeTheme()){ targets=[]; return; } // v149 聖誕樹：全部由場景直接繪畫
     if(state.theme==='bowlinglane'||state.theme==='basketball'||state.theme==='supermarket'||isTeahouseDimsumMode()){
       // v73 保齡球／v74 模擬茶樓／v125 超市：目標由場景直接繪畫，唔使用通用目標盤
       targets=[];
@@ -16680,6 +18339,7 @@ function circleOverlapsRect(x, y, radius, rect){
 
 function ensureFoodsClearOfInstructions(){
   if(!foods.length) return;
+  if(isXmas5Game()) return;   // v149 聖誕樹：件飾物固定喺枱面，同指示冇重疊
   if(isPublicLevel5DimsumLayout()){
     // Re-assert the approved fixed layout after banners/prompts are mounted.
     // Re-spawning one item independently could select an occupied slot.
@@ -16895,6 +18555,14 @@ function makeFoodAt(def, existingFoods){
       ? (state.theme==='tsuenwan'&&!research.active?cw*.50:cw*(portrait?.68:.58))
       : cw*.50, ch * (state.theme==='tsuenwan'&&!research.active?.75:.72));
   }
+  if(isXmas5Game()){
+    // v149 聖誕樹：件飾物喺枱面中間等。攞起嘅範圍照用 r（冇縮細），只係畫出嚟唔高過枱面。
+    const spot = xmas5HomeSpot(cw, ch), f = createFood(spot.x, spot.y);
+    f.visualR = xmas5ItemVisualRadius(cw, ch, r); f.xmasKey = def.xmasKey || '';
+    const back = xmasStory.l5.back;   // 啱啱喺樹外面放手：由放手嗰度飄返嚟
+    if(back){ f.x = back.x; f.y = back.y; xmasStory.l5.back = null; }
+    return f;
+  }
   if(isFridgeGame() && def.targetType !== 'distractor'){
     // 食物在畫面底部出現，患者攞起再向上運送到雪櫃。
     const spot = fridgeBagSpot(cw, ch, r);
@@ -17050,6 +18718,8 @@ const DIM_SUM_TARGET = 3;
 function dimSumTargetCount(){
   // v72 雪櫃收納：一次只有一樣食物（放晒 12 樣之間嘅慶祝空檔係 0）
   if(isFridgeGame()) return fridgeCurrentDef() ? 1 : 0;
+  // v149 聖誕樹（Level 5）：枱面一次一件；過場、休息、動畫嗰陣冇
+  if(isXmas5Game()) return xmas5WantedItem() ? 1 : 0;
   // v101 Level 6 晾衫：畫面每次只顯示一件衫（晾完一件先出下一件）
   if(isLaundryRackGame()) return 1;
   if(isLevel3Tabletop() || isShoulderFlexionLevel()) return 1;
@@ -17288,7 +18958,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v148  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v149  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -17367,6 +19037,7 @@ function publicCameraStallWatchdog(frame, now){
     .finally(()=>{ publicCameraStall.busy = false; });
 }
 function gameLoop(rafNow){
+  if(xmasBg.on&&(!state.running||state.paused)) xmasBgStop();   // v149 暫停／休息／完場：背景音樂即刻停
   if(!state.running){
     // 游戲真正結束（result screen）時才 return；若 recovery pause 只是短暫，仍需繼續 poll
     if(!recoveryPauseActive){ return; }
@@ -18756,6 +20427,7 @@ function updateGameLogic(){
         const elapsed = now - dwellStartTime;
         if(elapsed >= DWELL_MS){
           // 放下（落單模式同樣改由單上數量判斷，保持兩條放下路徑一致）
+          const dwellXmas5Drop = isXmas5Game() && onPlate.type === 'xmas_tree';   // v149
           const dwellDimsumOrderDrop = isDimsumBowlGame() && onPlate.type === 'dimsum_plate';
           const dwellLaundryOrderDrop = isLaundryRackGame() && onPlate.type === 'laundry_rack';
           const dwellFridgeDrop = isFridgeGame() && onPlate.type === 'fridge';
@@ -18765,7 +20437,7 @@ function updateGameLogic(){
               ? laundryRackAccepts(heldItem, onPlate)
               : (dwellFridgeDrop
                 ? fridgeTryPlace(heldItem, heldPoint.x, heldPoint.y, onPlate)
-                : onPlate.type === heldItem.targetType));
+                : (dwellXmas5Drop ? xmas5TryPlace(heldItem) : onPlate.type === heldItem.targetType)));
           if(dwellDropMatched){
             if(dwellDimsumOrderDrop) dimsumBowlPlace(heldItem);
             else if(dwellLaundryOrderDrop) laundryRackPlace(heldItem, onPlate);
@@ -18776,8 +20448,10 @@ function updateGameLogic(){
             // One completed transport/placement cycle = one adaptive trial.
             adaptiveNoteTrial('transport_place', 'success');
             // 升級檢查：若 correctCount 到 5/10/15/20，顯示新規則
-            showLevelUpBanner();
-            dimsumReward();
+            if(!dwellXmas5Drop){ showLevelUpBanner(); dimsumReward(); }   // v149 聖誕樹：唔再彈「配對成功」
+          } else if(dwellXmas5Drop){
+            // v149 聖誕樹：喺樹外面停低，件飾物飄返枱面。唔扣分、唔計錯、唔出聲。
+            xmasStory.l5.back = { x:heldItem.x, y:heldItem.y };
           } else if(dwellFridgeDrop){
             // v72 相撞／出界：唔扣分、唔計錯（規劃擺位係訓練一部分），食物返購物袋再試
             triggerFeedback(false);
@@ -18965,6 +20639,7 @@ function updateShoulderFlexionGame(){
     shoulderFlexionCycleAwarded=true;
     if(isSupermarketTheme())startSupermarketAction(); // v125 先定好故事動畫長度，再開獎勵週期
     if(isLaundryStoryTheme())startLaundryStoryAction(); // v139 同超市一樣：先定好故事動畫長度
+    if(isXmasTreeTheme())startXmasAction(); // v149 聖誕樹：先定好動畫同過場長度
     startShoulderRewardCycle();
     triggerFeedback(true);
     if(state.theme==='bowlinglane')startBowlingStrike();
@@ -19308,9 +20983,10 @@ function updateGraspLogic(){
     const pickupMargin = isLaundryRackGame() ? 220
       : (isFridgeGame() ? 210 : (isPublicLevel5DimsumLayout() ? 150 : 100));
     const voiceMargin = isLaundryRackGame() ? 260 : (isFridgeGame()?250:150);
+    const xmas5Loose = isXmas5Game();   // v149 聖誕樹：攞起範圍同雪櫃一樣咁鬆（210／250）
     const voiceNearFood = nearest &&
-      nearestDist <= pickupContactRadius(nearest.r, voiceMargin);
-    let overFood = nearest && nearestDist <= pickupContactRadius(nearest.r, pickupMargin);
+      nearestDist <= pickupContactRadius(nearest.r, xmas5Loose ? 250 : voiceMargin);
+    let overFood = nearest && nearestDist <= pickupContactRadius(nearest.r, xmas5Loose ? 210 : pickupMargin);
     const directContact = !!overFood;   // v136: the arrival dwell only advances while really over the garment
     if(overFood){
       basicContactCandidate = nearest.id;
@@ -19445,7 +21121,8 @@ function updateGraspLogic(){
       ? (publicPegReleaseRelaxationEnabled() ? (!isGrasping || pegRelativeOpen) : handOpenPrep)
       : (isPinchMode() ? handOpenPrep : !isGrasping));
     updatePublicPatientVoiceGuide({
-      phase:'held',item:heldItem,zones:targets,onTarget:!!voiceNearPlate,
+      phase:'held',item:heldItem,zones:targets,
+      onTarget:isXmas5Game() ? xmas5OverTree(heldItem) : !!voiceNearPlate,   // v149 聖誕樹：真係到咗棵樹先講「打開隻手」
       stillGrasped:!releasing,cursorY,
     });
     if(releasing){
@@ -19475,6 +21152,7 @@ function updateGraspLogic(){
           pilotBump('release_success');
           pilotRecordPlacement(onPlate, now);
           // 落單模式：配對改由單上數量判斷（夾多咗或唔在單上計錯）；其他模式維持類型配對。
+          const xmas5Drop = isXmas5Game() && onPlate.type === 'xmas_tree';   // v149
           const dimsumOrderDrop = isDimsumBowlGame() && onPlate.type === 'dimsum_plate';
           const laundryOrderDrop = isLaundryRackGame() && onPlate.type === 'laundry_rack';
           const fridgeDrop = isFridgeGame() && onPlate.type === 'fridge';
@@ -19484,7 +21162,7 @@ function updateGraspLogic(){
               ? laundryRackAccepts(heldItem, onPlate)
               : (fridgeDrop
                 ? fridgeTryPlace(heldItem, cursorX, cursorY, onPlate)
-                : heldItem.targetType === onPlate.type));
+                : (xmas5Drop ? xmas5TryPlace(heldItem) : heldItem.targetType === onPlate.type)));
           if(dropMatched){
             if(dimsumOrderDrop) dimsumBowlPlace(heldItem);
             else if(laundryOrderDrop) laundryRackPlace(heldItem, onPlate);
@@ -19497,8 +21175,11 @@ function updateGraspLogic(){
             adaptiveNoteTrial('grasp_release', 'success');
             pilotMaybeRuleSwitch();
             // 升級檢查：若 correctCount 到 5/10/15/20，顯示新規則
-            showLevelUpBanner();
-            dimsumReward();
+            // v149 聖誕樹：鈴聲、動畫同角色讚好已經夠，唔再彈「配對成功」
+            if(!xmas5Drop){ showLevelUpBanner(); dimsumReward(); }
+          } else if(xmas5Drop){
+            // v149 聖誕樹：喺樹外面放手，件飾物飄返枱面。唔扣分、唔計錯、唔出聲、冇交叉。
+            xmasStory.l5.back = { x:heldItem.x, y:heldItem.y };
           } else if(fridgeDrop){
             // v72 相撞／出界：唔扣分、唔計錯（規劃擺位係訓練一部分），食物返購物袋再試
             triggerFeedback(false);
@@ -20353,6 +22034,7 @@ function renderGame(){
     if(t.style === 'bigplate'){ drawBigPlateTarget(ctx, t); continue; }
     if(t.style === 'rack'){ drawLaundryRackTarget(ctx, t); continue; }
     if(t.style === 'fridge'){ drawFridgeTarget(ctx, t); continue; }
+    if(t.style === 'xmas'){ drawXmas5(ctx, cw, ch); continue; } // v149 聖誕樹（Level 5）
     ctx.save();
     // 磮子半徑（以 小盄邊 t.w/t.h 中較少伊確保圓形）
     const plateR = Math.min(t.w, t.h) / 2;
@@ -20435,6 +22117,7 @@ function renderGame(){
     if(isYumChaTheme()) continue;
     // v139 洗衫晾衫：衫全部由場景層繪畫
     if(isLaundryStoryTheme()) continue;
+    if(isXmasTreeTheme()) continue; // v149 聖誕樹：飾物全部由場景層繪畫
     // v74 模擬茶樓：點心飛入蒸籠／蒸緊嗰陣由場景層接手畫，避免出現兩件點心
     if(isTeahouseDimsumMode() && teahouseServe.phase!=='idle') continue;
     ctx.save();
@@ -20472,7 +22155,7 @@ function renderGame(){
       ctx.textBaseline = 'middle';
       ctx.fillText(f.label, drawX, drawY);
     }
-    if(f.held){
+    if(f.held && !isXmas5Game()){ // v149 聖誕樹：冇黃圈
       ctx.beginPath();
       ctx.arc(drawX, drawY, visualR + 6, 0, Math.PI*2);
       ctx.strokeStyle = '#D4A017';
@@ -20595,6 +22278,7 @@ function roundRect(ctx, x, y, w, h, r){
    nothing is exported automatically and no recorded data is lost. */
 function endGame(endReason){
   const reason = endReason || 'time_up';
+  try{ xmasBgStop(); }catch(_e){}
   try{ trackPromptReset(false); stepRepeatClear(); }catch(_e){}
   try{ recordHandDelegatePerformance(); }catch(_e){}
   if(typeof sessionSafety === 'object'){
@@ -20687,6 +22371,15 @@ function endGame(endReason){
   document.getElementById('resAccuracy').textContent = level2Result
     ? (resultEnglish ? 'Outward, then return' : '向外，再返回')
     : acc + '%';
+  // v149 聖誕樹：冇「錯」呢回事，唔顯示準確率。改為：掛好件數／自己掛好／自動掛好。
+  if(isXmasAnyGame()){
+    const xAuto=Math.max(0,Math.min(correctCount,xmasStory.autoReps||0));
+    document.getElementById('resultCorrectLabel').textContent = resultEnglish ? 'Items hung' : '掛好件數';
+    document.getElementById('resultGrabsLabel').textContent = resultEnglish ? 'By yourself' : '自己掛好';
+    document.getElementById('resultAccuracyLabel').textContent = resultEnglish ? 'Hung for you' : '自動掛好';
+    document.getElementById('resGrabs').textContent = correctCount-xAuto;
+    document.getElementById('resAccuracy').textContent = xAuto;
+  }
   const shoulderSummary=document.getElementById('shoulderResultSummary');
   if(shoulderSummary){
     shoulderSummary.hidden=!isShoulderFlexionLevel();
@@ -20712,6 +22405,9 @@ function endGame(endReason){
     dealSummary.textContent=dealLine;
     const laundryLine=(isLaundryStoryTheme()||isLaundryPegStoryGame())?laundryStorySummaryText():''; // v139 洗衫晾衫：今次做到邊一步
     if(laundryLine){ dealSummary.hidden=false; dealSummary.textContent=laundryLine; }
+    // v149 聖誕樹：今次佈置咗幾多；自動掛好嘅下數另外寫明
+    const xmasLine=isXmasAnyGame()?xmasSummaryText():'';
+    if(xmasLine){ dealSummary.hidden=false; dealSummary.textContent=xmasLine; }
     // v141 自動再玩：超市／煮蛋炒飯完成咗幾多轉
     const roundLine=isSupermarketTheme()?shopStorySummaryText():(isLevel6DigiflexTask()?cookRoundSummaryText():'');
     if(roundLine){ dealSummary.hidden=false; dealSummary.textContent=roundLine; }
@@ -21458,9 +23154,9 @@ function plainHeldWhere(){
   return '擺過去';
 }
 function plainHeldSpeech(){
-  if(isLevel6RealToolTask()) return isLaundryPegStoryGame() ? '攞住喇，擺過去。' : '攞住喇，擺去衫架。';
-  if(level6AutoPlaceEnabled()) return '攞住喇，' + plainHeldWhere() + '。';
-  return '攞住喇。' + plainHeldWhere() + '，打開隻手。';
+  if(isLevel6RealToolTask()) return isLaundryPegStoryGame() ? '攞住，擺過去。' : '攞住，擺去衫架。';
+  if(level6AutoPlaceEnabled()) return '攞住，' + plainHeldWhere() + '。';
+  return '攞住。' + plainHeldWhere() + '，打開隻手。';
 }
 
 function advDrawHeldReleasePrompt(ctx, held){
@@ -25825,10 +27521,12 @@ window.advanceTime = function(ms, steps){
     while(qaVirtualSecAccum >= 1000){
       qaVirtualSecAccum -= 1000;
       if(state.running && !state.paused && currentScreen === 'game'){
+        // v149 聖誕樹：同正式計時器一樣，夠鐘先開燈
+        if(xmasFinaleActive()){ if(xmasFinaleOverdue()){ endGame(); return window.render_game_to_text(); } continue; }
         timeLeft--;
         updateHUD();
         researchMaybeAdvancePhase();
-        if(timeLeft <= 0){ endGame(); return window.render_game_to_text(); }
+        if(timeLeft <= 0 && !xmasTimeUp()){ endGame(); return window.render_game_to_text(); }
       }
     }
     if(state.running && !state.paused && currentScreen === 'game'){
@@ -27354,6 +29052,59 @@ window.__qa = {
       return pts?{ src:pts.src, dst:pts.dst, reach:pts.dst?laundryPegDstReach(L,pts.dst):0, cssScale:L.g.cssScale, bannerY:L.g.bannerY, panelRight:L.g.panelRight }:null;
     },
   },
+  xmasStory:{
+    // v149 QA：聖誕樹故事狀態；trigger() 模擬一次抬臂達標，finishAnim()／skipScene() 將動畫／過場即時完結
+    state(){
+      const cur=xmasCurrentStep();
+      return { active:xmasStory.active, ended:xmasStory.ended, idx:xmasStory.idx, total:xmasStory.steps.length, stage:xmasStory.stage,
+        reps:xmasRepCount(xmasStory.steps), repsDone:xmasStory.repsDone, totalReps:xmasStory.totalReps, autoReps:xmasStory.autoReps,
+        rounds:xmasStory.rounds, snowTree:xmasStory.snowTree, lights:xmasStory.lights, orns:xmasStory.orns.slice(), gifts:xmasStory.gifts.slice(),
+        starStep:xmasStory.starStep, topLit:xmasStory.topLit, small:xmasStory.small, smallStars:xmasStory.smallStars,
+        step:cur?{ kind:cur.kind, action:cur.action||null, cut:cur.cut||null, stage:cur.stage, k:cur.k, text:cur.text }:null,
+        anim:xmasStory.anim.phase, waitMs:xmasStory.waitMs, peek:xmasStory.peek?{ who:xmasStory.peek.who, zh:xmasStory.peek.zh, plan:xmasStory.peek.plan||null }:null,
+        cam:xmasStory.cam?{ z:xmasStory.cam.cur.z, ox:xmasStory.cam.cur.ox, oy:xmasStory.cam.cur.oy, key:xmasStory.cam.key }:null,
+        finale:xmasStory.finale?xmasStory.finale.kind:null, rewardMs:xmasStory.rewardMs, summary:xmasSummaryText(), score, timeLeft,
+        playMs:xmasStory.playMs, danceCount:xmasStory.danceCount, danceBar:xmasStory.danceBar };
+    },
+    trigger(opts){
+      if(!isXmasTreeTheme()) return null;
+      if(!xmasStory.active) beginXmasStory();
+      const wasIdle=xmasStory.anim.phase==='idle';
+      startXmasAction();
+      // count:true＝連埋計分（同真正舉手完成一下一樣：10 分、完成次數加一）
+      if(opts&&opts.count&&wasIdle&&xmasStory.anim.phase==='fly'){ score+=10; correctCount++; updateHUD(); }
+      return window.__qa.xmasStory.state();
+    },
+    setAnimElapsed(ms){ if(xmasStory.anim.phase==='fly') xmasStory.anim.startedMs=nowMs()-Math.max(0,Number(ms)||0); return window.__qa.xmasStory.state(); },
+    finishAnim(){ if(xmasStory.anim.phase==='fly'){ xmasStory.anim.startedMs=nowMs()-XMAS_ACTION_MS-1; updateXmasAction(); } return window.__qa.xmasStory.state(); },
+    setSceneElapsed(fraction){ const s=xmasCurrentStep(); if(s&&s.kind==='scene'){ xmasStory.stepStartedMs=nowMs()-(s.ms||0)*Math.max(0,Math.min(0.99,Number(fraction)||0)); } return window.__qa.xmasStory.state(); },
+    setSceneMs(ms){ const s=xmasCurrentStep(); if(s&&s.kind==='scene'){ xmasStory.stepStartedMs=nowMs()-Math.max(0,Math.min((s.ms||0)-1,Number(ms)||0)); } return window.__qa.xmasStory.state(); },
+    skipScene(){ const s=xmasCurrentStep(); if(s&&s.kind==='scene'){ xmasStory.stepStartedMs=nowMs()-(s.ms||0)-1; updateXmasStory(); } return window.__qa.xmasStory.state(); },
+    settleCamera(){ if(xmasStory.cam) xmasStory.cam.startedMs=nowMs()-XMAS_ZOOM_MS-1; return window.__qa.xmasStory.state(); },
+    setWaitMs(ms){ xmasStory.waitMs=Math.max(0,Number(ms)||0); return window.__qa.xmasStory.state(); },
+    setPlayMs(ms){ xmasStory.playMs=Math.max(0,Number(ms)||0); return window.__qa.xmasStory.state(); },
+    music(){ let ctxState='', t=0; try{ const c=getAudioCtx(); ctxState=c.state; t=c.currentTime; }catch(e){} return { on:xmasBg.on, song:xmasBg.song, bar:xmasBg.bar, level:xmasBg.level, queued:xmasBg.nodes.length, ctxState, t, paused:!!state.paused, running:!!state.running }; },
+    setPeekElapsed(ms){ if(xmasStory.peek){ xmasStory.peek.startedMs=nowMs()-Math.max(0,Number(ms)||0); xmasStory.peek.spoken=true; } return window.__qa.xmasStory.state(); },
+    timeUp(){ return xmasTimeUp(); },
+    // Level 5：枱面件飾物、病人擺嘅位、樹上面一點喺畫面邊度
+    l5(){
+      const cw=gameCanvas.width, ch=gameCanvas.height, L=xmas5Layout(), it=xmas5LiveItem();
+      return { is5:isXmas5Game(), sceneH:L.sceneH, home:xmas5HomeSpot(cw,ch), wanted:xmas5WantedItem(), held:!!heldItem,
+        item:it?{ x:it.x, y:it.y, r:it.r, visualR:it.visualR, held:!!it.held, key:it.xmasKey }:null,
+        foods:foods.filter(f=>!f.removed).length, ornSpots:xmasStory.ornSpots.slice(), star5:xmasStory.star5, cam:L.cam, tree:L.X.tree,
+        back:xmasStory.l5.back, targets:targets.map(t=>({ type:t.type, x:t.x, y:t.y, w:t.w, h:t.h })) };
+    },
+    l5Point(fx,fy){ const L=xmas5Layout(), T=L.X.tree; return { x:(T.cx+T.w*fx)*L.cam.z+L.cam.ox, y:(T.top+T.h*fy)*L.cam.z+L.cam.oy }; },
+    l5InZone(x,y){ const w=xmas5WantedItem(), it=xmas5LiveItem(); return !!(w&&xmas5InZone(xmas5Layout(),w,x,y,it?(it.visualR||it.r):60)); },
+    setTimeLeft(n){ timeLeft=Math.max(0,Number(n)||0); updateHUD(); return timeLeft; },
+    steps(){ return xmasStory.steps.map(s=>({ kind:s.kind, action:s.action||null, cut:s.cut||null, stage:s.stage, ms:s.ms||0 })); },
+    layout(){
+      const cw=gameCanvas.width, ch=gameCanvas.height, X=xmasGeometry(cw,ch), out={ cw, ch, portrait:X.portrait, cssScale:X.g.cssScale, topLimit:X.topLimit, baseY:X.baseY, floorY:X.floorY, tree:X.tree, stage:X.stage, star:xmasTopStarRect(X), box:X.box, zoom:{} };
+      XMAS_STAGES.forEach(st=>{ out.zoom[st.key]=xmasCameraTarget(X,cw,ch,{ zoom:true, action:st.key, k:0 }); });
+      out.chipRects=xmasChipRects.slice();
+      return out;
+    },
+  },
   laundryStory:{
     // v139 QA：洗衫晾衫故事狀態；trigger() 模擬一次抬臂達標，finishAnim()／skipScene() 將動畫／過場即時完結
     state(){
@@ -28069,7 +29820,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v148-20261127-wording";
+  const LEVEL_APP_BUILD = "v149-20261130-xmas-tree";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

@@ -41,7 +41,7 @@ test('bowling scene assets are preloaded and shipped', () => {
 
 test('bowlinglane theme is registered and offered first on Levels 3/4', () => {
   assert.match(publicSource, /id:'bowlinglane',title:'荃灣保齡球場'/);
-  assert.match(publicSource, /return \['bowlinglane','basketball','supermarket','tsuenwan','dimsum','laundry','cards','mahjong'\];/);
+  assert.match(publicSource, /return (?:xmasSeasonThemes\()?\['bowlinglane','basketball','supermarket','tsuenwan','dimsum','laundry','cards','mahjong'\](?:, level\))?;/);
   assert.match(publicSource, /if\(themeId === 'bowlinglane'\) return level === '3' \|\| level === '4';/);
 });
 
@@ -78,7 +78,7 @@ test('scene block admits no hand-contact/grip/release signal', () => {
 });
 
 test('strike starts only from the existing targetReady award point', () => {
-  assert.match(publicSource, /shoulderFlexionCycleAwarded=true;\s*(?:if\(isSupermarketTheme\(\)\)startSupermarketAction\(\);[^\n]*\s*)?(?:if\(isLaundryStoryTheme\(\)\)startLaundryStoryAction\(\);[^\n]*\s*)?startShoulderRewardCycle\(\);\s*triggerFeedback\(true\);\s*if\(state\.theme==='bowlinglane'\)startBowlingStrike\(\);/);
+  assert.match(publicSource, /shoulderFlexionCycleAwarded=true;\s*(?:if\(isSupermarketTheme\(\)\)startSupermarketAction\(\);[^\n]*\s*)?(?:if\(isLaundryStoryTheme\(\)\)startLaundryStoryAction\(\);[^\n]*\s*)?(?:if\(isXmasTreeTheme\(\)\)startXmasAction\(\);[^\n]*\s*)?startShoulderRewardCycle\(\);\s*triggerFeedback\(true\);\s*if\(state\.theme==='bowlinglane'\)startBowlingStrike\(\);/);
   // Pins reset only through the shared reward-cycle completion path.
   assert.match(publicSource, /function finishShoulderRewardCycle\(\)[\s\S]*advanceLevel3RoundVariant\(\);\s*resetBowlingStrike\(\);/);
 });

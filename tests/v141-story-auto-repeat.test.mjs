@@ -35,10 +35,10 @@ function lineConst(name){
 }
 
 test('release markers (current build)', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v148-20261127-wording";/);
-  assert.match(manifest, /index\.html\?build=v148-20261127-wording/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v148-20261127-wording";/);
-  assert.match(html, /perf v148 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v149-20261130-xmas-tree";/);
+  assert.match(manifest, /index\.html\?build=v149-20261130-xmas-tree/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v149-20261130-xmas-tree";/);
+  assert.match(html, /perf v149 {2}/);
 });
 
 test('a new round starts only while the game runs and enough session time is left', () => {
@@ -178,7 +178,7 @@ test('detection settings and the session timer are untouched', () => {
   assert.match(html, /PUBLIC_GAME_WORK_INTERVAL_MS\s*=\s*1000\s*\/\s*30/);
   assert.match(html, /PUBLIC_CANVAS_MAX_EDGE\s*=\s*1600/);
   // the session timer is still the only thing that ends a repeating game
-  assert.match(html, /timeLeft--;\s*updateHUD\(\);\s*researchMaybeAdvancePhase\(\);\s*if\(timeLeft <= 0\)\{\s*endGame\(\);\s*\}/);
+  assert.match(html, /timeLeft--;\s*updateHUD\(\);\s*researchMaybeAdvancePhase\(\);\s*if\(timeLeft <= 0\)\{\s*(?:if\(xmasTimeUp\(\)\) return;\s*)?endGame\(\);\s*\}/);
   assert.match(html, /timeLeft = state\.duration;/);
   // the repeat helpers never touch the shoulder controller or the squeeze thresholds
   for(const name of ['storyRoundCanRepeat', 'restartSupermarketRound', 'restartLaundryRound', 'shopStorySummaryText', 'cookRoundSummaryText']){

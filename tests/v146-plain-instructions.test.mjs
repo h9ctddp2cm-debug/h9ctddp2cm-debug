@@ -29,10 +29,10 @@ const BANNED = /[→（）()\[\]【】°·]|治療師|患側|患手|相機|鏡�
 const hasEnglish = zh => localization.includes("'" + zh + "':'");
 
 test('release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v148-20261127-wording";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v148-20261127-wording";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v148-20261127-wording"/);
-  assert.match(html, /perf v148/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v149-20261130-xmas-tree";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v149-20261130-xmas-tree";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v149-20261130-xmas-tree"/);
+  assert.match(html, /perf v149/);
 });
 
 // ---- the start-line builder, run on its own with every setting combination ----
@@ -133,18 +133,18 @@ test('the other flow keeps its own wording', () => {
 test('short spoken lines while playing have English entries', () => {
   // sentences the page puts together from a short head and the place to go
   const built = [
-    '攞住喇，擺去放牌區。', '攞住喇，擺去花瓶。',          // v148: one name for the drop area and the vase
-    '攞住喇。擺去放牌區，打開隻手。', '攞住喇。擺入花瓶，打開隻手。',
-    '攞住喇。擺入同色嘅籃，打開隻手。', '攞住喇。擺過去，打開隻手。',
+    '攞住，擺去放牌區。', '攞住，擺去花瓶。',          // v148: one name for the drop area and the vase
+    '攞住。擺去放牌區，打開隻手。', '攞住。擺入花瓶，打開隻手。',
+    '攞住。擺入同色嘅籃，打開隻手。', '攞住。擺過去，打開隻手。',
   ];
   for(const line of built){
     assert.ok(hasEnglish(line), 'English entry for 「' + line + '」');
     for(const part of line.split(/[。！]/).filter(Boolean)) assert.ok(cjk(part) <= MAX_LINE, '「' + part + '」 is short');
   }
-  assert.match(html, /if\(level6AutoPlaceEnabled\(\)\) return '攞住喇，' \+ plainHeldWhere\(\) \+ '。';/);
-  assert.match(html, /return '攞住喇。' \+ plainHeldWhere\(\) \+ '，打開隻手。';/);
+  assert.match(html, /if\(level6AutoPlaceEnabled\(\)\) return '攞住，' \+ plainHeldWhere\(\) \+ '。';/);
+  assert.match(html, /return '攞住。' \+ plainHeldWhere\(\) \+ '，打開隻手。';/);
   const lines = [
-    '攞住喇，擺去衫架。', '攞住喇，擺過去。',
+    '攞住，擺去衫架。', '攞住，擺過去。',
     '做得好！', '手勢好準！', '好穩陣！', '夠晒力！', '師傅級喎！', '好嘢！',
     '食糊！', '新一局。揀一組牌，擺去放牌區。', '完成一輪，升級喇！', '將件衫放入同色嘅籃。', '未放入籃，再試過。',
     '將枝花插入花瓶。', '插好喇，好靚！', '舉高啲，停住。', '舉住唔好放。', '有動物阻住，搬開佢。', '蛋炒飯煮好喇！好叻呀！',

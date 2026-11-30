@@ -171,16 +171,16 @@ test('the scene never feeds back into detection, scoring or the v137 re-arm rule
 });
 
 test('the centre tick no longer covers the revealed tile; the chime stays', () => {
-  assert.match(fnSource('triggerFeedback'), /if\(correct\)\{ playCorrectSound\(\); if\(!isDealTableTheme\(\)\) showFeedback\(true\); \}/);
+  assert.match(fnSource('triggerFeedback'), /if\(correct\)\{ (?:if\(!isXmas(?:TreeTheme|AnyGame)\(\)\) )?playCorrectSound\(\); if\(!isDealTableTheme\(\)\) showFeedback\(true\); \}/);
 });
 
 test('release markers are v138', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(html, /const LEVEL_APP_BUILD = "v148-20261127-wording";/);
-  assert.match(html, /perf v148/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v148-20261127-wording";/);
-  assert.match(manifest, /v148-20261127-wording/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v149-20261130-xmas-tree";/);
+  assert.match(html, /perf v149/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v149-20261130-xmas-tree";/);
+  assert.match(manifest, /v149-20261130-xmas-tree/);
 });
 
 test('every new on-canvas and spoken string has an English counterpart', () => {
