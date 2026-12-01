@@ -1325,8 +1325,8 @@ test('Level 5: the star stage is a small star on the tree, then the big star to 
   assert.equal(api.xmasStory.topLit, true, 'the big star is on top and lit');
   assert.equal(api.xmasStory.rounds, 1);
   // the words name what to pick up
-  assert.equal(api.xmas5StepSay({ action: 'star', k: 0 }), '揸拳頭，攞起星星。');
-  assert.equal(api.xmas5StepSay({ action: 'star', k: 1 }), '揸拳頭，攞起大星星。');
+  assert.equal(api.xmas5StepSay({ action: 'star', k: 0 }), '攞星星。');
+  assert.equal(api.xmas5StepSay({ action: 'star', k: 1 }), '攞大星星。');
 });
 
 test('Level 5: 15 seconds without hanging it and the device hangs it — from the table or from the hand', () => {
@@ -1365,23 +1365,35 @@ test('Level 5: one instruction at a time on the banner', () => {
   const m = level5(), { api } = m;
   const step = api.xmasCurrentStep();
   const item = m.put();
-  assert.equal(api.xmas5BannerText(step, 0, false), '揸拳頭，攞起燈飾');
+  assert.equal(api.xmas5BannerText(step, 0, false), '攞燈飾');
   item.held = true;
-  assert.equal(api.xmas5BannerText(step, 0, false), '擺上聖誕樹', 'still over the table');
+  assert.equal(api.xmas5BannerText(step, 0, false), '掛燈飾', 'still over the table');
   const p = m.at(0, 0.6); item.x = p.x; item.y = p.y;
   assert.equal(api.xmas5OverTree(item), true);
-  assert.equal(api.xmas5BannerText(step, 0, false), '打開隻手');
+  assert.equal(api.xmas5BannerText(step, 0, false), '打開隻手，掛燈飾');
+  assert.equal(api.xmas5BannerText({ action: 'star' }, 1, false), '打開隻手，掛大星星');
   assert.equal(api.xmas5BannerText(step, 0, true), '掛好喇！');
   assert.equal(api.xmas5BannerText({ action: 'gift' }, 0, true), '放好喇！');
   const en = level5({ english: true });
   en.put();
-  assert.equal(en.api.xmas5BannerText(en.api.xmasCurrentStep(), 0, false), 'Make a fist to pick up the lights');
-  for(const zh of ['揸拳頭攞起飾物，擺上聖誕樹，打開隻手就掛好', '揸拳頭，攞起飾物', '擺上聖誕樹', '擺上細聖誕樹', '打開隻手，掛好',
-    '揸拳頭，攞起燈飾。', '揸拳頭，攞起飾物。', '揸拳頭，攞起禮物。', '揸拳頭，攞起星星。', '揸拳頭，攞起大星星。', '掛好喇！', '放好喇！']){
+  assert.equal(en.api.xmas5BannerText(en.api.xmasCurrentStep(), 0, false), 'Pick up the lights');
+  { const enItem = en.api.xmas5LiveItem(); enItem.held = true; const q = en.at(0, 0.6); enItem.x = q.x; enItem.y = q.y;
+    assert.equal(en.api.xmas5BannerText(en.api.xmasCurrentStep(), 0, false), 'Open your hand to hang the lights'); }
+  for(const zh of ['揸拳頭攞起飾物，擺上聖誕樹，打開隻手就掛好', '揸拳頭，攞燈飾', '打開隻手，掛燈飾',
+    '攞燈飾。', '攞飾物。', '攞禮物。', '攞星星。', '攞大星星。', '掛燈飾', '掛飾物', '掛禮物', '掛星星', '掛大星星', '打開隻手', '揸拳頭', '掛好喇！', '放好喇！']){
     assert.ok(localization.includes("'" + zh + "':"), 'English for ' + zh);
   }
   assert.match(html, /goal:'揸拳頭攞起飾物，擺上聖誕樹，打開隻手就掛好'/);
-  assert.match(html, /if\(theme === 'xmastree'\) return \['揸拳頭，攞起飾物', '擺上聖誕樹', '打開隻手，掛好'\];/);
+  assert.match(html, /if\(theme === 'xmastree'\) return \['揸拳頭，攞燈飾', '打開隻手，掛燈飾'\];/);
+  // v150：Level 5 都係「攞…」→「掛…」，每款飾物一樣；到咗棵樹先出「打開隻手」
+  const names = { lights: ['燈飾'], orn: ['飾物'], gift: ['禮物'], star: ['星星', '大星星'], small: ['星星'] };
+  item.held = false;
+  for(const [action, list] of Object.entries(names)) list.forEach((zh, k) => {
+    item.held = false; assert.equal(api.xmas5BannerText({ action }, k, false), '攞' + zh);
+    item.held = true; item.x = -9999; assert.equal(api.xmas5BannerText({ action }, k, false), '掛' + zh);
+    assert.equal(api.xmas5StepSay({ action, k }), '攞' + zh + '。');
+  });
+  assert.doesNotMatch(html, /擺上細聖誕樹|擺上聖誕樹'\)|揸拳頭，攞起'\+nm/);
 });
 
 test('Level 5: the table slides away for the picture at the end', () => {

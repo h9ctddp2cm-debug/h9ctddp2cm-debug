@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v149-20261130-xmas-tree";
+const CACHE_VERSION = "fthue-rehab-v150-20261201-level6-tree";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

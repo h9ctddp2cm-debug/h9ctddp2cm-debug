@@ -181,8 +181,10 @@ test('Level 6 offers the four restored activities plus two replacements, without
       window.__qa.startGame({ level: '67', level6Task: 'chopsticks', shoulderTargetDeg: 90, duration: 60 });
       return window.__qa.availableActivityThemes('67');
     });
-    assert.deepEqual(themes, ['flowers', 'chopstick_dimsum', 'peg_laundry', 'cards', 'mahjong', 'cooking'],
+    // v150: while the season switch is on, the Christmas tree is one extra card in front of the list
+    assert.deepEqual(themes.filter(id => id !== 'xmastree'), ['flowers', 'chopstick_dimsum', 'peg_laundry', 'cards', 'mahjong', 'cooking'],
       'the activity library offers the exact restored Level 6 order');
+    assert.ok(themes.indexOf('xmastree') <= 0, 'the seasonal card, when shown, comes first');
     assert.ok(!themes.includes('dimsum'), 'the legacy dim-sum theme stays replaced');
     assert.ok(!themes.includes('laundry'), 'the legacy laundry theme stays replaced');
 

@@ -17,9 +17,10 @@ const publicSource = readFileSync(path.join(root, 'index.html'), 'utf8');
 
 /* ---------------- Source contracts ---------------- */
 
-test('real-tool pinch predicate covers exactly the peg task in normal mode', () => {
+test('real-tool pinch predicate covers exactly the peg task and the seasonal tree in normal mode', () => {
+  // v150: the Level 6 Christmas tree is played with a tool in the hand too, and reuses the same signal.
   assert.match(publicSource,
-    /function isLevel6RealToolTask\(\)\{\s*return isLevel6\(\) && state\.level6Task === 'peg';\s*\}/);
+    /function isLevel6RealToolTask\(\)\{(?:\s*\/\/[^\n]*\n)*\s*return isLevel6\(\) && \(state\.level6Task === 'peg' \|\| state\.level6Task === 'xmastree'\);\s*\}/);
 });
 
 test('gameplay pinch branch routes tool tasks through the tool interpreter', () => {
