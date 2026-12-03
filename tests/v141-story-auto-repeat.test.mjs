@@ -35,10 +35,10 @@ function lineConst(name){
 }
 
 test('release markers (current build)', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v150-20261201-level6-tree";/);
-  assert.match(manifest, /index\.html\?build=v150-20261201-level6-tree/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v150-20261201-level6-tree";/);
-  assert.match(html, /perf v150 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v151-20261203-steady-hand";/);
+  assert.match(manifest, /index\.html\?build=v151-20261203-steady-hand/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v151-20261203-steady-hand";/);
+  assert.match(html, /perf v151 {2}/);
 });
 
 test('a new round starts only while the game runs and enough session time is left', () => {

@@ -11629,6 +11629,7 @@ function recalibrateFromCalibrationScreen(){
   resetHandAdmissionAndLock();
   if(subjectLock) subjectLock.reset();
   detectedGestureState = {mode:'', stable:false, candidate:false, candidateAt:0};
+  resetSteadyGraspMemory();   // v151
   calibDetectedOnce = false;
   calibDotEmaX = -1; calibDotEmaY = -1;
   calibEnteredAt = performance.now();
@@ -13927,6 +13928,63 @@ function detectWrist(videoEl, frame){
   return interpreted;
 }
 
+/* level5SteadyHand:start */
+// v151: a half-closed hand can satisfy the "two fingers curled" rule and the
+// "two fingers reopened" rule in the same frame (and, with personal
+// calibration, the score rule can disagree with the finger rule the same way).
+// Each rule then undid the other about every 0.2 s, so the hand picture kept
+// switching between palm and fist while the hand itself was still.
+// Both rules and every threshold stay exactly as they were. Only where they
+// disagree, keep the present state until the hand really moves: one finger
+// newly curls or newly reopens (or the calibrated score moves) compared with
+// how the hand has looked since the present state began. A shape that is
+// first seen in that overlap counts as an open hand.
+const STEADY_FINGER_STEP = 0.05;   // about the width of the existing 1.58 / 1.62 band
+const STEADY_SCORE_STEP = 0.04;
+const STEADY_SMOOTH = 0.12;        // slow average, so one noisy frame cannot move the reference
+const STEADY_MEMORY_MS = 1500;
+let steadyGraspMemory = null;
+function resetSteadyGraspMemory(){ steadyGraspMemory = null; }
+function steadyHandRuleActive(){
+  return !research.active && state.level === '5' && state.gameType === 'grasp' && !isLevel6DigiflexTask();
+}
+function steadyGraspDecision(isGraspingPrev, wouldEnter, wouldStay, ratios, score, scoreStep, now){
+  let mem = steadyGraspMemory;
+  if(mem && !(now - mem.at <= STEADY_MEMORY_MS)) mem = null;
+  // The state normally changes only after this function's own answer has been
+  // confirmed. If it was cleared from outside (the camera lost the hand for a
+  // moment), go on reading the hand from the state it was really in.
+  const clearedOutside = !!mem && mem.grasping !== isGraspingPrev && mem.lastAnswer !== isGraspingPrev;
+  if(!mem || (mem.grasping !== isGraspingPrev && !clearedOutside)){
+    mem = { grasping:isGraspingPrev, smooth:ratios.slice(), far:ratios.slice(),
+      smoothScore:score, farScore:score, lastAnswer:isGraspingPrev, at:now };
+  }else{
+    for(let i = 0; i < ratios.length; i++){
+      mem.smooth[i] += (ratios[i] - mem.smooth[i]) * STEADY_SMOOTH;
+      mem.far[i] = mem.grasping ? Math.min(mem.far[i], mem.smooth[i]) : Math.max(mem.far[i], mem.smooth[i]);
+    }
+    mem.smoothScore += (score - mem.smoothScore) * STEADY_SMOOTH;
+    mem.farScore = mem.grasping ? Math.max(mem.farScore, mem.smoothScore) : Math.min(mem.farScore, mem.smoothScore);
+  }
+  let answer;
+  if(!(wouldEnter && !wouldStay)){
+    answer = isGraspingPrev ? wouldStay : wouldEnter;      // the rules agree: unchanged behaviour
+  }else if(mem.grasping){
+    // Holding: let go as soon as one main finger has newly reopened.
+    const reopened = ratios.some((value, i) => i > 0 && value >= 1.62 && value - mem.far[i] >= STEADY_FINGER_STEP);
+    answer = !(reopened || (scoreStep > 0 && score <= mem.farScore - scoreStep));
+  }else{
+    // Open: pick up as soon as one finger has newly curled.
+    const curled = ratios.some((value, i) => value <= 1.58 && mem.far[i] - value >= STEADY_FINGER_STEP);
+    answer = curled || (scoreStep > 0 && score >= mem.farScore + scoreStep);
+  }
+  mem.lastAnswer = answer;
+  mem.at = now;
+  steadyGraspMemory = mem;
+  return answer;
+}
+/* level5SteadyHand:end */
+
 function computeGraspScore(lm, isGraspingPrev){
   // Returns { isGrasping: bool, score: 0-1 }
   // Uses palm-base distances to measure finger curl
@@ -13952,9 +14010,10 @@ function computeGraspScore(lm, isGraspingPrev){
   // Open fingers are far from the palm centre; a loose grasp moves the tips inward.
   // Unlike the previous clamped wrist ratio, this remains different for open and closed hands.
   const score = clamp01((1.72 - meanTipDistance) / 1.02);
-  const curledCount = graspFingerPairs.map(([mcp,tip]) =>
+  const graspFingerRatios = graspFingerPairs.map(([mcp,tip]) =>
     distance(lm[tip], lm[0]) / Math.max(distance(lm[mcp], lm[0]), 0.001)
-  ).filter(value => value <= 1.58).length;
+  );
+  const curledCount = graspFingerRatios.filter(value => value <= 1.58).length;
   const openCount = fingerExtensionRatios.filter(value => value >= 1.62).length;
   // Enter only when at least two fingers curl. Once holding, two visibly
   // reopened fingers are enough for a limited-extension stroke hand.
@@ -13974,6 +14033,21 @@ function computeGraspScore(lm, isGraspingPrev){
     isGrasping = isGraspingPrev
       ? (!visibleRelease && score >= graspThresholds.personalGraspExit)
       : (visibleGrasp || score >= graspThresholds.personalGraspEnter);
+  }
+  if(steadyHandRuleActive()){
+    // v151: same rules as above, asked both ways. Where "may pick up" and
+    // "must let go" are true together, hold steady until the hand moves.
+    const wouldEnter = usePersonalGrasp
+      ? (visibleGrasp || score >= graspThresholds.personalGraspEnter) : visibleGrasp;
+    const wouldStay = usePersonalGrasp
+      ? (!visibleRelease && score >= graspThresholds.personalGraspExit) : !visibleRelease;
+    // The score only joins in where the score itself causes the disagreement.
+    const scoreStep = usePersonalGrasp && !(visibleGrasp && visibleRelease)
+      ? Math.min(STEADY_SCORE_STEP, Math.max(0.01,
+        graspThresholds.personalGraspEnter - graspThresholds.personalGraspExit))
+      : 0;
+    isGrasping = steadyGraspDecision(!!isGraspingPrev, wouldEnter, wouldStay,
+      graspFingerRatios, score, scoreStep, nowMs());
   }
   if(isLevel6DigiflexTask()){
     // v131: fingers wrapped round a hand-grip exerciser always look "curled",
@@ -18106,6 +18180,7 @@ function initGame(){
   resetToolPinchAdapt();
   resetPublicPatientVoiceGuideCycle(true);
   detectedGestureState = {mode:'', stable:false, candidate:false, candidateAt:0};
+  resetSteadyGraspMemory();   // v151
   interactionTrackingPauseAt = 0;
   resetHandFrameAdmission();
   resetPublicGameWorkAdmission();
@@ -19168,7 +19243,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v150  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v151  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -28461,6 +28536,12 @@ window.__qa = {
     }
   },
   graspGraceEligible(res){ return graspTrackingGraceEligible(res); },
+  // v151: stand in for the calibration page's result (same two numbers it stores).
+  setGraspCalibration(enter, exit){
+    state.personalGraspEnter = Number.isFinite(enter) ? Number(enter) : null;
+    state.personalGraspExit = Number.isFinite(exit) ? Number(exit) : null;
+    return true;
+  },
   detectionLostGraceMs(){ return detectionLostGraceMs(); },
   // v96: place a synthetic flower at a given canvas cursor x and report the
   // snapped position and the layout it was snapped against.
@@ -28589,7 +28670,21 @@ window.__qa = {
         state.personalGraspEnter = Number(personalThresholds.enter);
         state.personalGraspExit = Number(personalThresholds.exit);
       }
+      // v151: a single call has no "before". Stand the probe on a plainly open
+      // hand (previous=false) or a plain fist (previous=true), as in real use,
+      // and leave the game's own memory untouched.
+      const priorSteady = steadyGraspMemory;
+      steadyGraspMemory = null;
+      if(steadyHandRuleActive()){
+        const before = lm.map(point => ({...point}));
+        pairs.forEach(([mcp,tip])=>{
+          const extension = previous ? 1.2 : 1.9;
+          before[tip] = {x:before[mcp].x * extension, y:before[mcp].y * extension, z:0};
+        });
+        computeGraspScore(before, !!previous);
+      }
       const output = computeGraspScore(lm, !!previous);
+      steadyGraspMemory = priorSteady;
       state.graspType = priorType;
       state.personalGraspEnter = priorEnter;
       state.personalGraspExit = priorExit;
@@ -30062,7 +30157,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v150-20261201-level6-tree";
+  const LEVEL_APP_BUILD = "v151-20261203-steady-hand";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

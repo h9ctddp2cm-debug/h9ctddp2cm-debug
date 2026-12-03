@@ -409,9 +409,9 @@ test('the dance break asks to relax the hand instead of putting the hand down', 
   assert.equal(api.XMAS6_DANCE_SAY, '休息一陣，放鬆隻手。');
 });
 
-test('v150 release markers', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v150-20261201-level6-tree";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v150-20261201-level6-tree";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v150-20261201-level6-tree"/);
-  assert.match(html, /perf v150 {2}/);
+test('release markers (current build)', () => {
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v151-20261203-steady-hand";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v151-20261203-steady-hand";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v151-20261203-steady-hand"/);
+  assert.match(html, /perf v151 {2}/);
 });

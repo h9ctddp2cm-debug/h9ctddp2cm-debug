@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v150-20261201-level6-tree";
+const CACHE_VERSION = "fthue-rehab-v151-20261203-steady-hand";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");
