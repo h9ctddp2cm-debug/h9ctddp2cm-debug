@@ -1993,6 +1993,22 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         </div>
       </div>
     </div>
+    <div class="card collapsible collapsed" id="laundry5PlayCard" data-accordion="laundry5-play" hidden>
+      <h2><span>洗衫玩法</span>
+        <span class="selected-preview" id="preview-laundry5-play">同色衫籃</span></h2>
+      <div class="card-body">
+        <div class="option-row" id="laundry5PlayOptions">
+          <button class="option-btn selected" type="button" data-laundry5-play="colour">
+            同色衫籃（預設）
+            <small>攞起件衫，放入同色嘅籃</small>
+          </button>
+          <button class="option-btn" type="button" data-laundry5-play="story">
+            洗衫晾衫
+            <small>入洗衣機 → 晾衫 → 收衫 → 摺衫 → 入衣櫃；揸拳頭攞起，打開隻手放低</small>
+          </button>
+        </div>
+      </div>
+    </div>
     <div class="card collapsible collapsed" id="fridgeDifficultyCard" data-accordion="fridge-difficulty" hidden>
       <h2><span>雪櫃難度</span>
         <span class="selected-preview" id="preview-fridge-difficulty">基本</span></h2>
@@ -2849,6 +2865,7 @@ const state = {
   shoulderTargetDeg: 60,
   shoulderExerciseMode: 'active', // Levels 3–4: active | assisted-stick
   laundryPegStory: true, // v143 Level 6 晾衫（衣夾）預設用「洗衫晾衫」故事版面；false＝舊版衫架
+  laundry5Story: false, // v152 Level 5 洗衫玩法：false＝同色衫籃（預設）；true＝「洗衫晾衫」故事（揸拳攞起、打開手放低）
   laundryDifficulty: 'basic', // Level 6 peg laundry ladder: basic | zones2 | zones | sort2 | sort (v123; legacy 'complex' → zones)
   fridgeDifficulty: 'basic',  // v101 Level 5 fridge: basic（任何位置）| zones（着燈六格）
   cookSqueezeAmount: 'normal', // v131 Level 6 Digi-Flex cooking: less | normal | more
@@ -3215,7 +3232,7 @@ function level5PatientInstructionText(){
   const isLevel5Flow = isPublicLevel5VerticalFlow();
   const isSideCardGame = isPublicSideCardGame();
   if(!isLevel5Flow && !isSideCardGame) return '';
-  if(state.theme === 'laundry') return '拿起衣物，放入同色衫籃。';
+  if(state.theme === 'laundry') return isLaundryStory5Game() ? '拿起衣物，放到着燈位置。' : '拿起衣物，放入同色衫籃。';
   if(state.theme === 'dimsum') return '拿起點心，放到上方同款蒸籠。';
   if(state.theme === 'flowers') return '拿起花朵，放到上方花盆。';
   if(state.theme === 'cards'){
@@ -6669,7 +6686,7 @@ function beginLaundryStory(roundsDone){
   laundryStory.rounds=Math.max(0,roundsDone||0);
   laundryStory.loadSize=laundryLoadSizeKey();
   laundryStory.list=buildLaundryList(laundryStory.loadSize,laundryStory.rounds+1);
-  laundryStory.steps=buildLaundrySteps(laundryStory.list,laundryStory.rounds+1,{autoWash:isLaundryPegStoryGame()});
+  laundryStory.steps=buildLaundrySteps(laundryStory.list,laundryStory.rounds+1,{autoWash:isLaundryCarryStoryGame()});
   laundryStory.basket=laundryStory.list.slice();
   laundryStory.pole=laundryStory.list.map(()=>null);
   laundryStory.shelf=laundryStory.list.map(()=>null);
@@ -6729,7 +6746,7 @@ function updateLaundryStory(){
     const key=cur.kind==='rep'?cur.action:((cur.cut==='washing'||cur.cut==='sun')?cur.cut:'');
     if(key&&laundryStory.spokenKey!==key){
       laundryStory.spokenKey=key;
-      const pegSay=isLaundryPegStoryGame()&&cur.kind==='rep'&&LAUNDRY_PEG_TEXT[cur.action];
+      const pegSay=isLaundryCarryStoryGame()&&cur.kind==='rep'&&LAUNDRY_PEG_TEXT[cur.action];
       // v148 做動作嗰步：10 秒冇動作會再讀；休息畫面（洗緊衫／晒緊衫）唔會重讀
       try{
         if(cur.kind==='rep') stepSay(pegSay?pegSay.say:storySay(cur.text));
@@ -6800,7 +6817,7 @@ function laundryStorySummaryText(){
 }
 function laundryItemImg(id){ const it=LAUNDRY_STORY_ITEMS[id]; const im=it&&it.img(); return (im&&im.complete&&im.naturalWidth>0)?im:null; }
 function laundryStoryGeometry(cw,ch){
-  const g=shopGeometry(cw,ch,isLaundryPegStoryGame()), portrait=g.portrait, m=Math.min(cw,ch);
+  const g=shopGeometry(cw,ch,isLaundryCarryStoryGame()), portrait=g.portrait, m=Math.min(cw,ch);
   const stripH=Math.max(24,m*0.058);
   const stripY=ch-stripH-m*0.012;            // 底部「七個步驟」進度條
   const floorY=stripY-m*0.012;               // 物件企喺呢條線
@@ -6808,7 +6825,7 @@ function laundryStoryGeometry(cw,ch){
   const basketW=Math.min(m*(portrait?0.42:0.50),cw*(portrait?0.46:0.27)), basketH=basketW*322/520;
   const mkBasket=(x,k)=>{ const w=basketW*(k||1), h=basketH*(k||1); return { x, y:floorY-h*0.5, w, h, mouth:{ x, y:floorY-h*0.84 } }; };
   const basketX=Math.max(basketW/2+cw*0.012,cw*(portrait?0.24:0.19));
-  const bigLook=!isLaundryPegStoryGame();     // v149 治療師要求：洗衫畫面個籃同洗衣機放大（Level 6 衣夾版照舊）
+  const bigLook=!isLaundryCarryStoryGame();     // v149 治療師要求：洗衫畫面個籃同洗衣機放大（Level 6 衣夾版照舊）
   const room=Math.max(60,floorY-g.contentTop-6);
   // 橫向：洗衣機／衣櫃靠右放大到差唔多成個畫面高，橫額移去佢左邊；直向：放喺橫額下面
   const tall=Math.max(60,floorY-g.bannerY-10*g.cssScale);
@@ -7123,7 +7140,7 @@ function drawLaundryStageStrip(ctx,cw,L,stage,box){
   if(storySideFlip.on) return storySideUpright(ctx,()=>drawLaundryStageStrip(ctx,cw,L,stage,box?{ x0:cw-box.x1, x1:cw-box.x0 }:null));
   const n=LAUNDRY_STAGES.length, gap=Math.max(4,L.m*0.008);
   // v143 Level 6 衣夾版：時間牌喺左下角，步驟條要避開
-  const left=Math.max(isLaundryPegStoryGame()?104*L.g.cssScale:cw*0.02,box?box.x0:0), right=box?Math.min(cw*0.98,box.x1):cw*0.98; // box：洗衫嗰幕讓開放大咗嘅洗衣機
+  const left=Math.max(isLaundryCarryStoryGame()?104*L.g.cssScale:cw*0.02,box?box.x0:0), right=box?Math.min(cw*0.98,box.x1):cw*0.98; // box：洗衫嗰幕讓開放大咗嘅洗衣機
   const totalW=Math.min(cw*0.96,right-left,L.m*(L.portrait?0.96:1.5)), pw=(totalW-gap*(n-1))/n, x0=Math.max(left,Math.min(cw/2-totalW/2,right-totalW)), h=L.stripH;
   const font=Math.round(Math.min(h*0.52,pw*0.26));
   ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -7154,7 +7171,7 @@ function drawLaundryStoryScene(ctx,cw,ch){
   const act=isRep?step.action:'';
   const n=Math.max(1,laundryStory.list.length);
   // v143 Level 6 衣夾版：件衫跟住手形浮標（唔係跟抬手進度），着燈位置由 laundryPegPoints 決定
-  const peg=isLaundryPegStoryGame(), pegCarry=peg&&isRep&&!fly&&laundryPeg.carrying;
+  const peg=isLaundryCarryStoryGame(), pegCarry=peg&&isRep&&!fly&&laundryPeg.carrying;
   const pegPts=peg&&isRep?laundryPegPoints(L,step):null;
   const glow=(x,y,r)=>{ if(!peg) drawShopGlow(ctx,x,y,r); };
   const armMarker=(x,y)=>{ if(!peg) drawShopArmMarker(ctx,g,x,y,progress); };
@@ -7364,8 +7381,29 @@ const laundryPeg = { carrying:false, stepIdx:-1, stayStart:0, pct:0, dropFrom:nu
 function isLaundryPegStoryGame(){
   return state.level==='67' && state.theme==='peg_laundry' && !research.active && state.laundryPegStory!==false;
 }
+/* ==================== v152 Level 5「洗衫晾衫」 ====================
+   治療師要求：將 Level 6「洗衫晾衫」加入 Level 5 洗衫遊戲，但用 Level 5 嘅做法——
+   揸拳頭攞起件衫，打開隻手放低（唔係 Level 6 嘅「捏住衣夾、停一停自動放低」）。
+   版面、步驟、圖畫同 Level 6 故事版一樣；攞起同放手嘅偵測用返 Level 5 啤牌／麻雀嗰個 picker，
+   門檻同時間完全冇改。喺目的地以外打開手：件衫靜靜返去原位，冇扣分、冇錯誤聲，再攞一次就得。
+   預設仍然係「同色衫籃」；喺設定頁「洗衫玩法」揀「洗衫晾衫」先會玩呢個。 */
+function isLaundry5PlayChoice(){
+  return state.level==='5' && state.theme==='laundry' && !research.active;
+}
+function isLaundryStory5Game(){
+  return isLaundry5PlayChoice() && state.laundry5Story===true;
+}
+// 兩個「攞住件衫行」嘅故事版：Level 6 衣夾版同 Level 5 揸拳版（版面、步驟一樣）
+function isLaundryCarryStoryGame(){
+  return isLaundryPegStoryGame() || isLaundryStory5Game();
+}
+function laundryStory5Zone(L,dst){
+  const reach=laundryPegDstReach(L,dst);
+  return { id:'laundry-story-dst', x:dst.x, y:dst.y, w:reach*2, h:reach*2 };
+}
 function laundryPegReset(){
   laundryPeg.carrying=false; laundryPeg.stepIdx=-1; laundryPeg.stayStart=0; laundryPeg.pct=0; laundryPeg.dropFrom=null; laundryPeg.placed=0;
+  laundryPeg.lastAt=null; laundryPeg.backs=0; laundryPeg.onDst=false;
 }
 function laundryPegSetup(){
   resetLaundryStory(); laundryPegReset(); beginLaundryStory();
@@ -7391,7 +7429,11 @@ function laundryPegPoints(L,step){
 function laundryPegDstReach(L,dst){ return dst.r+L.m*0.06; }
 // 夾住嘅衫畫喺邊：跟住手形浮標（鏡頭一時睇唔到手就留喺最後見到嘅位置）
 function laundryPegHeldPoint(fallback,dy){
-  const p=level6HeldDrawPoint();
+  let p=level6HeldDrawPoint();
+  if(isLaundryStory5Game()){   // v152 Level 5：鏡頭一時睇唔到手，件衫留喺最後見到嘅位置
+    if(p) laundryPeg.lastAt={ x:p.x, y:p.y };
+    else p=laundryPeg.lastAt;
+  }
   return p?{ x:p.x, y:p.y+(dy||0) }:fallback;
 }
 function drawLaundryPegTarget(ctx,L,t){
@@ -7432,11 +7474,12 @@ function laundryPegUpdate(){
     laundryPeg.pct=picker.pct;
     if(picker.heldId===id){
       if(!pts.dst){ laundryPegPlace(pts.src); return; }   // 撳掣：夾一下就得
-      laundryPeg.carrying=true; laundryPeg.stayStart=0;
+      laundryPeg.carrying=true; laundryPeg.stayStart=0; laundryPeg.lastAt=null; laundryPeg.onDst=false;
       playShopDing();
     }
     return;
   }
+  if(isLaundryStory5Game()){ laundryStory5Carry(L,pts); return; }   // v152 Level 5：打開隻手先放低
   // 夾起咗：到目的地停一停就自動放低；鏡頭睇唔到手嗰陣唔計時
   if(cursorX<0||!handDetected||detectionHeldGrace){ laundryPeg.stayStart=0; return; }
   if(Math.hypot(cursorX-pts.dst.x,cursorY-pts.dst.y)<=laundryPegDstReach(L,pts.dst)){
@@ -10368,6 +10411,20 @@ function renderLaundryDifficultySettings(){
     button.setAttribute('aria-pressed',selected?'true':'false');
   });
 }
+function renderLaundry5PlaySettings(){   // v152 Level 5 洗衫：同色衫籃／洗衫晾衫
+  const card=document.getElementById('laundry5PlayCard');
+  if(!card)return;
+  const enabled=isLaundry5PlayChoice();
+  card.hidden=!enabled;
+  if(!enabled)return;
+  const key=state.laundry5Story===true?'story':'colour';
+  document.getElementById('preview-laundry5-play').textContent=key==='story'?'洗衫晾衫':'同色衫籃';
+  document.querySelectorAll('#laundry5PlayOptions [data-laundry5-play]').forEach(button=>{
+    const selected=button.dataset.laundry5Play===key;
+    button.classList.toggle('selected',selected);
+    button.setAttribute('aria-pressed',selected?'true':'false');
+  });
+}
 function renderCookSqueezeSettings(){
   const card=document.getElementById('cookSqueezeCard');
   if(!card)return;
@@ -10788,6 +10845,7 @@ function selectActivity(themeId){
   if(typeof renderHandCheckSettings === 'function') renderHandCheckSettings();
   renderShoulderTargetSettings();
   renderLaundryDifficultySettings();
+  renderLaundry5PlaySettings();
   renderFridgeDifficultySettings();
   renderCookSqueezeSettings();
   renderDimsumDifficultySettings();
@@ -11046,6 +11104,12 @@ document.getElementById('laundryDifficultyOptions').addEventListener('click',e=>
   state.laundryPegStory=false;
   state.laundryDifficulty=LAUNDRY_DIFFICULTY_KEYS.includes(pick)?pick:'basic';
   renderLaundryDifficultySettings();
+});
+document.getElementById('laundry5PlayOptions').addEventListener('click',e=>{   // v152
+  const button=e.target.closest('[data-laundry5-play]');
+  if(!button||!isLaundry5PlayChoice())return;
+  state.laundry5Story=button.dataset.laundry5Play==='story';
+  renderLaundry5PlaySettings();
 });
 document.getElementById('cookSqueezeOptions').addEventListener('click',e=>{
   const button=e.target.closest('[data-cook-squeeze]');
@@ -11324,7 +11388,9 @@ function plainStartLines(){
   if(theme === 'cards') return ['睇上面要邊隻花', '揸拳頭，攞起張牌', '擺去放牌區，打開隻手'];
   if(theme === 'mahjong') return ['揀一組牌', '揸拳頭，攞起佢', '擺去放牌區，打開隻手'];
   if(theme === 'flowers') return ['揸拳頭，攞起枝花', '擺入花瓶', '打開隻手，放低'];
-  if(theme === 'laundry') return ['揸拳頭，攞起件衫', '擺入同色嘅籃', '打開隻手，放低'];
+  if(theme === 'laundry') return isLaundryStory5Game()
+    ? ['揸拳頭，攞起件衫', '擺去着燈嗰度', '打開隻手，放低']   // v152 洗衫晾衫
+    : ['揸拳頭，攞起件衫', '擺入同色嘅籃', '打開隻手，放低'];
   if(theme === 'xmastree') return ['揸拳頭，攞燈飾', '打開隻手，掛燈飾'];   // v150：治療師要求簡化做「攞…」「掛…」
   if(theme === 'fridge') return ['揸拳頭，攞起食物', isFridgeZoneMode() ? '擺入着燈嗰格' : '擺入雪櫃', '打開隻手，放低'];
   if(theme === 'dimsum') return ['揸拳頭，攞起點心', '擺去同款嗰籠', '打開隻手，放低'];
@@ -16341,7 +16407,10 @@ const BASE_THEME = {
 };
 function mkTheme(def){ return Object.assign(Object.create(BASE_THEME), def); }
 // v139：同一個主題喺 Level 3/4 可以有自己嘅名（例如「衣物分類」→「洗衫晾衫」）
-function themeShownTitle(th){ return (isShoulderFlexionLevel()&&!research.active&&th&&th.shoulderTitle)||(th?th.title:''); }
+function themeShownTitle(th){
+  if(th&&th.id==='laundry'&&th.shoulderTitle&&typeof isLaundryStory5Game==='function'&&isLaundryStory5Game()) return th.shoulderTitle;   // v152 Level 5「洗衫晾衫」
+  return (isShoulderFlexionLevel()&&!research.active&&th&&th.shoulderTitle)||(th?th.title:'');
+}
 
 /* Level 4 scenario demonstrations (LEVEL4_GUIDE_ASSETS).
    保齡球、巴士拍卡及洗麻雀使用實景示範 GIF：畫面內沒有人臉、沒有可識別人物，
@@ -18050,7 +18119,7 @@ function playApplauseSound(){
 }
 function showFeedback(correct){
   // v139 洗衫晾衫：件衫入機／上竹本身就係即時回饋；中央大剔號會遮住畫面，只保留「叮」聲
-  if(correct&&(isLaundryStoryTheme()||isLaundryPegStoryGame())) return;
+  if(correct&&(isLaundryStoryTheme()||isLaundryCarryStoryGame())) return;
   if(correct&&isPhotoCardTheme()) return; // v144 香港遊：風景變清本身就係即時回饋，大剔號會遮住風景
   if(correct&&isXmasAnyGame()) return; // v149 聖誕樹：飾物掛上樹本身就係即時回饋
   if(correct&&isYumChaTheme()) return; // v145 飲茶：揭開蒸籠本身就係即時回饋，大剔號會遮住點心
@@ -19243,7 +19312,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v151  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v152  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -22711,7 +22780,7 @@ function endGame(endReason){
     const dealLine=isDealTableTheme()?dealTableSummaryText():'';
     dealSummary.hidden=!dealLine;
     dealSummary.textContent=dealLine;
-    const laundryLine=(isLaundryStoryTheme()||isLaundryPegStoryGame())?laundryStorySummaryText():''; // v139 洗衫晾衫：今次做到邊一步
+    const laundryLine=(isLaundryStoryTheme()||isLaundryCarryStoryGame())?laundryStorySummaryText():''; // v139 洗衫晾衫：今次做到邊一步
     if(laundryLine){ dealSummary.hidden=false; dealSummary.textContent=laundryLine; }
     // v149 聖誕樹：今次佈置咗幾多；自動掛好嘅下數另外寫明
     const xmasLine=isXmasAnyGame()?xmasSummaryText():'';
@@ -23420,6 +23489,19 @@ function heldItemTouchesZone(item, zone, margin=0){
   const nearestX = Math.max(left, Math.min(cursorX, right));
   const nearestY = Math.max(top, Math.min(cursorY, bottom));
   return Math.hypot(cursorX - nearestX, cursorY - nearestY) <= r;
+}
+
+// v152 Level 5「洗衫晾衫」：揸住拳頭攞住件衫，去到着燈嗰度打開隻手就放低
+function laundryStory5Carry(L, pts){
+  const id='peg-step-'+laundryStory.idx;
+  const held={ id, x:cursorX, y:cursorY, r:L.gs*0.5, label:'衫' }, zone=laundryStory5Zone(L,pts.dst);
+  laundryPeg.onDst=cursorX>=0&&handDetected&&heldItemTouchesZone(held,zone);
+  const out=picker.poll([held], zone);
+  laundryPeg.pct=picker.pct;
+  if(out===id) laundryPegPlace({ x:cursorX, y:cursorY });
+  else if(out==='__invalid__'||!picker.heldId){   // 喺第二度打開咗手：件衫返去原位，再攞一次就得（冇扣分、冇錯誤聲）
+    laundryPeg.carrying=false; laundryPeg.lastAt=null; laundryPeg.backs++;
+  }
 }
 
 let heldPromptKey = '';
@@ -26531,9 +26613,19 @@ function laundryPanel(){
     buttons:[],
   });
 }
+/* v152 同色衫籃：件衫好闊，喺兩個籃中間嗰陣會同時掂到兩個籃。以前一律當做排第一嗰個籃
+   （紅色），所以藍色衫明明掂住藍色籃都會判做放錯。而家件衫掂到自己顏色嗰個籃就當佢入咗嗰個籃。
+   掂唔掂到嘅範圍、攞起同放低嘅時間完全冇改；以前判啱嘅位置而家一樣判啱。 */
+function laundryZonesOwnBasketFirst(zones, held){
+  if(research.active || !held) return zones;
+  const own = zones.filter(z=>z.ref && z.ref.color === held.color);
+  return own.length ? own.concat(zones.filter(z=>!own.includes(z))) : zones;
+}
 function laundryUpdate(){
   const items = laundry.garments.filter(g=>!g.gone);
-  const zones = laundry.baskets.map(b=>({ id:b.id, x:b.x, y:b.y, w:b.w*1.1, h:b.h*1.2, ref:b }));
+  const zones = laundryZonesOwnBasketFirst(
+    laundry.baskets.map(b=>({ id:b.id, x:b.x, y:b.y, w:b.w*1.1, h:b.h*1.2, ref:b })),
+    laundry.garments.find(g=>g.id === carrier.heldId));
   const ev = carrier.poll(items, zones);
   const held = laundry.garments.find(g=>g.id === carrier.heldId);
   if(held && !held.gone){ held.x = cursorX; held.y = cursorY; }
@@ -26721,9 +26813,24 @@ const flowers = {
 //   病人版直向：兩行各 4 格，格距 cw*0.23、花材上限 180px（舊 102px）。
 //   病人版橫向如果 8 格排唔到最少 150px（例如 iPad 1180 闊），就只排 6 格更大嘅花材。
 //   所有病人版排法都令最左一格嘅花名避開左下角計時器（最左格中心 ≥ 150px）。
-const FLOWERS_PATIENT_MAX_SIZE = 180;
+const FLOWERS_PATIENT_MAX_SIZE = 230;
 const FLOWERS_PATIENT_MIN_SIZE_FOR_8 = 150;
 const FLOWERS_PATIENT_LEFT_CLEAR_PX = 165;
+/* v152 治療師要求（Level 5、Level 6 插花，病人版）：
+   1. 多人揀嘅花（雛菊、蘭花、粉玫瑰、紅玫瑰）排喺中間；兩款橙色花少人揀，排去兩邊。
+   2. 花材放大（每格闊度嘅 1.25 倍，相鄰兩朵會疊少少，好似一紮花），花材盤加高，
+      花同花名唔再俾畫面底切走，花嘅位置亦離開畫面底遠啲，隻手唔使伸到鏡頭最底先攞到。
+   3. 花盆由畫面高度 25% 縮到 15%（直向 14%），慳返嘅位置畀下面嘅花材盤。
+   攞起、放低嘅判定同時間完全冇改；要舉高幾多先算擺到花盆，同以前差唔多（唔會多咗）。 */
+const FLOWERS_PATIENT_SIZE_PER_GAP = 1.25;
+const FLOWERS_PATIENT_POT_H = { wide:0.15, tall:0.14 };
+const FLOWERS_PATIENT_ORDER = ['v75f_02','v75f_04','v75f_01','v75f_06','v75f_08','v75f_03','v75f_07','v75f_05'];
+const FLOWERS_PATIENT_ORDER_TALL = ['v75f_04','v75f_06','v75f_08','v75f_07','v75f_02','v75f_01','v75f_03','v75f_05'];
+function flowersPatientOrder(batch, portrait){
+  const order = portrait ? FLOWERS_PATIENT_ORDER_TALL : FLOWERS_PATIENT_ORDER;
+  const picked = order.map(key=>batch.find(k=>k.key === key)).filter(Boolean);
+  return picked.length === batch.length ? picked : batch;   // 葉材頁（冇喺次序表入面）照舊
+}
 function flowersPaletteLayout(cw, ch, portrait, patientLarge){
   if(!patientLarge){
     const gap = Math.min(cw*0.118, portrait ? 96 : 140);
@@ -26734,17 +26841,16 @@ function flowersPaletteLayout(cw, ch, portrait, patientLarge){
     (cw/2 - FLOWERS_PATIENT_LEFT_CLEAR_PX) / ((perRow - 1) / 2));
   if(portrait){
     const gap = gapForRow(4, Math.min(cw*0.23, 240));
-    const size = Math.min(gap*0.90, FLOWERS_PATIENT_MAX_SIZE);
+    const size = Math.min(gap*FLOWERS_PATIENT_SIZE_PER_GAP, FLOWERS_PATIENT_MAX_SIZE);
     return { gap, size, perRow:4, rowStep:size*1.22 };
   }
   let perRow = FLOWERS_PER_PAGE;
   let gap = gapForRow(perRow, Math.min(cw*0.118, 190));
-  let size = Math.min(gap*1.04, FLOWERS_PATIENT_MAX_SIZE);
-  if(size < FLOWERS_PATIENT_MIN_SIZE_FOR_8){
+  if(gap*1.04 < FLOWERS_PATIENT_MIN_SIZE_FOR_8){   // 八格排唔落（例如平板橫向）：照舊改排六格
     perRow = 6;
     gap = gapForRow(perRow, Math.min(cw*0.157, 220));
-    size = Math.min(gap*1.04, FLOWERS_PATIENT_MAX_SIZE);
   }
+  const size = Math.min(gap*FLOWERS_PATIENT_SIZE_PER_GAP, FLOWERS_PATIENT_MAX_SIZE);
   return { gap, size, perRow, rowStep:size*1.22 };
 }
 function flowersSetup(){
@@ -26759,11 +26865,15 @@ function flowersSetup(){
   // 提升到 180px；直向改為兩行各 4 格（每格最大 180px），唔再逼 8 格迫入一行細圖。
   const layout = flowersPaletteLayout(cw, ch, portrait, patientLarge);
   const { gap, size, perRow, rowStep } = layout;
-  // 病人版橫向 6 格時只顯示本頁頭 6 款（公開版冇換頁掣，固定顯示第一頁花材）。
-  const shown = perRow < FLOWERS_PER_PAGE && !portrait ? batch.slice(0, perRow) : batch;
+  // v152 病人版：多人揀嘅花排中間，橙色花排兩邊。橫向只排到 6 格嗰陣，收起最左最右各一款（即係兩款橙色花）。
+  const ordered = patientLarge ? flowersPatientOrder(batch, portrait) : batch;
+  const skip = Math.max(0, Math.floor((ordered.length - perRow) / 2));
+  const shown = perRow < FLOWERS_PER_PAGE && !portrait
+    ? (patientLarge ? ordered.slice(skip, skip + perRow) : batch.slice(0, perRow)) : ordered;
   const rows = Math.ceil(shown.length / perRow);
-  const lastRowY = ch - size*0.62 - 8;
-  const trayTop = lastRowY - (rows - 1) * rowStep - size*0.62;
+  // v152 病人版：成行花升高少少，花名完整見到，亦離開畫面底遠啲
+  const lastRowY = ch - size*0.62 - 8 - (patientLarge ? size*0.08 + ch*0.03 : 0);
+  const trayTop = lastRowY - (rows - 1) * rowStep - size*(patientLarge ? 0.60 : 0.62);
   flowers.palette = shown.map((k, i)=>{
     const row = Math.floor(i / perRow), col = i % perRow;
     return {
@@ -26774,16 +26884,27 @@ function flowersSetup(){
     };
   });
   const vaseH = patientLarge
-    ? ch*0.25
+    ? ch*(portrait ? FLOWERS_PATIENT_POT_H.tall : FLOWERS_PATIENT_POT_H.wide)
     : Math.min(ch*(portrait ? 0.34 : 0.42), 400);
+  const potGap = Math.max(8, ch*0.015);
   flowers.layout = {
     vase:{
-      x:cw*0.5, y:(isPublicLevel5VerticalFlow() || (isLevel6()&&state.theme==='flowers')) ? ch*0.53
-        : (patientLarge ? trayTop-vaseH*0.5 : ch-size*1.30-vaseH*0.5),
+      x:cw*0.5, y:patientLarge ? trayTop-potGap-vaseH*0.5 : ch-size*1.30-vaseH*0.5,
       w:patientLarge?cw:vaseH*0.68, h:vaseH,
     },
     size, trayTop,
   };
+  if(patientLarge){
+    // v152 放低範圍：花盆同花盆上面插花嘅位置。攞住嘅花要升到花材盤頂對上少少先算到（同以前差唔多嘅高度）。
+    const vase = flowers.layout.vase, potTop = vase.y - vaseH*0.5;
+    const heldR = Math.min(size*0.5, potGap + size*0.12);
+    vase.zoneTop = Math.min(ch*0.3525, potTop - ch*0.06) - (size*0.5 - heldR);
+    vase.zoneBottom = vase.y + vaseH*0.5;
+    flowers.layout.heldR = heldR;
+    // 花盆矮咗：花枝插深少少（花腳收喺花盆後面），插好嘅花盡量成朵見到，唔好俾畫面頂切走
+    vase.stemY = vase.y - vaseH*0.10;
+    flowers.layout.placedSize = Math.min(size*2.0, Math.max(size*1.4, vase.stemY*1.08));
+  }
   carrier.reset();
   flowersPanel();
 }
@@ -26834,6 +26955,9 @@ function flowersUndo(){
 }
 
 function flowerVaseZone(vase){
+  if(vase.zoneTop != null && vase.zoneBottom != null){   // v152 病人版：花盆縮細咗，放低範圍另外計
+    return { id:'vase', x:vase.x, y:(vase.zoneTop + vase.zoneBottom)/2, w:vase.w*1.16, h:vase.zoneBottom - vase.zoneTop };
+  }
   return {
     id:'vase', x:vase.x, y:vase.y - vase.h*0.30,
     // Public Level 5–6 users may approach from either side. The former narrow
@@ -26854,14 +26978,14 @@ function flowerSnapToVase(p, vase){
   if(cw > bloomHalf*2){
     p.x = Math.max(bloomHalf, Math.min(cw - bloomHalf, p.x));
   }
-  p.y = vase.y - vase.h*0.34;
+  p.y = vase.stemY != null ? vase.stemY : vase.y - vase.h*0.34;
   p.rot = Math.max(-0.42, Math.min(0.42, p.rot == null ? dx*0.30 : p.rot));
 }
 
 function flowersUpdate(){
   const L = flowers.layout || (flowersSetup(), flowers.layout);
   const items = flowers.palette.map(p=>carrier.heldId===p.id
-    ? {...p,x:cursorX,y:cursorY}
+    ? {...p,x:cursorX,y:cursorY,r:L.heldR != null ? L.heldR : p.r}
     : p).concat(flowers.placed.map(p=>({
       id:p.id,
       x:carrier.heldId===p.id?cursorX:p.x,
@@ -26902,7 +27026,7 @@ function flowersUpdate(){
       } else {
         const item = {
           id:'f' + (flowers.idSeq++), kind:p.kind, name:p.name,
-          x:vase.x, y:vase.y-vase.h*0.34, rot:0, scale:1.0, size:L.size*2.0,
+          x:vase.x, y:vase.stemY != null ? vase.stemY : vase.y-vase.h*0.34, rot:0, scale:1.0, size:L.placedSize || L.size*2.0,
         };
         flowerSnapToVase(item, vase);
         flowers.placed.push(item);
@@ -26944,6 +27068,32 @@ function flowersUpdate(){
     }
   }
 }
+/* v152 花盆縮矮之後，如果照舊將成張圖拉到同畫面一樣闊，啲花紋會扁到睇唔出。
+   呢度將花盆中間嗰格花紋重複幾次（左右兩端照用原圖），花紋嘅闊高比例同以前差唔多。
+   每個尺寸只砌一次，之後每一幀直接畫砌好嗰張細圖。 */
+const FLOWER_POT_TILE = { leftEnd:370, rightStart:687, stretch:4.2 };
+let flowersLongPotCache = null;
+function flowersLongPot(pot, w, h){
+  w = Math.round(w); h = Math.round(h);
+  if(!(w > 0 && h > 0) || !pot || !pot.naturalWidth) return null;
+  const c = flowersLongPotCache;
+  if(c && c.w === w && c.h === h && c.src === pot.src) return c.canvas;
+  const iw = pot.naturalWidth, ih = pot.naturalHeight, T = FLOWER_POT_TILE;
+  const tile = T.rightStart - T.leftEnd, ends = T.leftEnd + (iw - T.rightStart);
+  const want = (w * ih / h) / T.stretch;          // 想要嘅原圖闊度（像素）
+  const n = Math.max(1, Math.min(12, Math.round((want - ends) / tile)));
+  if(n <= 1) return null;                          // 一格已經夠：照舊成張圖畫
+  let canvas;
+  try{ canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; }catch(e){ return null; }
+  const g = canvas.getContext('2d'), sx = w / (ends + tile*n);
+  let x = 0;
+  const part = (from, to)=>{ const dw = (to - from)*sx; g.drawImage(pot, from, 0, to - from, ih, x, 0, dw + 0.6, h); x += dw; };
+  part(0, T.leftEnd);
+  for(let i=0;i<n;i++) part(T.leftEnd, T.rightStart);
+  part(T.rightStart, iw);
+  flowersLongPotCache = { w, h, src:pot.src, canvas };
+  return canvas;
+}
 function drawVaseScene(ctx, L, opts){
   const o = opts || {};
   const vase = L.vase;
@@ -26966,7 +27116,9 @@ function drawVaseScene(ctx, L, opts){
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.28)';
       ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
-      drawImageScaled(ctx, pot, vase.x-vase.w*0.5, vase.y-vase.h*0.5, vase.w, vase.h);
+      const long = flowersLongPot(pot, vase.w, vase.h);   // v152
+      if(long) ctx.drawImage(long, vase.x-vase.w*0.5, vase.y-vase.h*0.5, vase.w, vase.h);
+      else drawImageScaled(ctx, pot, vase.x-vase.w*0.5, vase.y-vase.h*0.5, vase.w, vase.h);
       ctx.restore();
     }
   } else {
@@ -27346,6 +27498,7 @@ function advInit(){
   buildAdvDom();
   preloadAdvAssets();
   advCurrent = state.theme;
+  if(isLaundryStory5Game()) advCurrent = 'peg_laundry';   // v152 Level 5「洗衫晾衫」用同一個故事版面
   advLastW = gameCanvas.width; advLastH = gameCanvas.height;
   picker.reset(); carrier.reset();
   level6LastSeenCursor = null;   // v140
@@ -27454,6 +27607,9 @@ function advUpdate(){
     const advancedHover = !!(carrier.hoverId || picker.hoverId);
     if(advCurrent === 'peg_laundry'){
       // v143: move → clip; the garment places itself at the destination
+      if(isLaundryStory5Game()){   // v152 Level 5：揸拳頭攞起，打開隻手放低
+        setActionPrompt(advancedHeld ? (laundryPeg.onDst ? '打開隻手' : '擺去着燈嗰度') : (advancedHover ? '揸拳頭' : '隻手去着燈嗰度'), '');
+      }else
       setActionPrompt(advancedHeld ? '移到目的地，等一等' : (advancedHover ? '捏住衣夾' : '移手去着燈位置'), '');
     }else if(advancedHeld){
       // v129: public Level 6 flowers / cards / mahjong place themselves on the target
@@ -28112,6 +28268,7 @@ window.__qa = {
     if(COOK_SQUEEZE_AMOUNTS[opts.cookSqueezeAmount]) state.cookSqueezeAmount=opts.cookSqueezeAmount; // v131
     if([...LAUNDRY_DIFFICULTY_KEYS,'complex'].includes(opts.laundryDifficulty)){ state.laundryDifficulty=opts.laundryDifficulty; state.laundryPegStory=false; }
     if(typeof opts.laundryPegStory==='boolean') state.laundryPegStory=opts.laundryPegStory;   // v143
+    state.laundry5Story=opts.laundry5Story===true;   // v152
     if(state.level==='2' && !themeAvailableForLevel(state.theme,'2')) state.theme='bilateral';
     if(state.level==='67'){
       if(!assertLevel6ActivityLock()) lockLevel6Activity(LEVEL6_TASKS.chopsticks.theme);
@@ -28549,7 +28706,7 @@ window.__qa = {
     if(!flowers.layout) flowersSetup();
     const L=flowers.layout;
     const prevX=cursorX; cursorX=Number(px);
-    const item={id:'probe',x:L.vase.x,y:L.vase.y,rot:null,scale:1.0,size:L.size*2.0};
+    const item={id:'probe',x:L.vase.x,y:L.vase.y,rot:null,scale:1.0,size:L.placedSize || L.size*2.0};
     flowerSnapToVase(item,L.vase);
     cursorX=prevX;
     return {x:item.x,y:item.y,size:item.size,scale:item.scale,
@@ -28906,7 +29063,7 @@ window.__qa = {
   state(){ return {
     screen: currentScreen, level: state.level, sessionMode: state.sessionMode, theme: state.theme, gameType: state.gameType,
     level6Task: state.level6Task, level6LockedTheme: state.level6LockedTheme,
-    duration: state.duration, shoulderTargetDeg: state.shoulderTargetDeg, shopListSize: state.shopListSize, laundryLoadSize: state.laundryLoadSize, laundryPegStory: state.laundryPegStory,
+    duration: state.duration, shoulderTargetDeg: state.shoulderTargetDeg, shopListSize: state.shopListSize, laundryLoadSize: state.laundryLoadSize, laundryPegStory: state.laundryPegStory, laundry5Story: state.laundry5Story,
     score, correctCount, grabCount, wrongCount:totalWrong, timeLeft,
     running:!!state.running, handDetected, detectionHeldGrace,
     held: heldItem ? heldItem.label : null,
@@ -29373,7 +29530,7 @@ window.__qa = {
   },
   laundryPeg:{
     // v143 QA：Level 6 衣夾版「洗衫晾衫」；points() 回傳而家呢步要夾／要去嘅位置（畫布像素）
-    state(){ return { story:isLaundryPegStoryGame(), carrying:laundryPeg.carrying, pct:laundryPeg.pct, placed:laundryPeg.placed, heldId:picker.heldId||null, armed:!!picker.armed, score, grabCount, cw:gameCanvas.width, ch:gameCanvas.height };  },
+    state(){ return { story:isLaundryPegStoryGame(), story5:isLaundryStory5Game(), backs:laundryPeg.backs||0, carrying:laundryPeg.carrying, pct:laundryPeg.pct, placed:laundryPeg.placed, heldId:picker.heldId||null, armed:!!picker.armed, score, grabCount, cw:gameCanvas.width, ch:gameCanvas.height };  },
     points(){
       const L=laundryStoryGeometry(gameCanvas.width,gameCanvas.height), s=laundryCurrentStep();
       const pts=laundryPegPoints(L,s);
@@ -29533,6 +29690,11 @@ window.__qa = {
       vase: flowers.layout ? { x:Math.round(flowers.layout.vase.x),
         y:Math.round(flowers.layout.vase.y) } : null,
       placedItems:flowers.placed.map(p=>({ id:p.id, name:p.name, x:Math.round(p.x), y:Math.round(p.y) })),
+      // v152: layout numbers for the size / planter checks
+      box: flowers.layout ? (()=>{ const L=flowers.layout, z=flowerVaseZone(L.vase);
+        return { size:Math.round(L.size), heldR:Math.round(L.heldR||0), placedSize:Math.round(L.placedSize||0),
+          potTop:Math.round(L.vase.y-L.vase.h/2), potH:Math.round(L.vase.h),
+          zoneTop:Math.round(z.y-z.h/2), zoneBottom:Math.round(z.y+z.h/2), zoneW:Math.round(z.w) }; })() : null,
       keepsakeOpen: !!(advDom && advDom.keep.classList.contains('show')) }; },
     placeOne(i){
       const p = flowers.palette[i || 0];
@@ -30157,7 +30319,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v151-20261203-steady-hand";
+  const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

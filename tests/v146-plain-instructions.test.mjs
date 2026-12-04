@@ -29,10 +29,10 @@ const BANNED = /[→（）()\[\]【】°·]|治療師|患側|患手|相機|鏡�
 const hasEnglish = zh => localization.includes("'" + zh + "':'");
 
 test('release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v151-20261203-steady-hand";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v151-20261203-steady-hand";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v151-20261203-steady-hand"/);
-  assert.match(html, /perf v151/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v152-20261204-laundry5-story-flowers"/);
+  assert.match(html, /perf v152/);
 });
 
 // ---- the start-line builder, run on its own with every setting combination ----
@@ -51,6 +51,8 @@ function builder(){
   sandbox.getTheme = () => ({ itemWord: sandbox.itemWord });
   sandbox.isTeahouseDimsumMode = () => sandbox.teahouse;
   sandbox.isFridgeZoneMode = () => sandbox.fridgeZone;
+  // v152: the Level 5 wash-and-hang choice (same rule as the page)
+  sandbox.isLaundryStory5Game = () => sandbox.state.level === '5' && sandbox.state.theme === 'laundry' && !sandbox.research.active && sandbox.state.laundry5Story === true;
   vm.createContext(sandbox);
   vm.runInContext(blockSrc + '\nthis.api={plainStartLines,plainStartSpeech,plainRulesHtml,plainSay,storySay,PLAIN_TAIL,PLAIN_SHOULDER_DO};', sandbox);
   return sandbox;

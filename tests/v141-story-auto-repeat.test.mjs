@@ -35,10 +35,10 @@ function lineConst(name){
 }
 
 test('release markers (current build)', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v151-20261203-steady-hand";/);
-  assert.match(manifest, /index\.html\?build=v151-20261203-steady-hand/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v151-20261203-steady-hand";/);
-  assert.match(html, /perf v151 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers";/);
+  assert.match(manifest, /index\.html\?build=v152-20261204-laundry5-story-flowers/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";/);
+  assert.match(html, /perf v152 {2}/);
 });
 
 test('a new round starts only while the game runs and enough session time is left', () => {
@@ -94,7 +94,7 @@ test('laundry: the closing scene restarts the story, later rounds are labelled, 
   assert.match(fnSource('updateLaundryStoryAction'), /laundryStory\.completed=true; laundryStory\.rounds\+\+; playApplauseSound\(\);/);
   assert.match(fnSource('resetLaundryStory'), /laundryStory\.rounds=0;/);
   assert.match(fnSource('restartLaundryRound'), /beginLaundryStory\(laundryStory\.rounds\);/);
-  assert.match(fnSource('beginLaundryStory'), /laundryStory\.steps=buildLaundrySteps\(laundryStory\.list,laundryStory\.rounds\+1,\{autoWash:isLaundryPegStoryGame\(\)\}\);/);
+  assert.match(fnSource('beginLaundryStory'), /laundryStory\.steps=buildLaundrySteps\(laundryStory\.list,laundryStory\.rounds\+1,\{autoWash:isLaundryCarryStoryGame\(\)\}\);/);
   const m = new Function([
     lineConst('LAUNDRY_LOAD_SIZES'), lineConst('LAUNDRY_STORY_POOL'), lineConst('LAUNDRY_WASH_MS'), lineConst('LAUNDRY_SUN_MS'),
     fnSource('buildLaundryList'), fnSource('buildLaundrySteps'), 'return { buildLaundryList, buildLaundrySteps };',

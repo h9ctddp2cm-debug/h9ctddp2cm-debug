@@ -10,7 +10,7 @@ const html = readFileSync(path.join(root, 'index.html'), 'utf8');
 test('current build markers stay aligned', () => {
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
   const worker = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
-  const version = 'v151-20261203-steady-hand';
+  const version = 'v152-20261204-laundry5-story-flowers';
   assert.match(html, new RegExp(version));
   assert.match(manifest, new RegExp(version));
   assert.match(worker, new RegExp(version));
@@ -64,7 +64,8 @@ test('large canvas cues and advanced enlargements are public-only', () => {
   // v123: the flower palette sizing moved into flowersPaletteLayout(); the
   // research/non-patient branch keeps the pre-v123 gap*0.94 cap and the patient
   // branch keeps the gap*1.04 enlargement (now capped at 180px).
-  assert.match(html, /function flowersPaletteLayout\(cw, ch, portrait, patientLarge\)\{\s*if\(!patientLarge\)\{[\s\S]*?gap\*0\.94[\s\S]*?\}[\s\S]*?gap\*1\.04, FLOWERS_PATIENT_MAX_SIZE/);
+  // v152: the patient branch is enlarged again (FLOWERS_PATIENT_SIZE_PER_GAP of the cell width).
+  assert.match(html, /function flowersPaletteLayout\(cw, ch, portrait, patientLarge\)\{\s*if\(!patientLarge\)\{[\s\S]*?gap\*0\.94[\s\S]*?\}[\s\S]*?gap\*FLOWERS_PATIENT_SIZE_PER_GAP, FLOWERS_PATIENT_MAX_SIZE/);
 });
 
 test('advanced Level 6 activities receive phase-specific grasp and release cues', () => {

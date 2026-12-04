@@ -123,7 +123,7 @@ test('the story is a public Level 3/4 reward layer hooked like the supermarket',
   assert.match(html, /if\(isSupermarketTheme\(\)\)startSupermarketAction\(\);[^\n]*\n\s*if\(isLaundryStoryTheme\(\)\)startLaundryStoryAction\(\);[^\n]*\n\s*(?:if\(isXmasTreeTheme\(\)\)startXmasAction\(\);[^\n]*\n\s*)?startShoulderRewardCycle\(\);\n\s*triggerFeedback\(true\);/);
   assert.match(html, /resetLaundryStory\(\);\s+\/\/ v139/);
   // the big centre tick is skipped (it would cover the garment); the chime stays
-  assert.match(fnSource('showFeedback'), /if\(correct&&\(isLaundryStoryTheme\(\)\|\|isLaundryPegStoryGame\(\)\)\) return;/);
+  assert.match(fnSource('showFeedback'), /if\(correct&&\(isLaundryStoryTheme\(\)\|\|isLaundryCarryStoryGame\(\)\)\) return;/);
   assert.match(fnSource('triggerFeedback'), /if\(correct\)\{ (?:if\(!isXmas(?:TreeTheme|AnyGame)\(\)\) )?playCorrectSound\(\);/);
 });
 
@@ -173,10 +173,11 @@ test('every on-canvas and spoken string has an English counterpart', () => {
 test('activity card, load-size bar and result line describe the new play', () => {
   assert.match(html, /shoulderTitle:'洗衫晾衫'/);
   assert.match(html, /shoulderGoal:'洗衫、晾衫、摺衫、入衣櫃，每舉一下做一件'/);
-  assert.match(html, /function themeShownTitle\(th\)\{ return \(isShoulderFlexionLevel\(\)&&!research\.active&&th&&th\.shoulderTitle\)\|\|\(th\?th\.title:''\); \}/);
+  // v152: Level 5 「洗衫晾衫」 uses the same title; the Level 3/4 rule is unchanged
+  assert.match(html, /function themeShownTitle\(th\)\{[\s\S]{0,260}return \(isShoulderFlexionLevel\(\)&&!research\.active&&th&&th\.shoulderTitle\)\|\|\(th\?th\.title:''\);\s*\}/);
   assert.match(html, /if\(id==='laundry'&&\(state\.level==='3'\|\|state\.level==='4'\)&&!research\.active\)\{/);
   assert.match(html, /data-laundry-load="'\+k\+'"/);
-  assert.match(html, /const laundryLine=\(isLaundryStoryTheme\(\)\|\|isLaundryPegStoryGame\(\)\)\?laundryStorySummaryText\(\):'';/);
+  assert.match(html, /const laundryLine=\(isLaundryStoryTheme\(\)\|\|isLaundryCarryStoryGame\(\)\)\?laundryStorySummaryText\(\):'';/);
   const summary = fnSource('laundryStorySummaryText');
   assert.match(summary, /全部做齊/);
   assert.match(summary, /下次繼續/);
@@ -224,8 +225,8 @@ test('other Level 3/4 scenes and the Level 5/6 laundry games are not rerouted', 
 test('release markers are v139', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(html, /const LEVEL_APP_BUILD = "v151-20261203-steady-hand";/);
-  assert.match(html, /perf v151/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v151-20261203-steady-hand";/);
-  assert.match(manifest, /v151-20261203-steady-hand/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";/);
+  assert.match(html, /perf v152/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers";/);
+  assert.match(manifest, /v152-20261204-laundry5-story-flowers/);
 });

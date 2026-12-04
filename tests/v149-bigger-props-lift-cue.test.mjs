@@ -28,7 +28,7 @@ function fnSource(name){
   return html.slice(start + 1, i + 1);
 }
 function load({ peg = false, cssW = null } = {}){
-  const sandbox = { gameCanvas: { clientWidth: cssW }, isLaundryPegStoryGame: () => peg, laundryStory: { list: [1, 2, 3, 4] } };
+  const sandbox = { gameCanvas: { clientWidth: cssW }, isLaundryPegStoryGame: () => peg, isLaundryCarryStoryGame: () => peg, laundryStory: { list: [1, 2, 3, 4] } };
   vm.createContext(sandbox);
   vm.runInContext([fnSource('shopGeometry'), fnSource('shopLiftCue'), fnSource('laundryStoryGeometry'),
     'this.api={ shopGeometry, shopLiftCue, laundryStoryGeometry };'].join('\n'), sandbox);
@@ -117,7 +117,8 @@ test('the Level 6 clothes-peg version keeps its own sizes', () => {
     assert.ok(Math.abs(L.washBasket.x - L.roomBasket.x) < 1e-6);
     assert.ok(Math.abs(L.washer.y + L.washer.h / 2 - L.floorY) < 1e-6, 'washer stands on the floor');
   }
-  assert.match(html, /const bigLook=!isLaundryPegStoryGame\(\);/);
+  // v152: the Level 5 wash-and-hang version shares the peg version's layout
+  assert.match(html, /const bigLook=!isLaundryCarryStoryGame\(\);/);
 });
 
 test('the cue reads as lifting up: it starts near the middle and leans only a little', () => {

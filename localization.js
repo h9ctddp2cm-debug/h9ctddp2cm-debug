@@ -494,6 +494,7 @@
     '等一等，就夾起':'Wait a moment to pick it up',
     '隻手去着燈嗰度':'Move your hand to the lit spot',
     '擺到目的地，等一等':'Carry it to the place and wait a moment',
+    '擺去着燈嗰度':'Carry it to the lit spot',
     '捏住衣夾，攞起件衫':'Pinch the peg and pick up a garment',
     '舉高，擺去衫架':'Raise it to the rack',
     '等一等，就掛好':'Wait a moment and it hangs up',

@@ -317,11 +317,11 @@ test('a new game and a recalibration start with a clean memory; a brief tracking
   assert.ok(lost.includes('isGrasping = false;') && !lost.includes('resetSteadyGraspMemory'));
 });
 
-test('v151 release markers', () => {
+test('v151 block is still shipped in the current build (markers move with each release)', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v151-20261203-steady-hand";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v151-20261203-steady-hand";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v151-20261203-steady-hand"/);
-  assert.match(html, /perf v151 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v152-20261204-laundry5-story-flowers"/);
+  assert.match(html, /perf v152 {2}/);
 });

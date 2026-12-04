@@ -45,10 +45,10 @@ function block(name){
 }
 
 test('release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v151-20261203-steady-hand";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v151-20261203-steady-hand";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v151-20261203-steady-hand"/);
-  assert.match(html, /perf v151 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v152-20261204-laundry5-story-flowers"/);
+  assert.match(html, /perf v152 {2}/);
 });
 
 // ---------------------------------------------------------------- start lines
@@ -61,6 +61,8 @@ function builder(){
   sb.getTheme = () => ({ itemWord: sb.itemWord });
   sb.isTeahouseDimsumMode = () => sb.teahouse;
   sb.isFridgeZoneMode = () => sb.fridgeZone;
+  // v152: the Level 5 wash-and-hang choice (same rule as the page)
+  sb.isLaundryStory5Game = () => sb.state.level === '5' && sb.state.theme === 'laundry' && !sb.research.active && sb.state.laundry5Story === true;
   vm.createContext(sb);
   vm.runInContext(startBlock + '\nthis.api={plainStartLines,plainStartSpeech};', sb);
   return sb;

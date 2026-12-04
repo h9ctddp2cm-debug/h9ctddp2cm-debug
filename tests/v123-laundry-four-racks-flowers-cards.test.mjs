@@ -199,6 +199,7 @@ test('v123 the patient voice guide points at the lit or category rack', () => {
 function paletteLayout(cw, ch, portrait, patientLarge){
   const code = constSource('FLOWERS_PER_PAGE') + '\n' + constSource('FLOWERS_PATIENT_MAX_SIZE') + '\n' +
     constSource('FLOWERS_PATIENT_MIN_SIZE_FOR_8') + '\n' + constSource('FLOWERS_PATIENT_LEFT_CLEAR_PX') + '\n' +
+    constSource('FLOWERS_PATIENT_SIZE_PER_GAP') + '\n' +
     functionSource('flowersPaletteLayout') + '\nreturn flowersPaletteLayout(cw, ch, portrait, patientLarge);';
   return new Function('cw', 'ch', 'portrait', 'patientLarge', code)(cw, ch, portrait, patientLarge);
 }
@@ -206,13 +207,14 @@ function paletteLayout(cw, ch, portrait, patientLarge){
 test('v123 patient flowers are larger: laptop 8×≥160px, iPad landscape 6×≥170px, portrait 4 per row ×2', () => {
   const laptop = paletteLayout(1413, 653, false, true);
   assert.equal(laptop.perRow, 8);
-  assert.ok(laptop.size >= 160 && laptop.size <= 180, `laptop size ${laptop.size}`);
+  // v152: enlarged again (1.25 × the cell width, cap 230px)
+  assert.ok(laptop.size >= 190 && laptop.size <= 230, `laptop size ${laptop.size}`);
   const ipad = paletteLayout(1180, 820, false, true);
   assert.equal(ipad.perRow, 6, 'iPad landscape cannot fit eight ≥150px flowers, so it shows six');
-  assert.ok(ipad.size >= 170 && ipad.size <= 180, `iPad size ${ipad.size}`);
+  assert.ok(ipad.size >= 200 && ipad.size <= 230, `iPad size ${ipad.size}`);
   const portrait = paletteLayout(820, 1180, true, true);
   assert.equal(portrait.perRow, 4);
-  assert.ok(portrait.size >= 140 && portrait.size <= 180, `portrait size ${portrait.size}`);
+  assert.ok(portrait.size >= 190 && portrait.size <= 230, `portrait size ${portrait.size}`);
   // Eight flowers → two rows in portrait.
   assert.equal(Math.ceil(8 / portrait.perRow), 2);
   // All sizes are larger than the pre-v123 patient cap (132px).
@@ -231,7 +233,9 @@ test('v123 non-patient (research / Levels 3-4) flower palette is unchanged', () 
 test('v123 flowersSetup lays the palette out by rows and keeps the first six kinds when only six fit', () => {
   const setup = functionSource('flowersSetup');
   assert.match(setup, /flowersPaletteLayout\(cw, ch, portrait, patientLarge\)/);
-  assert.match(setup, /const shown = perRow < FLOWERS_PER_PAGE && !portrait \? batch\.slice\(0, perRow\) : batch;/);
+  // v152: the patient layout shows the middle six of its own order; the other layout still shows the first six
+  assert.match(setup, /const shown = perRow < FLOWERS_PER_PAGE && !portrait\s*\? \(patientLarge \? ordered\.slice\(skip, skip \+ perRow\) : batch\.slice\(0, perRow\)\) : ordered;/);
+  assert.match(setup, /const ordered = patientLarge \? flowersPatientOrder\(batch, portrait\) : batch;/);
   assert.match(setup, /const rows = Math\.ceil\(shown\.length \/ perRow\);/);
 });
 

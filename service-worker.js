@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v151-20261203-steady-hand";
+const CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

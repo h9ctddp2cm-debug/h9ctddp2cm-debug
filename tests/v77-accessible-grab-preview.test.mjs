@@ -211,9 +211,11 @@ test('public photo game uses a large upper photo and a separate moving puzzle pi
 
 test('public flower game uses the wide patterned planter while research keeps its vase', () => {
   assert.match(html, /V75_IMG_SRC\['v77_wide_pot'\] = 'img\/flower_pot_user\.jpeg'/);
-  assert.match(html, /vaseH = patientLarge[\s\S]*?\? ch\*0\.25/);
+  // v152: the planter is shorter (15% of the height, 14% in portrait) and sits right above the flower tray
+  assert.match(html, /vaseH = patientLarge[\s\S]*?\? ch\*\(portrait \? FLOWERS_PATIENT_POT_H\.tall : FLOWERS_PATIENT_POT_H\.wide\)/);
+  assert.match(html, /const FLOWERS_PATIENT_POT_H = \{ wide:0\.15, tall:0\.14 \};/);
   assert.match(html, /w:patientLarge\?cw:vaseH\*0\.68/);
-  assert.match(html, /isPublicLevel5VerticalFlow\(\) \|\| \(isLevel6\(\)&&state\.theme==='flowers'\)\) \? ch\*0\.53/);
+  assert.match(html, /y:patientLarge \? trayTop-potGap-vaseH\*0\.5 : ch-size\*1\.30-vaseH\*0\.5,/);
   assert.match(html, /drawImageScaled\(ctx, pot, vase\.x-vase\.w\*0\.5, vase\.y-vase\.h\*0\.5, vase\.w, vase\.h\)/);
   assert.match(html, /drawSprite\(ctx, advImg\('v75_vase'\), vase\.x, vase\.y, vase\.h/);
 });
