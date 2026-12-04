@@ -324,7 +324,7 @@ test('A: one whole round with fist-to-pick and open-to-place; opening in the wro
     }
     const r = await page.evaluate(({ pts, doWrong }) => {
       const o = {};
-      window.__h(Math.max(60, pts.src.x - 260), pts.src.y - 40, false, 6); o.pFar = window.__bar();
+      window.__h(Math.max(60, pts.src.x - 260), pts.src.y - 40, false, 30); o.pFar = window.__bar();   // the last contact is remembered for a moment
       window.__h(pts.src.x, pts.src.y, false, 14); o.pHover = window.__bar();
       o.openOnly = window.__h(pts.src.x, pts.src.y, false, 20).carrying;      // an open hand resting on the garment never picks it up
       o.picked = window.__h(pts.src.x, pts.src.y, true, 14).carrying;
@@ -371,6 +371,107 @@ test('A: one whole round with fist-to-pick and open-to-place; opening in the wro
   for (const p of ['隻手去着燈嗰度', '揸拳頭', '擺去着燈嗰度', '打開隻手']) assert.ok(prompts.has(p), 'prompt shown: ' + p + ' (saw ' + [...prompts].join(' | ') + ')');
   // one short command at a time, and nothing asks the patient to wait or to grip harder
   assert.ok(fin.said.every(s => !/等一等|揸實|停一停/.test(s)), 'spoken lines: ' + fin.said.join(' | '));
+});
+
+/* ---------------- D. carried laundry story: pick up near the middle, place toward the affected side ---------------- */
+
+async function playLaundryRound(page, side){
+  return page.evaluate(async (side) => {
+    const qa = window.__qa;
+    qa.startGame({ level: '5', theme: 'laundry', laundry5Story: true, duration: 900, affectedSide: side });
+    await new Promise(res => setTimeout(res, 600));
+    window.requestAnimationFrame = () => 0;
+    const h = (x, y, g, n) => { for (let i = 0; i < n; i++) { qa.setHandAt(x, y, g, !g); window.advanceTime(33, 1); } return qa.laundryPeg.state(); };
+    const c = document.getElementById('gameCanvas'), steps = [];
+    for (let guard = 0; guard < 300; guard++) {
+      const ls = qa.laundryStory.state();
+      if (ls.rounds >= 1 || ls.ended) break;
+      if (!ls.step) { h(c.width * 0.5, c.height * 0.6, false, 4); continue; }
+      if (ls.step.kind === 'scene') { h(c.width * 0.5, c.height * 0.6, false, 2); qa.laundryStory.skipScene(); continue; }
+      if (ls.anim !== 'idle') { qa.laundryStory.finishAnim(); h(c.width * 0.5, c.height * 0.6, false, 2); continue; }
+      const pts = qa.laundryPeg.points(), lay = qa.laundryPeg.layout();
+      if (!pts || !pts.dst) { h(c.width * 0.5, c.height * 0.6, false, 4); continue; }
+      h(pts.src.x, pts.src.y, false, 14);
+      const picked = h(pts.src.x, pts.src.y, true, 14).carrying;
+      for (let i = 1; i <= 6; i++) h(pts.src.x + (pts.dst.x - pts.src.x) * i / 6, pts.src.y + (pts.dst.y - pts.src.y) * i / 6, true, 2);
+      h(pts.dst.x, pts.dst.y, true, 6);
+      const before = qa.laundryPeg.state().placed;
+      const placed = h(pts.dst.x, pts.dst.y, false, 20).placed - before;
+      steps.push({ action: ls.step.action, k: ls.step.k, src: pts.src, dst: pts.dst, picked, placed, slots: lay.slots, hangH: lay.hangH, flip: lay.flip });
+    }
+    const ls = qa.laundryStory.state();
+    return { cw: c.width, ch: c.height, steps, rounds: ls.rounds, wrong: qa.state().wrongCount, score: qa.state().score };
+  }, side);
+}
+
+test('D: every carry starts near the middle and goes toward the affected side (right side, four screens)', { timeout: 240000 }, async (t) => {
+  if (!browser) return t.skip('playwright unavailable');
+  for (const [name, vp] of Object.entries(VIEWPORTS)) {
+    const { context, page, errors } = await openPage(vp);
+    const r = await playLaundryRound(page, 'right');
+    await context.close();
+    assert.deepEqual(errors, []);
+    assert.equal(r.steps.length, 24, name + ': 24 garments moved');
+    assert.ok(r.rounds >= 1 && r.wrong === 0 && r.score === 240, name + ': whole round, no mistake counted');
+    const cw = r.cw, oldSlotW = cw * 0.92 / 4 * 0.86;
+    for (const s of r.steps) {
+      const tag = `${name} ${s.action} ${s.k}`;
+      assert.ok(s.picked && s.placed === 1, tag + ': picked and placed');
+      assert.equal(s.flip, false);
+      assert.ok(s.src.x >= cw * 0.29, tag + ': picked up near the middle, never at the far unaffected edge (' + Math.round(s.src.x / cw * 100) + '%)');
+      assert.ok(s.dst.x >= s.src.x - cw * 0.07, tag + ': never carried back across toward the unaffected side');
+      if (['load', 'unload', 'store'].includes(s.action)) assert.ok(s.dst.x >= s.src.x + cw * 0.15, tag + ': a clear outward carry');
+      assert.ok(s.dst.x <= cw * 0.93 && s.src.x <= cw * 0.93, tag + ': not at the very edge of the camera picture');
+      // places on the pole keep their old pick-up / put-down size although they sit closer together
+      if (s.action === 'hang') assert.ok(Math.abs(s.dst.r - Math.min(oldSlotW, s.hangH) * 0.55) < 0.5, tag + ': put-down area not smaller');
+      if (s.action === 'collect') assert.ok(Math.abs(s.src.r - Math.min(oldSlotW, s.hangH) * 0.55) < 0.5, tag + ': pick-up area not smaller');
+    }
+    const hang = r.steps.filter(s => s.action === 'hang'), collect = r.steps.filter(s => s.action === 'collect');
+    assert.ok(hang.every(s => s.src.x <= cw * 0.40), name + ': hanging basket waits just on the unaffected side of the middle');
+    assert.ok(collect.every(s => s.dst.x >= cw * 0.78), name + ': after drying the basket waits on the affected side');
+  }
+});
+
+test('D: left affected side gets the same layout the other way round (Level 5 and Level 6)', { timeout: 240000 }, async (t) => {
+  if (!browser) return t.skip('playwright unavailable');
+  const right = await (async () => { const o = await openPage(VIEWPORTS.laptop); const r = await playLaundryRound(o.page, 'right'); await o.context.close(); return r; })();
+  const { context, page, errors } = await openPage(VIEWPORTS.laptop);
+  const left = await playLaundryRound(page, 'left');
+  assert.equal(left.steps.length, 24);
+  assert.ok(left.rounds >= 1 && left.wrong === 0 && left.score === 240);
+  left.steps.forEach((s, i) => {
+    const m = right.steps[i];
+    assert.equal(s.flip, true);
+    assert.ok(Math.abs(s.src.x - (left.cw - m.src.x)) < 0.5 && Math.abs(s.dst.x - (left.cw - m.dst.x)) < 0.5, `${s.action} ${s.k}: mirror image of the right-side layout`);
+    assert.ok(Math.abs(s.src.y - m.src.y) < 0.5 && Math.abs(s.src.r - m.src.r) < 0.5 && Math.abs(s.dst.r - m.dst.r) < 0.5, 'same heights and same sizes');
+    assert.ok(s.dst.x <= s.src.x + left.cw * 0.07, `${s.action} ${s.k}: carried toward the left`);
+  });
+  // Level 6 clothes-peg version shares the layout
+  const peg = await page.evaluate(async () => {
+    const qa = window.__qa, out = {};
+    for (const side of ['right', 'left']) {
+      qa.startGame({ level: '67', level6Task: 'peg', duration: 900, affectedSide: side });
+      await new Promise(res => setTimeout(res, 300));
+      for (let i = 0; i < 40 && qa.laundryStory.state().step && qa.laundryStory.state().step.kind === 'scene'; i++) qa.laundryStory.skipScene();
+      out[side] = { story: qa.laundryPeg.state().story, pts: qa.laundryPeg.points(), flip: qa.laundryPeg.layout().flip, cw: qa.laundryPeg.layout().cw };
+    }
+    return out;
+  });
+  await context.close();
+  assert.deepEqual(errors, []);
+  assert.equal(peg.right.story, true);
+  assert.equal(peg.right.flip, false); assert.equal(peg.left.flip, true);
+  assert.ok(peg.right.pts.src.x >= peg.right.cw * 0.29 && peg.right.pts.dst.x > peg.right.pts.src.x + peg.right.cw * 0.15);
+  assert.ok(Math.abs(peg.left.pts.src.x - (peg.left.cw - peg.right.pts.src.x)) < 0.5 && Math.abs(peg.left.pts.dst.x - (peg.left.cw - peg.right.pts.dst.x)) < 0.5);
+});
+
+test('D: the lift-your-arm laundry story (Level 3 / 4) keeps its own layout', () => {
+  assert.match(functionSource('laundryOutwardLayout'), /if\(!isLaundryCarryStoryGame\(\)\) return null;/);
+  assert.match(functionSource('laundryCarryFlip'), /return isLaundryCarryStoryGame\(\) && affectedSideSign\(\)<0;/);
+  assert.match(functionSource('laundryStoryGeometry'), /return isLaundryCarryStoryGame\(\)\?laundryOutwardApply\(L,cw,\{[^}]*\}\):L;/);
+  // detection thresholds and timings are not part of the layout helpers
+  for (const fn of ['laundryCarryView', 'laundryOutwardLayout', 'laundryOutwardApply', 'laundryCarryScreenPts'])
+    assert.doesNotMatch(functionSource(fn), /picker|GRASP|DWELL|confidence|threshold/i, fn);
 });
 
 /* ---------------- release markers ---------------- */

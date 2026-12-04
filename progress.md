@@ -2273,9 +2273,15 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
   - 喺第二度打開隻手：件衫返去原位，再揸一次就得（冇扣分、冇交叉、冇錯誤聲；只記 `backs` 畀測試用）。
   - 開局指示三句：「揸拳頭，攞起件衫」「擺去着燈嗰度」「打開隻手，放低」。遊戲中每次只講一句（「揸拳頭」／「打開隻手」），冇「等一等」。規則頁同成績頁標題顯示「洗衫晾衫」。
   - Level 6 衣夾版、Level 3／4 舉手版冇改（`isLaundryPegStoryGame` 原文未動；共用位改問 `isLaundryCarryStoryGame()`＝衣夾版或者 Level 5 版）。Level 5 攞放嗰段寫喺場景區塊外面（`laundryStory5Carry`），場景區塊照舊冇手部接觸判定。
+- 洗衫晾衫排位改為鼓勵膊頭外展（治療師 12 月 4 日晚補充：右患側應該由畫面中間（可以偏左少少）攞起，向右邊擺；左患側相反）。只限攞住件衫行嘅兩個版本——Level 5 揸拳頭版同 Level 6 衣夾版（`isLaundryCarryStoryGame()`）；Level 3／4 舉手版排位冇改。
+  - 以右患側計（佔畫面闊度）：入機——衫籃 0.40 → 洗衣機 0.86；洗完之後洗衣機自己滑去 0.47、衫籃滑去 0.86，攞出嚟都係向右；晾衫——衫籃 0.36，竹上四個位擠去 0.45–0.87；晒乾期間衫籃滑去 0.86，收衫向右；摺衫——衫籃 0.36 → 枱 0.61；入櫃——枱 0.61 → 衣櫃 0.83–0.90。冇一步要向健側嗰邊攞返轉頭（最多退 0.01）。
+  - 平板直向畫面窄：入機 0.33 → 0.72、攞出嚟 0.39 → 0.78、收衫 → 0.82、入櫃 0.34 → 0.68 仍然向患側；晾衫同摺衫主要係向上／向前，橫向移動好少。
+  - 左患側：成個場景左右調轉（`laundryCarryFlip()`），字同下面 1–7 步驟條保持正向；攞起／放低位置係右患側嘅鏡像，大細一樣。以前呢兩個版本左患側畫面冇調轉。
+  - 竹上面嘅位擠埋咗，但攞起／放低範圍同手上件衫大細用返原本嘅闊度（`rw`），冇細咗。判定門檻、時間、放手規則全部冇改。
+  - 新函數：`laundryCarryView()`（洗衣機／衫籃幾時滑過去）、`laundryOutwardLayout()`、`laundryOutwardApply()`、`laundryCarryFlip()`、`laundryCarryScreenPts()`。`laundryStoryGeometry` 原本嗰段原文未動，攞住件衫行嘅版本先喺最後套用新排位。
 - 冇改：判定門檻（1.58／1.62）、信心值 0.20／0.18／0.18、`numHands:2`、`runningMode:"VIDEO"`、`PUBLIC_GAME_WORK_INTERVAL_MS=1000/30`、`PUBLIC_CANVAS_MAX_EDGE=1600`、`PREP_OPEN_MS`／`GRASP_HOLD_MS`／`DROP_DWELL_MS`／`CONTACT_GRACE_MS`、v151 `level5SteadyHand` 區塊、筷子、衣夾、握力器。冇新圖、冇新聲音檔、冇新權限、冇新儲存。
 - 版本：`CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers"`、`LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers"`、manifest `start_url`、`perf v152`。
-- 測試：新增 `tests/v152-laundry5-story-flowers-baskets.test.mjs`（12）：衫籃自己顏色優先（另一條流程同手上冇衫照舊）、平板橫向／直向行為測試；花次序、花大細、花盆高度、放低範圍同舉高距離四種畫面 × Level 5／6 逐項同 v151 量到嘅數字比；Level 5 八款花逐款攞起放入盆；洗衫玩法卡只喺 Level 5 洗衫出現、預設同色衫籃、Level 6 冇受影響；成轉 24 下（打開隻手唔會自己攞起、揸住唔會自己放低、放錯位只係返原位）。舊測試更新：寫死咗舊花尺寸／花盆高度嘅 v76、v77、v123；寫死咗 `isLaundryPegStoryGame()` 嘅 v139、v141、v143、v149；v146、v148 測試沙盒補返新函數；其餘只改版本標記。
-- 驗證：Node 測試兩組——第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 700 條全部通過。`tools/checkjs.sh`、`node --check service-worker.js localization.js`、`git diff --check`、`./scripts/build-dist.sh`（381 個檔案）全部通過；`dist/public` 冇 `__qa`；字眼檢查只有 `dist/public/localization.js` 一個檔案（一向如此）。
-- 對照表：`ych_rehab_qa_artifacts/v152/v152-qa-1-baskets-flowers.jpg`、`v152-qa-2-level5-laundry-story.jpg`。
+- 測試：新增 `tests/v152-laundry5-story-flowers-baskets.test.mjs`（15，包括外展排位三條：四種畫面每一步由中間攞起向患側擺、左患側係鏡像兼 Level 6 同一排位、Level 3／4 排位冇改）：衫籃自己顏色優先（另一條流程同手上冇衫照舊）、平板橫向／直向行為測試；花次序、花大細、花盆高度、放低範圍同舉高距離四種畫面 × Level 5／6 逐項同 v151 量到嘅數字比；Level 5 八款花逐款攞起放入盆；洗衫玩法卡只喺 Level 5 洗衫出現、預設同色衫籃、Level 6 冇受影響；成轉 24 下（打開隻手唔會自己攞起、揸住唔會自己放低、放錯位只係返原位）。舊測試更新：寫死咗舊花尺寸／花盆高度嘅 v76、v77、v123；寫死咗 `isLaundryPegStoryGame()` 嘅 v139、v141、v143、v149；v146、v148 測試沙盒補返新函數；其餘只改版本標記。
+- 驗證：Node 測試兩組——第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 703 條全部通過（加咗外展排位之後重跑）。`tools/checkjs.sh`、`node --check service-worker.js localization.js`、`git diff --check`、`./scripts/build-dist.sh`（381 個檔案）全部通過；`dist/public` 冇 `__qa`；字眼檢查只有 `dist/public/localization.js` 一個檔案（一向如此）。
+- 對照表：`ych_rehab_qa_artifacts/v152/v152-qa-1-baskets-flowers.jpg`、`v152-qa-2-level5-laundry-story.jpg`、`v152-qa-3-laundry-outward.jpg`（外展排位：Level 5／6、右／左患側、部門電腦／平板橫向／平板直向各行一轉，24 下、240 分、錯誤 0）。
 - 未驗證：全部係模擬手部位置，未用真鏡頭、真病人嘅手、病房平板、部門電腦或者電視試。花盆矮咗、花盤升高之後，病房見到嘅感應問題係咪解決，喺呢度證實唔到。花嘅圖本身只有 100–200 像素闊，放大之後會矇啲。遊戲冇叫「杜鵑」「牡丹」嘅圖，暫時當紅玫瑰、粉玫瑰擺喺中間兩款旁邊，要同治療師確認。「洗衫晾衫」場景左患側冇左右調轉（同 Level 6 一樣）。「洗衫玩法」卡冇英文（同旁邊幾張進階卡一樣）；揀咗之後重新開網頁會返返去預設。

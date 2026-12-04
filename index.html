@@ -6816,6 +6816,77 @@ function laundryStorySummaryText(){
     'Laundry: reached the "'+LAUNDRY_STAGES[Math.min(6,laundryStory.stage)].en+'" step today. Carry on next time.');
 }
 function laundryItemImg(id){ const it=LAUNDRY_STORY_ITEMS[id]; const im=it&&it.img(); return (im&&im.complete&&im.naturalWidth>0)?im:null; }
+/* v152 治療師要求：洗衫遊戲要鼓勵膊頭外展。
+   攞住件衫行嘅兩個版本（Level 5 揸拳版、Level 6 衣夾版）每一步都係：
+   喺畫面中間（可以偏健側少少）攞起 → 向患側嗰邊擺。
+   - 入機：衫籃喺中間偏左 → 洗衣機喺右邊。
+   - 攞出嚟：洗完之後洗衣機滑去中間、衫籃滑去右邊 → 由洗衣機攞去右邊個籃。
+   - 晾衫：衫籃喺中間偏左，竹上面嘅位擠埋右邊。
+   - 收衫：晒乾之後衫籃滑去右邊。
+   - 摺衫／入櫃：衫籃 → 中間張枱 → 右邊衣櫃。
+   呢度全部以右患側計；左患側由 laundryCarryFlip() 將成個畫面左右調轉。
+   純擺位：攞起、放低嘅判定同範圍大細完全冇改。Level 3／4 抬手版唔受影響。 */
+function laundryCarryView(){
+  const none={ wash:0, pole:0 };
+  if(!isLaundryCarryStoryGame()) return none;
+  const step=laundryStory.anim.step||laundryCurrentStep();
+  if(!step) return none;
+  const sceneT=step.kind==='scene'?clamp01((nowMs()-laundryStory.stepStartedMs)/Math.max(1,step.ms||1)):0;
+  const ease=t=>t*t*(3-2*t);
+  return {
+    wash:step.action==='unload'?1:(step.cut==='washing'?ease(clamp01((sceneT-0.84)/0.14)):0),
+    pole:step.action==='collect'?1:(step.cut==='sun'?ease(clamp01((sceneT-0.76)/0.20)):0),
+  };
+}
+function laundryOutwardLayout(cw,portrait,view,d){
+  if(!isLaundryCarryStoryGame()) return null;
+  const mix=(a,b,t)=>a+(b-a)*t, edge=cw*0.012;
+  const bw=d.basketW, lap=portrait?0.20:0.05;   // 直向畫面窄：衫籃可以遮住洗衣機邊少少
+  // 洗衫：入機（0）同攞出嚟（1）兩個排位
+  const bx1=Math.min(cw*0.86,cw-bw/2-edge);
+  const wx1=Math.max(d.washerW/2+cw*0.02,Math.min(cw*0.47,bx1-bw/2+bw*lap-d.washerW/2));
+  const bx0=Math.max(bw/2+edge,Math.min(cw*0.40,d.washerX-d.washerW/2+bw*lap-bw/2));
+  // 露台：晾衫（0）同收衫（1）
+  const pbw=d.poleBasketW;
+  const px0=Math.max(pbw/2+edge,cw*(portrait?0.32:0.36)), px1=Math.min(cw*(portrait?0.82:0.86),cw-pbw/2-edge);
+  // 房：衫籃、枱、衣櫃由中間排去患側
+  const rbx=portrait?Math.max(bw/2+edge,cw*0.30):Math.max(bw/2+edge,Math.min(cw*0.36,d.wardLeft-d.tableW*0.85-bw/2));
+  return {
+    washerX:mix(d.washerX,wx1,view.wash), washBasketX:mix(bx0,bx1,view.wash),
+    poleBasketX:mix(px0,px1,view.pole),
+    slotX0:cw*(portrait?0.22:0.38), slotX1:cw*(portrait?0.98:0.94),
+    roomBasketX:rbx, tableX:portrait?cw*0.34:(rbx+bw/2+d.wardLeft)/2,
+  };
+}
+function laundryOutwardApply(L,cw,d){
+  const portrait=L.portrait, w=L.washer, g=L.g;
+  const out=laundryOutwardLayout(cw,portrait,laundryCarryView(),{ basketW:d.basketW, washerW:w.w, washerX:w.x, poleBasketW:L.poleBasket.w, wardLeft:d.wardLeft, tableW:d.tableW });
+  if(!out) return L;
+  w.x=out.washerX; w.door.x=out.washerX; w.button.x=out.washerX-w.w/2+w.w*0.87;
+  L.washBasket=d.mkBasket(out.washBasketX,1);
+  L.poleBasket=d.mkBasket(out.poleBasketX,d.poleK);
+  L.roomBasket=d.mkBasket(out.roomBasketX,1); L.table.x=out.tableX;
+  if(!portrait){ // 橫額：洗衣機左邊定右邊，邊度闊就用邊度
+    const a={ x0:g.panelRight, x1:w.x-w.w/2-d.sideGap }, b={ x0:w.x+w.w/2+d.sideGap, x1:cw-64*g.cssScale };
+    if(b.x1-b.x0>a.x1-a.x0){ // 右邊：位唔夠闊就遮住洗衣機頂角少少，唔好將啲字縮細
+      b.x0=Math.min(b.x0,Math.max(w.x,b.x1-g.bannerFont*10.6));
+      L.washBanner=b;
+    }else L.washBanner=a;
+  }
+  // 竹上面嘅位擠埋去患側嗰邊；rw＝攞起／放低範圍用返原本嘅闊度（唔會細咗）
+  const oldW=(L.poleX1-L.poleX0)/Math.max(1,d.nItems)*0.86, y=L.poleY+L.hangH*0.52;
+  L.slot=(i,n)=>{ const sw=(out.slotX1-out.slotX0)/Math.max(1,n); return { x:out.slotX0+sw*(i+0.5), y, w:Math.min(oldW,sw*1.12), rw:oldW }; };
+  return L;
+}
+function laundryCarryFlip(){
+  return isLaundryCarryStoryGame() && affectedSideSign()<0;
+}
+// 場景座標（以右患側計）→ 畫面座標：左患側左右對調
+function laundryCarryScreenPts(pts,cw){
+  if(!pts||!laundryCarryFlip()) return pts;
+  const m=p=>p?{ x:cw-p.x, y:p.y, r:p.r }:p;
+  return { src:m(pts.src), dst:m(pts.dst) };
+}
 function laundryStoryGeometry(cw,ch){
   const g=shopGeometry(cw,ch,isLaundryCarryStoryGame()), portrait=g.portrait, m=Math.min(cw,ch);
   const stripH=Math.max(24,m*0.058);
@@ -6862,7 +6933,7 @@ function laundryStoryGeometry(cw,ch){
   const foldW=gs*0.62, foldH=gs*0.25;
   const nItems=Math.max(1,laundryStory.list.length||4);
   const pileStep=Math.max(foldH*0.4,Math.min(foldH*0.82,(table.topY-g.contentTop-foldH*1.2)/nItems));
-  return {
+  const L={
     g, portrait, m, stripH, stripY, floorY, gs, foldW, foldH,
     washBasket:mkBasket(washBX,washBK), washer,
     poleY, poleX0, poleX1, hangH, poleBasket,
@@ -6880,6 +6951,8 @@ function laundryStoryGeometry(cw,ch){
       return { x:left+wardW*(col?0.66:0.37), y:top+wardH*surf-fh*0.5, w:fw, h:fh };
     },
   };
+  // v152 攞住件衫行嘅兩個版本：每一步都由畫面中間攞起，向患側嗰邊擺（膊頭外展）
+  return isLaundryCarryStoryGame()?laundryOutwardApply(L,cw,{ mkBasket, basketW, poleK, wardLeft, tableW, sideGap, nItems }):L;
 }
 function drawLaundryGarment(ctx,id,cx,cy,maxW,maxH,alpha,rot){
   const im=laundryItemImg(id);
@@ -7292,7 +7365,7 @@ function drawLaundryStoryScene(ctx,cw,ch){
       if(stick) sub=dealText('用棍將件衫叉上竹','Use the stick to lift the garment onto the pole')+(countSub?' · '+countSub:'');
       if(!fly||animP<0.3){
         const p=liftAlong(b.mouth,s,arc);
-        drawLaundryGarment(ctx,step.item,p.x,p.y,Math.min(L.gs,s.w),L.gs);
+        drawLaundryGarment(ctx,step.item,p.x,p.y,Math.min(L.gs,s.rw||s.w),L.gs);
         liftLine(b.mouth,s,arc);
         handPic(p.x,p.y+L.gs*0.42);
       }else{ // 夾上竹：兩個衣夾跌落嚟夾實，件衫搖兩下
@@ -7420,8 +7493,8 @@ function laundryPegPoints(L,step){
   if(a==='load') return { src:pt(L.washBasket.mouth,gr), dst:pt(L.washer.door,L.washer.door.r*1.15) };
   if(a==='press') return { src:pt(L.washer.button,Math.max(L.washer.button.r*3.2,L.m*0.10)), dst:null };
   if(a==='unload') return { src:pt(L.washer.door,L.washer.door.r), dst:pt(L.washBasket.mouth,L.washBasket.w*0.5) };
-  if(a==='hang'){ const s=L.slot(step.k,n); return { src:pt(L.poleBasket.mouth,gr), dst:pt(s,Math.min(s.w,L.hangH)*0.55) }; }
-  if(a==='collect'){ const s=L.slot(step.k,n); return { src:pt(s,Math.min(s.w,L.hangH)*0.55), dst:pt(L.poleBasket.mouth,L.poleBasket.w*0.5) }; }
+  if(a==='hang'){ const s=L.slot(step.k,n); return { src:pt(L.poleBasket.mouth,gr), dst:pt(s,Math.min(s.rw||s.w,L.hangH)*0.55) }; }
+  if(a==='collect'){ const s=L.slot(step.k,n); return { src:pt(s,Math.min(s.rw||s.w,L.hangH)*0.55), dst:pt(L.poleBasket.mouth,L.poleBasket.w*0.5) }; }
   if(a==='fold') return { src:pt(L.roomBasket.mouth,gr), dst:pt(laundryFoldSpot(L),L.gs*0.55) };
   if(a==='store'){ const s=L.shelf(step.k); return { src:pt(L.pile(Math.max(0,laundryStory.pile.length-1)),L.foldW*0.6), dst:pt(s,Math.max(s.w*0.9,L.m*0.09)) }; }
   return null;
@@ -7434,6 +7507,7 @@ function laundryPegHeldPoint(fallback,dy){
     if(p) laundryPeg.lastAt={ x:p.x, y:p.y };
     else p=laundryPeg.lastAt;
   }
+  if(p&&laundryCarryFlip()) p={ x:gameCanvas.width-p.x, y:p.y };   // 左患側：場景調轉咗，件衫仍然跟住隻手
   return p?{ x:p.x, y:p.y+(dy||0) }:fallback;
 }
 function drawLaundryPegTarget(ctx,L,t){
@@ -7450,7 +7524,7 @@ function laundryPegPlace(from){
   const s=laundryCurrentStep();
   if(!s||s.kind!=='rep'||laundryStory.anim.phase!=='idle') return false;
   laundryPeg.carrying=false; laundryPeg.stayStart=0; laundryPeg.pct=0; laundryPeg.placed++;
-  laundryPeg.dropFrom=from?{ x:from.x, y:from.y }:null;
+  laundryPeg.dropFrom=from?{ x:laundryCarryFlip()?gameCanvas.width-from.x:from.x, y:from.y }:null;
   picker.reset();
   updatePublicPatientVoiceGuide({phase:'drop'});
   laundryStory.anim={ phase:'fly', startedMs:nowMs(), step:s, fromP:1 };
@@ -7466,7 +7540,7 @@ function laundryPegUpdate(){
   }
   laundryPeg.pct=0;
   if(!step||step.kind!=='rep'||laundryStory.anim.phase!=='idle'){ picker.pct=0; return; } // 過場／動畫期間唔接受夾
-  const L=laundryStoryGeometry(gameCanvas.width,gameCanvas.height), pts=laundryPegPoints(L,step);
+  const L=laundryStoryGeometry(gameCanvas.width,gameCanvas.height), pts=laundryCarryScreenPts(laundryPegPoints(L,step),gameCanvas.width);
   if(!pts) return;
   if(!laundryPeg.carrying){
     const id='peg-step-'+laundryStory.idx;
@@ -7490,7 +7564,12 @@ function laundryPegUpdate(){
   }else laundryPeg.stayStart=0;
 }
 function laundryPegRender(ctx){
-  drawLaundryStoryScene(ctx,gameCanvas.width,gameCanvas.height);
+  const cw=gameCanvas.width, ch=gameCanvas.height;
+  if(laundryCarryFlip()){ // v152 左患側：成個場景左右調轉（字、1–7 步驟條照正常方向）
+    ctx.save(); ctx.translate(cw,0); ctx.scale(-1,1); ctx.beginPath();
+    storySideFlip.on=true; storySideFlip.cw=cw; ctx.fillText=storySideFlipText;
+    try{ drawLaundryStoryScene(ctx,cw,ch); } finally{ storySideFlipEnd(ctx); }
+  }else drawLaundryStoryScene(ctx,cw,ch);
   advDrawCursor(ctx,laundryPeg.pct);
 }
 /* ==================== v138 牌局場景（Level 3/4 肩前屈：麻雀「摸牌食糊」／啤牌「揭牌」） ====================
@@ -29533,8 +29612,16 @@ window.__qa = {
     state(){ return { story:isLaundryPegStoryGame(), story5:isLaundryStory5Game(), backs:laundryPeg.backs||0, carrying:laundryPeg.carrying, pct:laundryPeg.pct, placed:laundryPeg.placed, heldId:picker.heldId||null, armed:!!picker.armed, score, grabCount, cw:gameCanvas.width, ch:gameCanvas.height };  },
     points(){
       const L=laundryStoryGeometry(gameCanvas.width,gameCanvas.height), s=laundryCurrentStep();
-      const pts=laundryPegPoints(L,s);
+      const pts=laundryCarryScreenPts(laundryPegPoints(L,s),gameCanvas.width);
       return pts?{ src:pts.src, dst:pts.dst, reach:pts.dst?laundryPegDstReach(L,pts.dst):0, cssScale:L.g.cssScale, bannerY:L.g.bannerY, panelRight:L.g.panelRight }:null;
+    },
+    // v152 QA：外展排位——view() 係洗衣機／衫籃滑動進度；layout() 係場景座標（以右患側計），flip＝左患側左右調轉
+    view(){ return laundryCarryView(); },
+    layout(){
+      const cw=gameCanvas.width, L=laundryStoryGeometry(cw,gameCanvas.height), n=Math.max(1,laundryStory.list.length);
+      return { cw, flip:laundryCarryFlip(), washerX:L.washer.x, washerW:L.washer.w, washBasketX:L.washBasket.x, washBasketW:L.washBasket.w,
+        poleBasketX:L.poleBasket.x, slots:Array.from({length:n},(_,i)=>{ const q=L.slot(i,n); return { x:q.x, w:q.w, rw:q.rw||q.w }; }),
+        roomBasketX:L.roomBasket.x, tableX:L.table.x, wardrobeX:L.wardrobe.x, hangH:L.hangH, washBanner:L.washBanner };
     },
   },
   praiseVoice:{

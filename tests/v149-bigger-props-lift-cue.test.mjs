@@ -28,9 +28,10 @@ function fnSource(name){
   return html.slice(start + 1, i + 1);
 }
 function load({ peg = false, cssW = null } = {}){
-  const sandbox = { gameCanvas: { clientWidth: cssW }, isLaundryPegStoryGame: () => peg, isLaundryCarryStoryGame: () => peg, laundryStory: { list: [1, 2, 3, 4] } };
+  const sandbox = { gameCanvas: { clientWidth: cssW }, isLaundryPegStoryGame: () => peg, isLaundryCarryStoryGame: () => peg,
+    laundryStory: { list: [1, 2, 3, 4], anim: { step: null }, stepStartedMs: 0 }, laundryCurrentStep: () => null, nowMs: () => 0, clamp01: v => Math.max(0, Math.min(1, v)) };
   vm.createContext(sandbox);
-  vm.runInContext([fnSource('shopGeometry'), fnSource('shopLiftCue'), fnSource('laundryStoryGeometry'),
+  vm.runInContext([fnSource('shopGeometry'), fnSource('shopLiftCue'), fnSource('laundryCarryView'), fnSource('laundryOutwardLayout'), fnSource('laundryOutwardApply'), fnSource('laundryStoryGeometry'),
     'this.api={ shopGeometry, shopLiftCue, laundryStoryGeometry };'].join('\n'), sandbox);
   return sandbox.api;
 }
@@ -114,7 +115,9 @@ test('the Level 6 clothes-peg version keeps its own sizes', () => {
   for(const s of SIZES){
     const L = api.laundryStoryGeometry(s.cw, s.ch);
     assert.ok(Math.abs(L.washBasket.w - L.roomBasket.w) < 1e-6);
-    assert.ok(Math.abs(L.washBasket.x - L.roomBasket.x) < 1e-6);
+    // v152: the carried versions pick up near the middle and place toward the affected side
+    assert.ok(L.washBasket.x < L.washer.door.x && L.roomBasket.x <= L.table.x && L.table.x < L.wardrobe.x);
+    assert.ok(L.washBasket.x >= s.cw * 0.28, 'the basket waits near the middle, not at the far edge');
     assert.ok(Math.abs(L.washer.y + L.washer.h / 2 - L.floorY) < 1e-6, 'washer stands on the floor');
   }
   // v152: the Level 5 wash-and-hang version shares the peg version's layout

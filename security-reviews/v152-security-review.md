@@ -45,6 +45,24 @@ is exactly as before. Box sizes are unchanged. No release that scored before can
   (`isLaundryPegStoryGame` untouched). The Level 5 carry code lives outside the scene block, which
   still contains no hand-contact logic.
 
+## Wash-and-hang layout: pick up near the middle, place toward the affected side
+- Therapist's follow-up (4 December, evening): the laundry game should encourage shoulder abduction.
+  Right affected side: pick up from the middle of the screen (may be slightly left) and move to the
+  right. Left affected side: the opposite.
+- Applies to the two carried versions only (Level 5 fist version, Level 6 clothes-peg version). The
+  Level 3 / 4 lift-your-arm version keeps its layout.
+- Right side, as a share of screen width: basket 0.40 → washer 0.86; after washing the washer slides
+  to 0.47 and the basket to 0.86; hanging basket 0.36 → pole places 0.45–0.87; the basket slides to
+  0.86 while the clothes dry; folding 0.36 → table 0.61; table 0.61 → wardrobe 0.83–0.90.
+- Left side: the whole scene is drawn mirrored (text and the 1–7 strip stay upright) and the pick-up
+  and put-down points are mirrored to match. Previously these two versions were not mirrored.
+- Pole places sit closer together, but the pick-up / put-down radius and the held garment size keep
+  the previous width. No threshold, timing or release rule is touched by the layout helpers
+  (`laundryCarryView`, `laundryOutwardLayout`, `laundryOutwardApply`, `laundryCarryFlip`,
+  `laundryCarryScreenPts`); a test asserts this.
+- Portrait tablets are narrow: loading, unloading, collecting and storing still go toward the
+  affected side; hanging and folding there are mostly an upward / forward movement.
+
 ## Not stricter
 - Unchanged: 1.58 / 1.62, confidences 0.20 / 0.18 / 0.18, `numHands:2`, `runningMode:"VIDEO"`,
   1000/30 ms work interval, 1600 px canvas limit, `PREP_OPEN_MS`, `GRASP_HOLD_MS`, `DROP_DWELL_MS`,
@@ -59,7 +77,7 @@ is exactly as before. Box sizes are unchanged. No release that scored before can
   `startGame({laundry5Story})`) live in the test object that is removed from the public build.
 
 ## Verification
-- `tests/v152-laundry5-story-flowers-baskets.test.mjs` (12 tests). Full results in `progress.md`.
+- `tests/v152-laundry5-story-flowers-baskets.test.mjs` (15 tests). Full results in `progress.md`.
 
 ## Not verified
 - Simulated hand positions only. No real camera, no real patient hand, no ward tablet, no
@@ -71,5 +89,6 @@ is exactly as before. Box sizes are unchanged. No release that scored before can
   placed), so they look softer than before.
 - The game has no pictures named azalea or peony; red rose and pink rose were placed next to the
   middle pair as the nearest match. To be confirmed with the therapist.
-- The wash-and-hang scene is not mirrored for a left affected side (same as Level 6).
+- How much shoulder abduction the new layout really asks for depends on where the patient sits and
+  how the camera is framed; only screen positions were checked.
 - The new settings card has no English wording (same as the neighbouring advanced cards).

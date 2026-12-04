@@ -185,7 +185,8 @@ test('movement detection does not know about the reversed picture', () => {
   const uses = html.split('storySideFlip').length - 1;
   const inHelpers = helperSrc.split('storySideFlip').length - 1;
   // outside the helpers: two image helpers, the list card, the step strip (1 each),
-  // the scene wrap (begin + end), the game-start panel sync (2) and the tree's harbour background (1)
-  assert.equal(uses - inHelpers, 1 + 1 + 1 + 1 + 2 + 2 + 1);
+  // the scene wrap (begin + end), the game-start panel sync (2) and the tree's harbour background (1);
+  // v152: the carried laundry story (Level 5 / 6) wraps its own scene the same way for a left affected side (4)
+  assert.equal(uses - inHelpers, 1 + 1 + 1 + 1 + 2 + 2 + 1 + 4);
   assert.doesNotMatch(helperSrc, /shoulderFlexionState|targetAngle|threshold/i);
 });
