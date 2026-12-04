@@ -51,6 +51,7 @@ function storyBuilder(){
     constSource('SHOP_ITEMS').replace(/img:\(\)=>[A-Za-z]+,/g, 'img:null,'),
     constSource('SHOP_LIST_SIZES'),
     constSource('SHOP_LIST_POOL'),
+    'function isShop5Game(){ return false; }',   // v153: these checks cover the Level 3/4 story
     functionSource('buildShopList'),
     functionSource('buildShopSteps'),
     functionSource('shopRepCount'),
@@ -138,10 +139,11 @@ test('v125 supermarket theme is registered and only offered on Level 3/4', () =>
   assert.match(html, /supermarket: mkTheme\(\{\s*id:'supermarket',title:'去超市買餸'/);
   assert.match(constSource('THEME_ORDER'), /'basketball','supermarket','flowers'/);
   const avail = functionSource('themeAvailableForLevel');
-  assert.match(avail, /if\(themeId === 'supermarket'\) return level === '3' \|\| level === '4';/);
+  // v153: Level 5 also offers it (grasp-and-release play), never in the other flow.
+  assert.match(avail, /if\(themeId === 'supermarket'\) return level === '3' \|\| level === '4' \|\| \(level === '5' && !research\.active\);/);
   const order = functionSource('availableThemeOrder');
   assert.match(order, /return (?:xmasSeasonThemes\()?\['bowlinglane','basketball','supermarket','tsuenwan','dimsum','laundry','cards','mahjong'\](?:, level\))?;/);
-  // Level 6 and Level 5 lists must not include it.
+  // The Level 6 list must not include it.
   assert.doesNotMatch(order, /'peg_laundry'[^\]]*'supermarket'/);
   assert.match(html, /const LEVEL3_THEME_VARIANTS = \{[\s\S]{0,3000}\n  supermarket:\[/);
 });

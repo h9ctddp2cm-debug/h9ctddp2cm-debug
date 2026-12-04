@@ -70,3 +70,75 @@ dimsum to the person who wants to eat that dimsum)".
   family and the tray are in the same places for a left or a right affected side.
 - The new settings card has no English wording (same as the neighbouring advanced cards); the
   in-game orders, prompts and start-page lines do have English.
+
+---
+
+# Follow-up on the same day (still v153, not yet released)
+
+## Requests (therapist, 4 December, evening)
+- "The speech bubble should not cover the face of the NPC. Also for level 6 game, should only pick
+  up one dimsum to that person (instead of the whole steam racket)."
+- "There should be bowls in front of each person, and the screen should clearly show the dimsum on
+  top of the bowl (of course touching the bowl, not flying dimsum) after patient use chopsticks to
+  pick the dimsum to that NPC"
+- "The table can occupy less space, while the family members/friends, as well as the dimsum should
+  occupy more space and should appear larger"
+- "There should be supermarket game for level 5 too (use the level 3 and 4 supermarket game) and use
+  level 5 logic. Make level 5 games more easy to play (remember positive reinforcement!!!). Make the
+  'grab' and 'release' area larger ... there should not be any frequent 'swapping' (so dizzy)
+  between clench fist and open palm, even when the tracker can't sense, the screen should
+  automatically show 'ready to grasp' mode ..."
+
+## Change
+- Tea house: the order is shown in a speech bubble above the head of the family member who asks
+  (a test checks that it stays clear of the face); this replaces the banner described above. The
+  table is lower and the family and the dim sum are larger (basket radius 70 → 86 px on the
+  department computer size). The earlier table-lift constant and the 256 × 260 px figure above no
+  longer apply.
+- Level 6 tea house: a bowl in front of each person; the chopsticks take one piece and the basket
+  stays on the table; the piece is drawn sitting in the bowl. Twelve dishes are used, the ones that
+  have a single-piece picture.
+- Level 5, all grasp-and-release games in this flow:
+  - wider pick-up and put-down areas (9% of the shorter side of the play area, added to what was
+    there; 59 px on the department computer size). Between several targets the one actually touched
+    wins; in sorting games the wider area only helps towards a target that is right for the item.
+  - the hand picture has two looks: open hand = ready, fist = holding. It no longer follows each
+    change of hand shape.
+  - when the camera loses the hand, the picture stays at the last place seen and stays ready; a hand
+    that was ready is still ready when it is seen again.
+  - in the plate / fridge / basket games a fist resting on an item (still for 0.3 s, or 0.9 s) picks
+    it up, with the same times and reach as the v152 rule.
+- Level 5 "去超市買餸": the Level 3 / 4 supermarket story with Level 5 movement (fist to pick up,
+  carry to the lit place, open hand to put down). Last card in the Level 5 list; the default game is
+  unchanged. A hand opened in another place sends the item back without penalty, cross or sound.
+
+## Not stricter
+- Everything that picked up or put down before still does. No threshold, timing or confidence value
+  changed. `LEVEL5_RESTING_FIST_MS`, `LEVEL5_RESTING_FIST_SLOW_MS` and `LEVEL5_RESTING_FIST_REACH`
+  are unchanged, and the resting-fist reach is deliberately not widened: with a wider reach a fist
+  resting beside the flower pot lifted a neighbouring flower (caught by an existing v152 test).
+- The wider areas return 0 outside Level 5 in this flow, so Level 3 / 4 / 6 and the other flow are
+  unchanged. Level 3 / 4 supermarket still uses the arm-raise play.
+- Level 5 / 6 keep no smoothing; chopsticks stay `dwell`.
+
+## Safety / privacy
+- New files: `img/dimsum_piece/*.png` (12 pictures, 164 KB in total), cut from basket pictures
+  already shipped. No new permission, network destination, storage key, sound or dependency.
+- The page still does not identify a physical tool and does not measure grip or pinch strength.
+- Test-only additions (`teaServe.layout`, `shop5.state / points`, `level6ToolState().level5Easy`)
+  live in the test object that is removed from the public build.
+
+## Verification
+- `tests/v153-dimsum-teahouse-serve.test.mjs` (19), `tests/v153-level5-easier.test.mjs` (6),
+  `tests/v153-level5-supermarket.test.mjs` (5). Eleven older test files had source pins updated to
+  the new wording of the same rules. Full results in `progress.md`.
+
+## Not verified
+- Simulated hand positions only. No real camera, patient hand, chopsticks, ward tablet, department
+  computer or TV.
+- Whether the wider areas make a passing hand pick up an unintended item on the ward was not
+  observed.
+- In the Level 5 supermarket the trolley at the cashier and the kitchen cupboard are not always
+  placed towards the affected side.
+- The single-piece pictures are cut-outs, not newly drawn art. The order sheet still counts in
+  baskets ("仲差 N 籠") at Level 6.

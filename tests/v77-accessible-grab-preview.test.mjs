@@ -8,11 +8,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(path.join(root, 'index.html'), 'utf8');
 
 test('public canvas hand remains large while the duplicate right-side cue is removed', () => {
-  assert.match(html, /const handEmoji = isGrasping \? '✊🏻' : '✋🏻';/);
+  assert.match(html, /const handEmoji = fistShown \? '✊🏻' : '✋🏻';/);
   assert.match(html, /const closedHandSize=isLevel6\(\)[\s\S]{0,150}: Math\.max\(104,Math\.min\(124,/);
-  assert.match(html, /const handSize=isGrasping \? closedHandSize : closedHandSize\*1\.5;/);
-  assert.match(html, /ctx\.globalAlpha=isGrasping \? \(overlapsObject \? \.92 : \.98\)/);
-  assert.match(html, /ctx\.globalAlpha=isGrasping \? \.98 : \.88/);
+  assert.match(html, /const handSize=fistShown \? closedHandSize : closedHandSize\*1\.5;/);
+  assert.match(html, /ctx\.globalAlpha=fistShown \? \(overlapsObject \? \.92 : \.98\)/);
+  assert.match(html, /ctx\.globalAlpha=fistShown \? \.98 : \.88/);
   assert.match(html, /\.game-stage\.public-clean-hud\.patient-simple-hud \.status-bar\{\s*display:none !important;/);
   assert.match(html, /if\(patientMode && !mustShowOpenArmPrompt\)\{[\s\S]{0,300}statusBar\.innerHTML = '';/);
   assert.match(html, /mustShowOpenArmPrompt[\s\S]{0,220}先張開筷子/);
@@ -273,7 +273,7 @@ test('advanced interaction ignores stale frames and tolerates brief contact loss
 
 test('advanced drops accept held-object overlap instead of cursor-centre-only containment', () => {
   assert.match(html, /function heldItemTouchesZone\(item, zone, margin=0\)/);
-  assert.match(html, /heldItemTouchesZone\(held, releaseZone\)/);
+  assert.match(html, /heldItemTouchesZone\(held, releaseZone(?:, level5EasyReach\(\))?\)/);   // v153: Level 5 adds a margin (0 elsewhere)
   assert.match(html, /heldItemTouchesZone\(carriedItem, zz\)/);
   assert.match(html, /const bothReopened = nearRatio >= t\.nearExit && farRatio >= t\.farExit;/);
 });

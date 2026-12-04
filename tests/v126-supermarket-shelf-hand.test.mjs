@@ -92,7 +92,7 @@ test('v126 aisle scene draws the heap/row and the flying piece leaves from the t
   assert.match(aisle, /const layout=shopShelfLayout\(g,itemId,remaining\);/);
   assert.match(aisle, /layout\.crate&&drawShopCrate\(ctx,layout\.crate\);/);
   assert.match(aisle, /const targetSlot=layout\.items\[layout\.items\.length-1\];/);
-  assert.match(aisle, /const from=\{x:targetSlot\.x,y:targetSlot\.y\}/);
+  assert.match(aisle, /const from=(?:from5\()?\{x:targetSlot\.x,y:targetSlot\.y\}\)?/);
   assert.match(aisle, /drawShopImgFit\(ctx,shopItemImg\(itemId\),p\.x,p\.y,targetSlot\.s\*\(1-0\.25\*animP\)/);
   assert.match(functionSource('drawShopCrate'), /rrPath\(ctx,c\.x,c\.y,c\.w,c\.h,8\)/);
 });

@@ -204,7 +204,7 @@ test('every new on-canvas and spoken string has an English counterpart', () => {
 test('activity cards and the result screen describe the new play', () => {
   assert.match(html, /shoulderGoal:'每舉一下摸一隻牌，摸齊就食糊'/);
   assert.match(html, /shoulderGoal:'每舉一下揭一張牌，五張睇牌型'/);
-  assert.match(html, /const goalText = \(isShoulderFlexionLevel\(\) && th\.shoulderGoal\) \|\| th\.goal;/);
+  assert.ok(html.includes("const goalText = (isShoulderFlexionLevel() && th.shoulderGoal) || (state.level === '5' && !research.active && th.level5Goal) || th.goal;"));   // v153: Level 5 supermarket has its own line
   assert.match(html, /<p id="dealResultSummary" hidden /);
   assert.match(html, /const dealLine=isDealTableTheme\(\)\?dealTableSummaryText\(\):'';/);
   // the summary only reports this session — no comparison with earlier sessions

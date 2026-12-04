@@ -30,9 +30,9 @@ test('patient-simple HUD is restricted to public Levels 5 and 6', () => {
 });
 
 test('open and closed hand cues stay large on canvas without a duplicate side card', () => {
-  assert.match(html, /const handEmoji = isGrasping \? '✊🏻' : '✋🏻';/);
+  assert.match(html, /const handEmoji = fistShown \? '✊🏻' : '✋🏻';/);
   assert.match(html, /const closedHandSize=isLevel6\(\)[\s\S]{0,150}\? Math\.max\(210,Math\.min\(280,[\s\S]{0,150}: Math\.max\(104,Math\.min\(124,/);
-  assert.match(html, /const handSize=isGrasping \? closedHandSize : closedHandSize\*1\.5;/);
+  assert.match(html, /const handSize=fistShown \? closedHandSize : closedHandSize\*1\.5;/);
   assert.match(html, /const gestureCue = openWords\.test\(main\) \? 'open' : 'close';/);
   assert.match(html, /\.game-stage\.public-clean-hud\.patient-simple-hud \.status-bar\{\s*display:none !important;/);
   assert.match(html, /if\(patientMode && !mustShowOpenArmPrompt\)\{[\s\S]{0,300}statusBar\.innerHTML = '';/);

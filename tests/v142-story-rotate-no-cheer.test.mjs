@@ -36,6 +36,7 @@ function lineConst(name){
 const shopItemsSrc = html.slice(html.indexOf('\nconst SHOP_ITEMS = {') + 1, html.indexOf('};', html.indexOf('\nconst SHOP_ITEMS = {')) + 2).replace(/img:\(\)=>[A-Za-z0-9]+,/g, 'img:null,');
 const shop = new Function([
   shopItemsSrc, lineConst('SHOP_LIST_SIZES'), lineConst('SHOP_LIST_POOL'), lineConst('SHOP_LIST_ROTATION'),
+  'function isShop5Game(){ return false; }',   // v153: these checks cover the Level 3/4 story
   fnSource('storyRoundPick'), fnSource('buildShopList'), fnSource('buildShopSteps'), fnSource('shopRepCount'),
   'return { SHOP_ITEMS, SHOP_LIST_POOL, SHOP_LIST_ROTATION, storyRoundPick, buildShopList, buildShopSteps, shopRepCount };',
 ].join('\n'))();

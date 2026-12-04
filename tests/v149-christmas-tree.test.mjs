@@ -751,9 +751,9 @@ test('the hand under the decoration is the Level 5 open palm: the same palm, the
   assert.equal(api.XMAS_HAND_OPEN_SCALE, 1.5);
   const rest = html.slice(0, modStart) + html.slice(modEnd);
   // Level 5 draws its open palm one and a half times its closed hand; the tree scene uses the very same numbers
-  assert.match(rest, /const handEmoji = isGrasping \? '✊🏻' : '✋🏻';/);
+  assert.match(rest, /const handEmoji = fistShown \? '✊🏻' : '✋🏻';/);
   assert.match(rest, /: Math\.max\(104,Math\.min\(124,Math\.min\(cw,ch\)\*\.16\)\);/);
-  assert.match(rest, /const handSize=isGrasping \? closedHandSize : closedHandSize\*1\.5;/);
+  assert.match(rest, /const handSize=fistShown \? closedHandSize : closedHandSize\*1\.5;/);
   assert.match(rest, /ctx\.font = `\$\{Math\.round\(handSize\)\}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;/);
   assert.match(moduleSrc, /function xmasHandSize\(cw,ch\)\{ return Math\.max\(104,Math\.min\(124,Math\.min\(cw,ch\)\*\.16\)\)\*XMAS_HAND_OPEN_SCALE; \}/);
   assert.match(moduleSrc, /ctx\.font=`\$\{Math\.round\(size\)\}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;/);

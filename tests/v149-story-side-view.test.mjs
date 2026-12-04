@@ -187,6 +187,7 @@ test('movement detection does not know about the reversed picture', () => {
   // outside the helpers: two image helpers, the list card, the step strip (1 each),
   // the scene wrap (begin + end), the game-start panel sync (2) and the tree's harbour background (1);
   // v152: the carried laundry story (Level 5 / 6) wraps its own scene the same way for a left affected side (4)
-  assert.equal(uses - inHelpers, 1 + 1 + 1 + 1 + 2 + 2 + 1 + 4);
+  // v153: the Level 5 supermarket wraps its scene the same way (4)
+  assert.equal(uses - inHelpers, 1 + 1 + 1 + 1 + 2 + 2 + 1 + 4 + 4);
   assert.doesNotMatch(helperSrc, /shoulderFlexionState|targetAngle|threshold/i);
 });

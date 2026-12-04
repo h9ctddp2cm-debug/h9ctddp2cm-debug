@@ -324,7 +324,7 @@ test('A: one whole round with fist-to-pick and open-to-place; opening in the wro
     }
     const r = await page.evaluate(({ pts, doWrong }) => {
       const o = {};
-      window.__h(Math.max(60, pts.src.x - 260), pts.src.y - 40, false, 30); o.pFar = window.__bar();   // the last contact is remembered for a moment
+      window.__h(Math.max(60, pts.src.x - 440), pts.src.y - 40, false, 30); o.pFar = window.__bar();   // v153: further away, the pick-up area is wider now   // the last contact is remembered for a moment
       window.__h(pts.src.x, pts.src.y, false, 14); o.pHover = window.__bar();
       o.openOnly = window.__h(pts.src.x, pts.src.y, false, 20).carrying;      // an open hand resting on the garment never picks it up
       o.picked = window.__h(pts.src.x, pts.src.y, true, 14).carrying;
@@ -494,8 +494,15 @@ test('E: ready-by-itself is limited to this flow at Level 5 and adds nothing str
   assert.match(lock, /if\(now - controller\.postReleaseOpenStart >= lockMs\n\s*\|\| now - controller\.postReleaseSince >= PUBLIC_LEVEL5_POST_RELEASE_MAX_MS\)\{/);
   assert.match(html, /const PUBLIC_LEVEL5_POST_RELEASE_OPEN_MS = 650;/);
   assert.match(html, /const PUBLIC_LEVEL5_GRASP_ARM_MS = 70;\nconst PUBLIC_LEVEL5_GRASP_HOLD_MS = 90;/);
-  // games without the ring (dim sum, fridge, tree) keep their own pick-up rule
-  assert.doesNotMatch(functionSource('updateGraspLogic'), /level5Ready|level5RestingFist/);
+  // games without the ring (dim sum, fridge, tree) keep their own pick-up rule; v153 only adds
+  // one more way to be ready there (a fist resting on the item, same times and same reach),
+  // after the open-then-fist branches, so nothing that worked before is taken away
+  const basic = functionSource('updateGraspLogic');
+  assert.doesNotMatch(basic, /level5RestingFistPoll|level5ReadyRingAlways/);
+  const openFirst = basic.indexOf('if(now-basicOpenStart >= PREP_OPEN_MS){ basicGraspArmed = true; basicArriveArmed = false; }');
+  const restingToo = basic.indexOf('} else if(level5ReadyAlwaysEnabled() && isGrasping && !(basicGraspArmed && basicGraspCandidate === nearest.id)){');
+  assert.ok(openFirst > 0 && restingToo > openFirst);
+  assert.ok(functionSource('level5BasicRestingFist').includes('const touching = !!(item && dist <= (item.r || 60) + LEVEL5_RESTING_FIST_REACH);'));
   // an unseen hand never builds resting time (two places in each controller)
   assert.equal((html.match(/this\.restId = null; this\.restStart = 0; this\.restArmed = false; {3}\/\/ v152: an unseen hand never builds resting time/g) || []).length, 4);
 });

@@ -7,7 +7,7 @@
 // Nothing here makes a movement harder than before.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
@@ -102,9 +102,101 @@ test('picking up and putting down use the shared picker as it is; Level 6 chopst
   assert.match(html, /chopsticks:\{\n    id:'chopsticks', theme:'chopstick_dimsum',\n    gameType:'dwell',/);
   // the Level 3 / 4 tea house keeps its own geometry: this play only reads it
   const geo = functionSource('teaServeGeometry');
-  assert.match(geo, /const g=yumChaGeometry\(cw,land\?ch\*TEA_SERVE_LIFT:ch\);/);
-  assert.match(html, /const TEA_SERVE_LIFT = 0\.88;/);
+  assert.match(geo, /const g=yumChaGeometry\(cw,ch\);/);
+  assert.ok(!html.includes('TEA_SERVE_LIFT'));
+  // the dim sum to pick up stays off the bottom edge
+  assert.match(geo, /const lowMax=land\?ch\*0\.895:Math\.min\(g\.sceneBottom-g\.pad\*0\.3,ch\*0\.795\);/);
 });
+
+test('one speech bubble above the head; Level 6 has a bowl for each person and single pieces', () => {
+  const render = functionSource('teaServeRender');
+  assert.equal((render.match(/drawTeaServeBubble\(/g) || []).length, 2, 'the order and the thank-you use the same bubble');
+  assert.equal((render.match(/teaServeBubbleBox\(/g) || []).length, 2);
+  assert.ok(!/m\.bottom-m\.h\*0\.\d+;?\n?[^\n]*drawTeaServeBubble/.test(render), 'no bubble on the chest any more');
+  const box = functionSource('teaServeBubbleBox');
+  assert.match(box, /const y=g\.top\+h\/2\+f\*0\.06;/, 'the bubble sits in the row above the heads');
+  assert.match(box, /tipY:Math\.max\(y\+h\/2\+f\*0\.30,m\.bottom-m\.h-f\*0\.04\)/, 'the tail ends at the top of the head');
+  // bowl: back, then the pieces, then the front of the bowl
+  const back = render.indexOf("drawTeaServeBowl(ctx,m.x,m.spotY,g.bowlW,'back')");
+  const piece = render.indexOf("teaServePiece(ctx,dd.id,s.x,s.y,pw*pop,'bottom')");
+  const front = render.indexOf("drawTeaServeBowl(ctx,m.x,m.spotY,g.bowlW,'front')");
+  assert.ok(back > 0 && piece > back && front > piece, 'the piece is drawn between the back and the front of the bowl');
+  assert.match(html, /function teaServeBowls\(\)\{ return !isGraspStyleMode\(\); \}/);
+  // twelve single pieces, every one a dish of the tea house, every picture in the folder
+  const m = html.match(/const TEA_SERVE_PIECES = \[([^\]]+)\];/);
+  const ids = m[1].split(',').map(x => x.trim().replace(/'/g, ''));
+  assert.equal(ids.length, 12);
+  assert.equal(new Set(ids).size, 12);
+  for (const id of ids) {
+    assert.ok(html.includes("\n  ['" + id + "','"), id + ' is a tea house dish');
+    assert.equal(existsSync(path.join(root, 'img/dimsum_piece', id + '.png')), true, 'img/dimsum_piece/' + id + '.png');
+    assert.equal(existsSync(path.join(root, 'img/dimsum', id + '.png')), true);
+  }
+  assert.deepEqual(readdirSync(path.join(root, 'img/dimsum_piece')).sort(), ids.map(id => id + '.png').sort());
+});
+
+for (const [tag, viewport, minFigure] of [['laptop', VIEWPORTS.laptop, 200], ['iPad landscape', VIEWPORTS.ipadLandscape, 0], ['iPad portrait', VIEWPORTS.ipadPortrait, 0]]) {
+  test('layout (' + tag + '): bubble clear of every face, bigger family, bowls and pieces in Level 6', { timeout: 240000 }, async (t) => {
+    if (!browser) return t.skip('playwright unavailable');
+    for (const level of ['5', '67']) {
+      const { context, page, errors } = await openPage(viewport);
+      await startTea(page, level, 'right');
+      const r = await page.evaluate((level) => {
+        const qa = window.__qa, out = {};
+        out.ch = qa.teaServe.state().ch; out.cw = qa.teaServe.state().cw;
+        out.before = qa.teaServe.layout();
+        out.order = qa.teaServe.order();
+        const o = out.order, grasp = level === '5';
+        window.__h(o.x, o.y, false, 14);
+        out.picked = window.__h(o.x, o.y, grasp, grasp ? 14 : 70).carrying;
+        out.trayWhileCarrying = qa.teaServe.order().tray[qa.teaServe.order().tray.findIndex(x => x && x.dish === o.dish)] || null;
+        const tz = { x: o.zone.x, y: o.spot.y - 10 };
+        window.__h(tz.x, tz.y, grasp, 8);
+        let s = qa.teaServe.state(); for (let i = 0; i < 120 && s.placed === 0; i++) s = window.__h(tz.x, tz.y, false, 1);
+        out.placed = s.placed;
+        window.__h(tz.x, tz.y + 10, false, 12);
+        out.react = qa.teaServe.layout();
+        return out;
+      }, level);
+      await context.close();
+      assert.deepEqual(errors, []);
+      const L = r.before, asker = L.members[r.order.member];
+      assert.equal(L.bowls, level === '67');
+      // the bubble and its tail end above the top of the head of the one who asked, and above every head
+      assert.ok(L.bubble, 'an order bubble is shown');
+      assert.ok(L.bubble.y + L.bubble.h / 2 <= asker.top + 0.5, 'bubble box above the head');
+      assert.ok(L.bubble.tipY <= asker.top + 0.5, 'tail ends at the top of the head');
+      for (const m of L.members) assert.ok(L.bubble.y + L.bubble.h / 2 <= m.top + 0.5);
+      assert.ok(L.bubble.x - L.bubble.w / 2 >= 0 && L.bubble.x + L.bubble.w / 2 <= L.sw + 1, 'bubble inside the scene');
+      assert.ok(L.bubble.y - L.bubble.h / 2 >= L.top - 1, 'bubble below the buttons at the top');
+      // bigger family and dim sum than the first version (laptop: 174 px people, 70 px baskets)
+      const scale = r.cw / viewport.width;
+      if (minFigure) {
+        assert.ok(L.fh / scale >= minFigure, 'people are bigger: ' + (L.fh / scale).toFixed(0));
+        assert.ok(L.r / scale >= 80, 'baskets are bigger: ' + (L.r / scale).toFixed(0));
+        assert.ok(L.tableTop / r.ch >= 0.46, 'the table starts lower, so it takes less of the screen');
+      }
+      assert.ok((L.y + L.r) / r.ch <= (viewport.width >= viewport.height ? 0.90 : 0.80), 'not at the bottom edge');
+      // the baskets on the turntable start below the places in front of the family
+      for (const m of L.members) assert.ok(L.y - L.r >= m.placeBottom - 0.5);
+      assert.equal(r.picked, true);
+      assert.equal(r.placed, 1);
+      // the thank-you bubble is above the head too
+      assert.ok(r.react.bubble && r.react.bubble.y + r.react.bubble.h / 2 <= r.react.members[r.order.member].top + 0.5);
+      const d = r.react.delivered[0], who = r.react.members[d.member];
+      assert.equal(d.member, r.order.member);
+      if (level === '67') {
+        assert.ok(L.pieceReady.every(Boolean), 'single-piece pictures are loaded');
+        assert.ok(r.trayWhileCarrying, 'the basket stays on the turntable: only one piece is taken');
+        // the bottom of the piece is inside the mouth of the bowl: it sits in the bowl
+        assert.ok(Math.abs(d.x - who.x) <= r.react.bowlW * 0.5);
+        assert.ok(d.y >= who.spotY && d.y <= who.spotY + r.react.bowlW * 0.17, 'piece touches the bowl');
+      } else {
+        assert.ok(Math.abs(d.x - who.x) <= r.react.ds * 0.5 && d.y > who.edge && d.y < who.placeBottom, 'basket on the table in front of the person');
+      }
+    }
+  });
+}
 
 test('one order at a time, in plain words', () => {
   assert.match(html, /const TEA_SERVE_NAMES = \[\['婆婆','Grandma'\],\['公公','Grandpa'\],\['媽媽','Mum'\],\['弟弟','The boy'\]\];/);
@@ -327,7 +419,9 @@ for (const [tag, viewport, side] of [['laptop', VIEWPORTS.laptop, 'right'], ['iP
         const o = qa.teaServe.order();
         const round = { text: o.text, who: o.who, dish: o.dish };
         if (!qa.teaServe.state().carrying) {
-          window.__h(o.x - 300, o.y - 150, false, 3);
+          // well away from the dim sum (the baskets are bigger now, so the far point is the far top corner)
+          const cv = document.getElementById('gameCanvas');
+          window.__h(o.x > cv.width / 2 ? cv.width * 0.05 : cv.width * 0.95, cv.height * 0.18, false, 3);
           round.promptFar = qa.teaServe.prompt();
           let s = qa.teaServe.state(); for (let i = 0; i < 120 && !s.carrying; i++) s = window.__h(o.x, o.y, false, 1);
         }
@@ -413,6 +507,13 @@ test('the end page says how many were served; English names are used in English'
   assert.match(r.zh, /^媽媽想食/);
   if (r.en !== undefined) assert.match(r.en, /^Mum would like /);
   assert.equal(r.summary, '茶樓：今次送咗 2 籠點心畀屋企人。');
+});
+
+test('Level 6 counts pieces, not baskets', () => {
+  const text = functionSource('teaServeSummaryText');
+  assert.match(text, /if\(teaServeBowls\(\)\)\{/);
+  assert.ok(text.includes("'茶樓：今次夾咗 '+n+' 件點心畀屋企人。'"));
+  assert.ok(text.includes("'茶樓：今次送咗 '+n+' 籠點心畀屋企人。'"));
 });
 
 /* ---------------- release markers ---------------- */

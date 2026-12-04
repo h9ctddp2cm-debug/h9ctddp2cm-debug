@@ -67,6 +67,7 @@ test('supermarket: later rounds say which round it is; the story itself is the s
   const make = new Function([
     html.slice(html.indexOf('\nconst SHOP_ITEMS = {') + 1, html.indexOf('};', html.indexOf('\nconst SHOP_ITEMS = {')) + 2).replace(/img:\(\)=>[A-Za-z0-9]+,/g, 'img:null,'),
     lineConst('SHOP_LIST_SIZES'), lineConst('SHOP_LIST_POOL'),
+    'function isShop5Game(){ return false; }',   // v153: this check covers the Level 3/4 story
     fnSource('buildShopList'), fnSource('buildShopSteps'),
     'return { buildShopList, buildShopSteps };',
   ].join('\n'));
@@ -169,7 +170,7 @@ test('cooking: result line counts the finished dishes', () => {
   assert.equal(make({ rounds: 1, done: true, idx: 11, reps: 0 }), '煮蛋炒飯：今次煮好 1 碟。');
   assert.equal(make({ rounds: 1, done: false, idx: 0, reps: 0 }), '煮蛋炒飯：今次煮好 1 碟。');
   assert.equal(make({ rounds: 2, done: false, idx: 4, reps: 1 }), '煮蛋炒飯：今次煮好 2 碟，第 3 碟做到第 5 步，下次繼續。');
-  assert.match(html, /const roundLine=isSupermarketTheme\(\)\?shopStorySummaryText\(\):\(isLevel6DigiflexTask\(\)\?cookRoundSummaryText\(\):''\);/);
+  assert.ok(html.includes("const roundLine=(isSupermarketTheme()||isShop5Game())?shopStorySummaryText():(isLevel6DigiflexTask()?cookRoundSummaryText():'');"));   // v153: Level 5 supermarket shares the line
 });
 
 test('detection settings and the session timer are untouched', () => {

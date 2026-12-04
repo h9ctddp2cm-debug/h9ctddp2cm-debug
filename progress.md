@@ -2311,3 +2311,35 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
 - 驗證：Node 測試兩組——第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 721 條全部通過。`tools/checkjs.sh`、`node --check service-worker.js localization.js`、`git diff --check`、`./scripts/build-dist.sh`（381 個檔案）全部通過；`dist/public` 冇 `__qa`；字眼檢查只有 `dist/public/localization.js` 一個檔案（一向如此）。
 - 對照表：`ych_rehab_qa_artifacts/v153/v153-qa-1-level5-teahouse.jpg`、`v153-qa-2-level6-teahouse.jpg`。
 - 未驗證：全部係模擬手部位置，未用真鏡頭、真病人嘅手、真筷子、病房平板、部門電腦或者電視試。枱上點心嘅位置喺病房感應得好唔好，喺呢度證實唔到。每次送點心都要向上兼向側伸手（幾遠視乎邊位落單），幅度啱唔啱每位病人要治療師判斷。茶樓玩法冇跟患側排位（左、右患側畫面一樣），同 v152 洗衫晾衫唔同。「點心玩法」卡冇英文（同旁邊幾張進階卡一樣）。屋企人個名（婆婆、公公、媽媽、弟弟）同「六籠一枱」係自己定嘅，要同治療師確認。
+
+## 2026-12-04 v153（續）— 茶樓四項修改；Level 5 全部遊戲更易玩；Level 5「去超市買餸」
+- 治療師要求（12 月 4 日晚，四句茶樓＋一句 Level 5）：
+  - 「The speech bubble should not cover the face of the NPC. Also for level 6 game, should only pick up one dimsum to that person (instead of the whole steam racket).」
+  - 「There should be bowls in front of each person, and the screen should clearly show the dimsum on top of the bowl (of course touching the bowl, not flying dimsum) after patient use chopsticks to pick the dimsum to that NPC」
+  - 「The table can occupy less space, while the family members/friends, as well as the dimsum should occupy more space and should appear larger」
+  - 「There should be supermarket game for level 5 too (use the level 3 and 4 supermarket game) and use level 5 logic. Make level 5 games more easy to play (remember positive reinforcement!!!). Make the “grab” and “release” area larger, so that patient can easily able to grab and release the object on the screen. Also please make sure there should not be any frequent “swapping” (so dizzy) between clench fist and open palm, even when the tracker can’t sense, the screen should automatically show “ready to grasp” mode, so that patient can immediately grasp the object on the screen and place it to the designated place to release that object.」
+- 版本標記冇再加（仍然係 v153，上一個 v153 存檔未推送）。
+- 茶樓（Level 5／6）：
+  - 「邊個想食乜」由上面橫額改做嗰位屋企人頭頂嘅對白框（`teaServeBubbleBox`／`drawTeaServeBubble`），唔遮塊面；送到之後嘅「好味！」「正！」都喺頭頂。測試檢查對白框唔掂到塊面。
+  - 張枱矮咗，屋企人同點心大咗（`teaServeGeometry`）。部門電腦（1413×653）：蒸籠半徑 70 → 86 像素；屋企人高 215 像素；枱面由畫面高度約 49% 開始。蒸籠中心：部門電腦 76%、平板橫向 76%、平板直向 63%。
+  - Level 6：每人面前有個碗（`drawTeaServeBowl`，`teaServeBowls()` 即係唔係攞放模式）。筷子只夾一件，蒸籠留喺枱面；放低之後件點心坐喺碗入面（掂住個碗），埋單時每個碗都見到夾過嘅點心。Level 6 茶樓用 12 款有單件圖嘅點心（`TEA_SERVE_PIECES`），圖喺 `img/dimsum_piece/`（12 張，共 164K），由現有蒸籠圖剪出嚟。
+  - Level 5 照舊成籠送，冇碗。
+- Level 5 更易玩（只限呢條流程嘅 Level 5 攞放遊戲，`level5ReadyAlwaysEnabled()`）：
+  - 攞起同放低範圍放大：`LEVEL5_EASY_REACH_K = 0.09`（畫面短邊嘅 9%，`level5EasyReach()`），加喺原有範圍之上。部門電腦 = 59 像素：攞起由離件嘢中心約 318 → 377 像素；放低由目標邊約 100 → 160 像素內。幾個目標並排時，真係掂到嗰個優先；否則揀放大範圍內最近嗰個；分類遊戲只會幫手放去「啱」嗰個（`level5EasyNearestTarget`），唔會將差少少變成放錯。
+  - 隻手圖案只得兩個樣：手掌＝準備好攞；拳頭＝攞住嘢（`level5SteadyPicture`／`level5Holding`）。唔再跟住手形每次開合而轉。
+  - 鏡頭一時睇唔到手：圖案留喺最後見到嘅位置，保持「準備好」（`level5DrawLastSeenHand`）；之前已經準備好嘅手仍然算準備好；攞住嘢時件嘢同拳頭留喺原位。
+  - 原本玩法嗰類遊戲（點心、雪櫃、衫籃）新增：拳頭停喺件嘢上面（靜止 0.3 秒，或者 0.9 秒）都會攞起（`level5BasicRestingFist`），時間同範圍同 v152 `level5RestingFistPoll` 一樣（要掂到件嘢本身，半徑＋30 像素）。快快經過唔會攞。
+  - 拳頭停住自動攞起嘅範圍冇放大：試過放大，插花遊戲拳頭停喺花盆邊會無意中攞起隔籬朵花（v152 測試捉到），所以改返。放大只用喺「打開再揸拳頭」同放低。
+  - 冇任何一樣變嚴：以前攞到、放到嘅做法全部照舊；判定門檻、時間、信心值冇改；Level 3／4／6 同另一條流程唔受影響（`level5EasyReach()` 喺嗰度係 0）。
+- Level 5「去超市買餸」（`isShop5Game()`，`advCurrent='shop5'`）：
+  - Level 5 選遊戲頁最後多一格；預設遊戲冇變。場景、故事、購物單用返 Level 3／4 嗰套，只係每一下由「舉手」改做「揸拳頭攞起 → 擺去着燈嗰度 → 打開隻手」。攞購物車同攞返環保袋只需揸拳頭。
+  - 購物單長度：短單 13 次、中單 22 次、長單 28 次攞放（設定頁寫「約 N 次攞放」）。
+  - 攞起咗件貨畫喺拳頭下面少少，跟住隻手走；喺第二度打開隻手，件貨靜靜返去原位（冇扣分、冇交叉、冇錯誤聲）。
+  - 收銀處上面嗰句移去收銀員旁邊（直向喺心口位置），唔遮塊面；環保袋同八達通擺高咗，要攞嘅嘢最低喺畫面高度 74% 至 77%。
+  - 左患側成個場景左右調轉（同 Level 3／4 一樣）。
+- 舊測試更新（只係跟返新寫法，冇放寬任何臨床規則）：v76、v77、v125、v126、v138、v139、v141、v142、v149（兩個）、v152。v152 插花「拳頭停喺花盆邊唔會攞起花」維持原樣通過。
+- 測試：`tests/v153-dimsum-teahouse-serve.test.mjs`（19）、新增 `tests/v153-level5-easier.test.mjs`（6）、`tests/v153-level5-supermarket.test.mjs`（5）。
+- 驗證：Node 測試兩組——第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 737 條全部通過。`tools/checkjs.sh`、`node --check service-worker.js localization.js`、`git diff --check`、`./scripts/build-dist.sh`、公開版檢查（`__qa` 0；字眼檢查只有 `dist/public/localization.js`）。
+- 用模擬手玩過：茶樓 Level 5／6 各七下（部門電腦）加平板橫向、直向各兩下；Level 5 超市喺部門電腦（右患側）、平板直向（左患側）、平板橫向（左患側）各一轉 13 次攞放，冇錯誤記錄，網頁冇出錯。
+- 對照表：`ych_rehab_qa_artifacts/v153/v153-qa-1-level5-teahouse.jpg`、`v153-qa-2-level6-teahouse.jpg`、`v153-qa-3-level5-easier.jpg`、`v153-qa-4-level5-supermarket.jpg`。
+- 未驗證：全部係模擬手部位置，未用真鏡頭、真病人嘅手、真筷子、病房平板、部門電腦或者電視試。放大咗嘅範圍喺病房會唔會令隻手經過時攞錯嘢，要睇真人玩先知。Level 5 超市收銀處架車同廚櫃嘅位置未必個個都係「向患側」。單件點心圖係剪出嚟嘅，未有新畫嘅圖。點心紙喺 Level 6 仍然寫「仲差 N 籠」。

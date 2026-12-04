@@ -123,7 +123,7 @@ test('the story is a public Level 3/4 reward layer hooked like the supermarket',
   assert.match(html, /if\(isSupermarketTheme\(\)\)startSupermarketAction\(\);[^\n]*\n\s*if\(isLaundryStoryTheme\(\)\)startLaundryStoryAction\(\);[^\n]*\n\s*(?:if\(isXmasTreeTheme\(\)\)startXmasAction\(\);[^\n]*\n\s*)?startShoulderRewardCycle\(\);\n\s*triggerFeedback\(true\);/);
   assert.match(html, /resetLaundryStory\(\);\s+\/\/ v139/);
   // the big centre tick is skipped (it would cover the garment); the chime stays
-  assert.match(fnSource('showFeedback'), /if\(correct&&\(isLaundryStoryTheme\(\)\|\|isLaundryCarryStoryGame\(\)\)\) return;/);
+  assert.match(fnSource('showFeedback'), /if\(correct&&\(isLaundryStoryTheme\(\)\|\|isLaundryCarryStoryGame\(\)(?:\|\|isShop5Game\(\))?\)\) return;/);
   assert.match(fnSource('triggerFeedback'), /if\(correct\)\{ (?:if\(!isXmas(?:TreeTheme|AnyGame)\(\)\) )?playCorrectSound\(\);/);
 });
 
