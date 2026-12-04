@@ -34,10 +34,10 @@ const advanced = setup.slice(setup.indexOf('<details class="advanced-settings" i
 const beforeAdvanced = setup.slice(0, setup.indexOf('<details class="advanced-settings" id="advancedSettings"'));
 
 test('v143 release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers";/);
-  assert.match(manifest, /index\.html\?build=v152-20261204-laundry5-story-flowers/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";/);
-  assert.match(html, /perf v152 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v153-20261204-dimsum-teahouse-serve";/);
+  assert.match(manifest, /index\.html\?build=v153-20261204-dimsum-teahouse-serve/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v153-20261204-dimsum-teahouse-serve";/);
+  assert.match(html, /perf v153 {2}/);
 });
 
 test('game time defaults to the longest choice; the shorter ones stay available', () => {

@@ -651,8 +651,8 @@ test('E: flowers — a fist resting at the pot does not lift a flower; a fist re
 test('v152 release markers', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v152-20261204-laundry5-story-flowers"/);
-  assert.match(html, /perf v152 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v153-20261204-dimsum-teahouse-serve";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v153-20261204-dimsum-teahouse-serve";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v153-20261204-dimsum-teahouse-serve"/);
+  assert.match(html, /perf v153 {2}/);
 });

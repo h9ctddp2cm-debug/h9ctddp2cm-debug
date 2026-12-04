@@ -38,9 +38,9 @@ test('v119 public peg constants and calibration wiring', () => {
   // the NEXT pick-up still needs a positively separated hand
   assert.match(publicSource, /const openPrep = isLevel6ToolGestureTask\(\) \? handOpenPrep/);
   // build / cache identifiers bumped
-  assert.match(publicSource, /const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";/);
+  assert.match(publicSource, /const LEVEL_APP_BUILD = "v153-20261204-dimsum-teahouse-serve";/);
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers";/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v153-20261204-dimsum-teahouse-serve";/);
 });
 
 /* ---------------- Behavioural harness (as tests/v108, v110) ---------------- */

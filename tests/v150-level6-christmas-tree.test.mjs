@@ -410,8 +410,8 @@ test('the dance break asks to relax the hand instead of putting the hand down', 
 });
 
 test('release markers (current build)', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v152-20261204-laundry5-story-flowers"/);
-  assert.match(html, /perf v152 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v153-20261204-dimsum-teahouse-serve";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v153-20261204-dimsum-teahouse-serve";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v153-20261204-dimsum-teahouse-serve"/);
+  assert.match(html, /perf v153 {2}/);
 });

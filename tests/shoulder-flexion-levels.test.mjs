@@ -418,9 +418,9 @@ test('setup exposes distinct exact target-hold choices and aligns v51 source ide
   assert.match(html,/id="targetHoldOverlay"[\s\S]*id="targetHoldNumber"/);
   assert.match(html,/holdCountdownActive/);
   assert.match(html,/SHOULDER_HOLD_COUNT_CANTONESE/);
-  assert.match(html,/v152-20261204-laundry5-story-flowers/);
-  assert.match(manifest,/v152-20261204-laundry5-story-flowers/);
-  assert.match(worker,/v152-20261204-laundry5-story-flowers/);
+  assert.match(html,/v153-20261204-dimsum-teahouse-serve/);
+  assert.match(manifest,/v153-20261204-dimsum-teahouse-serve/);
+  assert.match(worker,/v153-20261204-dimsum-teahouse-serve/);
   assert.doesNotMatch(html,/v46-20260825-shoulder-detection-repair/);
   assert.doesNotMatch(manifest,/v46-20260825-shoulder-detection-repair/);
   assert.doesNotMatch(worker,/v46-20260825-shoulder-detection-repair/);

@@ -2290,3 +2290,24 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
 - 驗證：Node 測試兩組——第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 707 條全部通過（加咗紅圈自動準備之後重跑）。`tools/checkjs.sh`、`node --check service-worker.js localization.js`、`git diff --check`、`./scripts/build-dist.sh`（381 個檔案）全部通過；`dist/public` 冇 `__qa`；字眼檢查只有 `dist/public/localization.js` 一個檔案（一向如此）。
 - 對照表：`ych_rehab_qa_artifacts/v152/v152-qa-1-baskets-flowers.jpg`、`v152-qa-2-level5-laundry-story.jpg`、`v152-qa-4-level5-ready-ring.jpg`（紅圈自動準備，以前／而家）、`v152-qa-3-laundry-outward.jpg`（外展排位：Level 5／6、右／左患側、部門電腦／平板橫向／平板直向各行一轉，24 下、240 分、錯誤 0）。
 - 未驗證：全部係模擬手部位置，未用真鏡頭、真病人嘅手、病房平板、部門電腦或者電視試。花盆矮咗、花盤升高之後，病房見到嘅感應問題係咪解決，喺呢度證實唔到。花嘅圖本身只有 100–200 像素闊，放大之後會矇啲。遊戲冇叫「杜鵑」「牡丹」嘅圖，暫時當紅玫瑰、粉玫瑰擺喺中間兩款旁邊，要同治療師確認。紅圈自動準備之後，揸住拳頭擱喺件嘢上面約半秒就會攞起——病房入面病人休息嗰陣隻手啱啱擱喺件嘢上面會唔會攞錯，要現場睇。「洗衫玩法」卡冇英文（同旁邊幾張進階卡一樣）；揀咗之後重新開網頁會返返去預設。
+
+## 2026-12-04 v153 — Level 5／6 點心加「茶樓」玩法（邊個想食就送畀邊個）
+- 治療師要求（12 月 4 日晚）：「Level 5 and 6 dimsum game too: should add one is the restaurant game (the background should use level 3 and 4 dimsum game, but change to level 5 and 6 logistics respectively - level 5 grasp and release the dimsum to the person that wants that dimsum, and level 6 use chopsticks to pick up the dimsum to the person who wants to eat that dimsum)」。
+- 設定頁「進階設定（治療師用）」加「點心玩法」卡（只喺 Level 5＋點心、Level 6＋筷子點心先見到）：「原本玩法（預設）」／「茶樓」。預設冇變；同一個設定兩個 Level 共用；冇儲存，重新開網頁返預設（同旁邊幾張卡一樣）。揀咗「茶樓」，Level 6 嘅「難度」卡收埋。
+- 茶樓玩法（`advCurrent='tea_serve'`）：
+  - 畫面用返 Level 3／4「茶樓飲茶」嘅房、圓枱、四位屋企人（婆婆、公公、媽媽、弟弟）同點心紙。v145 嗰段程式只係讀（`yumChaGeometry`、畫圖同點心清單），原文冇改。
+  - 一次一張單：上面一句「婆婆想食蝦餃」（開頭讀一次），婆婆心口有嗰款點心嘅圖；枱上三籠，要攞嗰籠有光圈，另外兩籠淡啲。屋企人輪流落單。
+  - Level 5：隻手去到嗰籠揸拳頭就攞起，揸住移去想食嗰位，打開隻手就放低。提示每次一句：「攞蝦餃」→「揸拳頭」→「擺去婆婆度」→「打開隻手」。
+  - Level 6：筷子尖指住嗰籠等一等就夾起，夾去想食嗰位等一等就放低（`gameType` 仍然係 `dwell`）。提示：「筷子尖指住蝦餃」→「等一等」→「夾去婆婆度」→「等一等」。
+  - 送到：加 10 分、叮一聲、點心紙打剔、嗰位講一句多謝之類，跟住輪到下一位。送滿六籠：「食飽喇，埋單！」有掌聲，之後自己開新一枱。
+  - Level 5 喺第二度打開隻手：點心靜靜返去原位，再攞一次就得（冇扣分、冇交叉、冇錯誤聲；只記 `backs` 畀測試用）。Level 6 停喺第二個人面前：冇反應，點心仲喺筷子度。
+  - 收貨範圍係想食嗰位成個人連面前個位（部門電腦約 256×260 像素）。
+  - 橫向畫面成張枱升高少少（`TEA_SERVE_LIFT = 0.88`）：要攞嘅點心最低去到畫面高度 85%（部門電腦 0.851、平板橫向 0.844），直向 0.693，唔貼住畫面最底。直向畫面點心紙向右讓開左下角時間牌。
+  - 開局指示：Level 5「睇邊個想食乜」「揸拳頭，攞起點心」「擺去佢度，打開隻手」；Level 6「睇邊個想食乜」「筷子尖指住點心，等一等」「夾去佢度，等一等」。成績頁多一行「茶樓：今次送咗 N 籠點心畀屋企人」。新句子有英文（`localization.js` 加五條；單同提示用 `dealText`）。
+- 攞起同放低用返啤牌／麻雀嗰個 `picker.poll`，茶樓嗰段冇自己嘅時間或者手形規則（測試有檢查）。判定門檻（1.58／1.62）、信心值 0.20／0.18／0.18、`numHands:2`、`runningMode:"VIDEO"`、`PUBLIC_GAME_WORK_INTERVAL_MS=1000/30`、`PUBLIC_CANVAS_MAX_EDGE=1600`、`PREP_OPEN_MS`／`GRASP_HOLD_MS`／`DROP_DWELL_MS`／`CONTACT_GRACE_MS`、picker／carrier 本身、v151 `level5SteadyHand`、v152 紅圈、筷子、衣夾、握力器全部冇改。冇新圖、冇新聲音檔、冇新權限、冇新儲存。另一條流程冇改（`isDimsumServeChoice()` 喺嗰度一定係 false）。
+- 新函數：`isDimsumServeChoice`、`isTeaServeGame`、`renderDimsumServeSettings`、`teaServeReset`／`NewTable`／`Setup`／`Geometry`／`Wanted`／`MemberName`／`OrderText`／`Zone`／`Deliver`／`Update`／`PromptText`／`HeldPoint`／`Render`／`SummaryText`、`drawTeaServeRing`、`drawTeaServeBubble`。`usesAdvancedThemeModule` 加一行（擺喺 v131 嗰行之前，舊測試釘住之後嗰幾行嘅次序）。
+- 版本：`CACHE_VERSION = "fthue-rehab-v153-20261204-dimsum-teahouse-serve"`、`LEVEL_APP_BUILD = "v153-20261204-dimsum-teahouse-serve"`、manifest `start_url`、`perf v153`。
+- 測試：新增 `tests/v153-dimsum-teahouse-serve.test.mjs`（14）：原文檢查四條（預設關、只限兩個遊戲、用返共用 picker、Level 6 仍然 `dwell`、一次一句、英文）；設定卡只喺兩個遊戲出現兼會改規則頁；唔揀就同以前一樣開局；Level 5 同 Level 6 各自喺部門電腦／平板橫向／平板直向行一枱六籠到埋單再開新枱（Level 5：打開隻手唔會攞起、揸拳頭先攞起、鏡頭睇唔到隻手唔會跌、揸住去到唔會自己放低、喺第二個人度打開返原位兼冇記錯；Level 6：經過唔夾、停住先夾、去到唔會即刻放低、停喺第二個人度冇反應）；成績頁句子同英文單；版本標記。v146／v148 開局指示測試嘅沙盒加返 `isTeaServeGame`（同網頁同一條規則）。二十七個舊測試檔嘅版本標記改做 v153。
+- 驗證：Node 測試兩組——第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 721 條全部通過。`tools/checkjs.sh`、`node --check service-worker.js localization.js`、`git diff --check`、`./scripts/build-dist.sh`（381 個檔案）全部通過；`dist/public` 冇 `__qa`；字眼檢查只有 `dist/public/localization.js` 一個檔案（一向如此）。
+- 對照表：`ych_rehab_qa_artifacts/v153/v153-qa-1-level5-teahouse.jpg`、`v153-qa-2-level6-teahouse.jpg`。
+- 未驗證：全部係模擬手部位置，未用真鏡頭、真病人嘅手、真筷子、病房平板、部門電腦或者電視試。枱上點心嘅位置喺病房感應得好唔好，喺呢度證實唔到。每次送點心都要向上兼向側伸手（幾遠視乎邊位落單），幅度啱唔啱每位病人要治療師判斷。茶樓玩法冇跟患側排位（左、右患側畫面一樣），同 v152 洗衫晾衫唔同。「點心玩法」卡冇英文（同旁邊幾張進階卡一樣）。屋企人個名（婆婆、公公、媽媽、弟弟）同「六籠一枱」係自己定嘅，要同治療師確認。

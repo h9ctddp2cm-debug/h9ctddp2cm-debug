@@ -225,8 +225,8 @@ test('other Level 3/4 scenes and the Level 5/6 laundry games are not rerouted', 
 test('release markers are v139', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(html, /const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";/);
-  assert.match(html, /perf v152/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v152-20261204-laundry5-story-flowers";/);
-  assert.match(manifest, /v152-20261204-laundry5-story-flowers/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v153-20261204-dimsum-teahouse-serve";/);
+  assert.match(html, /perf v153/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v153-20261204-dimsum-teahouse-serve";/);
+  assert.match(manifest, /v153-20261204-dimsum-teahouse-serve/);
 });

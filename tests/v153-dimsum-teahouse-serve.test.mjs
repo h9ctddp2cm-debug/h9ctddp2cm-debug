@@ -1,0 +1,427 @@
+// v153 — therapist request (4 Dec): Level 5 and Level 6 dim sum get a「茶樓」play.
+//  The picture is the Level 3 / 4 tea house (round table, four family members, order sheet);
+//  the movement is each level's own:
+//    Level 5 — fist picks the dim sum up, an opened hand at the family member who asked puts it down.
+//    Level 6 — the chopstick tip stays on the dim sum to pick it up and stays at the family member to put it down.
+//  It is a choice on the settings page; both games start as before unless it is chosen.
+// Nothing here makes a movement harder than before.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const pageUrl = pathToFileURL(path.join(root, 'index.html')).href;
+const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+
+function functionSource(name){
+  const start = html.indexOf('\nfunction ' + name + '(');
+  assert.ok(start >= 0, 'function ' + name + ' exists');
+  const end = html.indexOf('\n}\n', start);
+  return html.slice(start + 1, end + 2);
+}
+
+let browser;
+before(async () => {
+  try {
+    const { chromium } = await import('playwright');
+    browser = await chromium.launch();
+  } catch (error) {
+    browser = null;
+    console.warn('playwright unavailable; v153 browser tests skipped:', error.message);
+  }
+});
+after(async () => { if (browser) await browser.close(); });
+
+async function openPage(viewport){
+  const context = await browser.newContext({ viewport });
+  await context.addInitScript(() => {
+    window.__said = [];
+    try {
+      const s = window.speechSynthesis;
+      s.speak = u => { window.__said.push(u.text); setTimeout(() => { try { u.onend && u.onend({}); } catch (e) { /* ignore */ } }, 0); };
+      s.cancel = () => {};
+    } catch (e) { /* ignore */ }
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(String(error)));
+  await page.goto(pageUrl, { waitUntil: 'load' });
+  await page.waitForTimeout(300);
+  return { context, page, errors };
+}
+
+const VIEWPORTS = {
+  laptop: { width: 1413, height: 653 },
+  ipadLandscape: { width: 1180, height: 820 },
+  ipadPortrait: { width: 820, height: 1180 },
+};
+
+async function startTea(page, level, side){
+  await page.evaluate(async ({ level, side }) => {
+    const qa = window.__qa;
+    qa.startGame(level === '5'
+      ? { level: '5', theme: 'dimsum', dimsumServe: true, duration: 900, affectedSide: side || 'right' }
+      : { level: '67', level6Task: 'chopsticks', dimsumServe: true, duration: 900, affectedSide: side || 'right' });
+    await new Promise(r => setTimeout(r, 700));
+    window.requestAnimationFrame = () => 0;
+    window.__h = (x, y, fist, n) => { for (let i = 0; i < n; i++) { qa.setHandAt(x, y, fist, !fist); window.advanceTime(33, 1); } return qa.teaServe.state(); };
+    window.__lost = n => { for (let i = 0; i < n; i++) { qa.clearHand(); window.advanceTime(33, 1); } return qa.teaServe.state(); };
+    window.__wait = () => { const c = document.getElementById('gameCanvas'); let s = qa.teaServe.state();
+      for (let i = 0; i < 400 && s.phase !== 'play'; i++) s = window.__h(c.width * 0.5, c.height * 0.45, false, 1); return s; };
+  }, { level, side });
+}
+
+/* ---------------- source ---------------- */
+
+test('the tea house play is a choice: off at the start, only for Level 5 dim sum and Level 6 chopsticks, never in the other flow', () => {
+  assert.match(html, /\n  dimsumServe: false, \/\/ v153/);
+  const choice = functionSource('isDimsumServeChoice');
+  assert.match(choice, /if\(research\.active\) return false;/);
+  assert.match(choice, /state\.level==='5'&&state\.theme==='dimsum'/);
+  assert.match(choice, /state\.level==='67'&&state\.theme==='chopstick_dimsum'/);
+  assert.match(functionSource('isTeaServeGame'), /return isDimsumServeChoice\(\)&&state\.dimsumServe===true;/);
+  assert.match(functionSource('usesAdvancedThemeModule'), /if\(theme === state\.theme && isTeaServeGame\(\)\) return true;/);
+  assert.match(html, /if\(isTeaServeGame\(\)\) advCurrent = 'tea_serve';/);
+  // card lives in the advanced (therapist) section
+  const adv = html.indexOf('進階設定（治療師用）'), card = html.indexOf('id="dimsumServeCard"');
+  assert.ok(adv > 0 && card > adv, 'card is inside the advanced section');
+  assert.match(html, /data-dimsum-serve="classic"[\s\S]{0,120}原本玩法（預設）/);
+  assert.match(html, /data-dimsum-serve="teahouse"[\s\S]{0,120}茶樓/);
+});
+
+test('picking up and putting down use the shared picker as it is; Level 6 chopsticks keeps its own way of working', () => {
+  const update = functionSource('teaServeUpdate');
+  assert.equal((update.match(/picker\.poll\(/g) || []).length, 2, 'pick-up and carry both go through the shared picker');
+  for (const token of ['DWELL_MS', 'GRASP_HOLD_MS', 'PREP_OPEN_MS', 'DROP_DWELL_MS', 'CONTACT_GRACE_MS', 'isStill(', 'landmarks', 'lastGraspScore']) {
+    assert.ok(!update.includes(token), 'no timing or hand-shape rule of its own: ' + token);
+  }
+  assert.match(update, /else if\(out==='__invalid__'\|\|!picker\.heldId\)\{[^\n]*\n\s*T\.carrying=false; T\.lastAt=null; T\.onDst=false; T\.backs\+\+;/);
+  assert.ok(!/wrongCount|totalWrong|playWrongSound|showFeedback\(false\)/.test(update), 'a release somewhere else is never marked wrong');
+  assert.match(html, /chopsticks:\{\n    id:'chopsticks', theme:'chopstick_dimsum',\n    gameType:'dwell',/);
+  // the Level 3 / 4 tea house keeps its own geometry: this play only reads it
+  const geo = functionSource('teaServeGeometry');
+  assert.match(geo, /const g=yumChaGeometry\(cw,land\?ch\*TEA_SERVE_LIFT:ch\);/);
+  assert.match(html, /const TEA_SERVE_LIFT = 0\.88;/);
+});
+
+test('one order at a time, in plain words', () => {
+  assert.match(html, /const TEA_SERVE_NAMES = \[\['婆婆','Grandma'\],\['公公','Grandpa'\],\['媽媽','Mum'\],\['弟弟','The boy'\]\];/);
+  const prompt = functionSource('teaServePromptText');
+  for (const text of ['打開隻手', '等一等', '揸拳頭', '擺去', '夾去', '筷子尖指住']) assert.ok(prompt.includes(text), text);
+  assert.ok(!/停一停|揸實|啦|喇/.test(prompt));
+  const lines = functionSource('plainStartLines');
+  assert.match(lines, /if\(isTeaServeGame\(\)\) return \['睇邊個想食乜', '筷子尖指住點心，等一等', '夾去佢度，等一等'\];/);
+  assert.match(lines, /\? \['睇邊個想食乜', '揸拳頭，攞起點心', '擺去佢度，打開隻手'\]/);
+  assert.match(lines, /: \['揸拳頭，攞起點心', '擺去同款嗰籠', '打開隻手，放低'\];/, 'the usual Level 5 dim sum words are unchanged');
+});
+
+test('the new start lines and in-game sentences have English', () => {
+  const loc = readFileSync(path.join(root, 'localization.js'), 'utf8');
+  for (const line of ['睇邊個想食乜', '揸拳頭，攞起點心', '擺去佢度，打開隻手', '筷子尖指住點心，等一等', '夾去佢度，等一等', '打開隻手', '等一等', '揸拳頭', '拿起點心，送到想食的家人面前。']) {
+    assert.ok(loc.includes("'" + line + "':'"), 'English entry: ' + line);
+  }
+  const prompt = functionSource('teaServePromptText');
+  assert.match(prompt, /dealText\(\(grasp\?'擺去':'夾去'\)\+who\+'度','Take it to '\+whoEn\)/);
+  assert.match(prompt, /dealText\(\(grasp\?'攞':'筷子尖指住'\)\+w\.dish\.zh,/);
+  assert.match(functionSource('teaServeOrderText'), /' would like '\+w\.dish\.en/);
+});
+
+/* ---------------- settings ---------------- */
+
+test('settings card: shown for Level 5 dim sum and Level 6 chopsticks only; choosing it changes the rules page', { timeout: 120000 }, async (t) => {
+  if (!browser) return t.skip('playwright unavailable');
+  const { context, page, errors } = await openPage(VIEWPORTS.laptop);
+  const r = await page.evaluate(async () => {
+    const qa = window.__qa, wait = ms => new Promise(res => setTimeout(res, ms));
+    const shown = id => { const el = document.getElementById(id); return !!el && !el.hidden && getComputedStyle(el).display !== 'none'; };
+    const rules = () => (document.getElementById('rulesContent') || document.body).innerText;
+    const out = {};
+    qa.selectLevel('5'); await wait(150); qa.selectActivity('dimsum'); await wait(150);
+    out.level5Dimsum = shown('dimsumServeCard');
+    out.defaultText = document.getElementById('preview-dimsum-serve').textContent;
+    out.defaultState = qa.state().dimsumServe;
+    qa.showRules(); await wait(200); out.rulesDefault5 = rules(); qa.showScreen('start'); await wait(100);
+    document.querySelector('#dimsumServeOptions [data-dimsum-serve="teahouse"]').click(); await wait(100);
+    out.teaText = document.getElementById('preview-dimsum-serve').textContent;
+    out.teaState = qa.state().dimsumServe;
+    qa.showRules(); await wait(200); out.rulesTea5 = rules(); qa.showScreen('start'); await wait(100);
+    qa.selectActivity('flowers'); await wait(150); out.level5Flowers = shown('dimsumServeCard');
+    qa.selectLevel('3'); await wait(150); qa.selectActivity('dimsum'); await wait(150); out.level3Dimsum = shown('dimsumServeCard');
+    qa.selectLevel('67'); await wait(150); qa.selectActivity('chopstick_dimsum'); await wait(150);
+    out.level6Chopsticks = shown('dimsumServeCard');
+    out.level6DifficultyHiddenWhenTea = !shown('dimsumDifficultyCard');
+    qa.showRules(); await wait(200); out.rulesTea6 = rules(); qa.showScreen('start'); await wait(100);
+    document.querySelector('#dimsumServeOptions [data-dimsum-serve="classic"]').click(); await wait(100);
+    out.backState = qa.state().dimsumServe;
+    out.level6DifficultyBack = shown('dimsumDifficultyCard');
+    qa.showRules(); await wait(200); out.rulesDefault6 = rules(); qa.showScreen('start'); await wait(100);
+    qa.selectActivity('peg_laundry'); await wait(150); out.level6Peg = shown('dimsumServeCard');
+    return out;
+  });
+  await context.close();
+  assert.deepEqual(errors, []);
+  assert.equal(r.level5Dimsum, true);
+  assert.equal(r.defaultText, '原本玩法');
+  assert.equal(r.defaultState, false);
+  assert.ok(r.rulesDefault5.includes('擺去同款嗰籠'), 'Level 5 rules page as before until the choice is made');
+  assert.equal(r.teaText, '茶樓');
+  assert.equal(r.teaState, true);
+  for (const line of ['睇邊個想食乜', '揸拳頭，攞起點心', '擺去佢度，打開隻手']) assert.ok(r.rulesTea5.includes(line), 'Level 5 rules page shows: ' + line);
+  assert.equal(r.level5Flowers, false, 'hidden for another Level 5 game');
+  assert.equal(r.level3Dimsum, false, 'hidden for Level 3');
+  assert.equal(r.level6Chopsticks, true);
+  assert.equal(r.level6DifficultyHiddenWhenTea, true, 'no difficulty to pick in the tea house play');
+  for (const line of ['睇邊個想食乜', '筷子尖指住點心，等一等', '夾去佢度，等一等']) assert.ok(r.rulesTea6.includes(line), 'Level 6 rules page shows: ' + line);
+  assert.equal(r.backState, false);
+  assert.equal(r.level6DifficultyBack, true);
+  assert.ok(r.rulesDefault6.includes('夾去隻碟，等一等'), 'Level 6 rules page as before');
+  assert.equal(r.level6Peg, false, 'hidden for another Level 6 game');
+});
+
+test('without the choice both games start exactly as before', { timeout: 120000 }, async (t) => {
+  if (!browser) return t.skip('playwright unavailable');
+  const { context, page, errors } = await openPage(VIEWPORTS.laptop);
+  const r = await page.evaluate(async () => {
+    const qa = window.__qa, wait = ms => new Promise(res => setTimeout(res, ms));
+    const out = {};
+    qa.startGame({ level: '5', theme: 'dimsum', duration: 900, affectedSide: 'right' }); await wait(500);
+    out.five = { tea: qa.teaServe.state().on, adv: qa.teaServe.state().adv, text: window.render_game_to_text() };
+    qa.startGame({ level: '67', level6Task: 'chopsticks', duration: 900, affectedSide: 'right' }); await wait(500);
+    out.six = { tea: qa.teaServe.state().on, adv: qa.teaServe.state().adv, gameType: qa.state().gameType, text: window.render_game_to_text() };
+    // a tea house Level 5 game followed by an ordinary one: the choice does not stick to the QA start
+    qa.startGame({ level: '5', theme: 'dimsum', dimsumServe: true, duration: 900, affectedSide: 'right' }); await wait(500);
+    out.teaOn = qa.teaServe.state().adv;
+    qa.startGame({ level: '5', theme: 'laundry', duration: 900, affectedSide: 'right' }); await wait(500);
+    out.laundry = { tea: qa.teaServe.state().on, adv: qa.teaServe.state().adv };
+    return out;
+  });
+  await context.close();
+  assert.deepEqual(errors, []);
+  assert.equal(r.five.tea, false);
+  assert.notEqual(r.five.adv, 'tea_serve');
+  assert.ok(!r.five.text.includes('advGame=tea_serve'));
+  assert.equal(r.six.tea, false);
+  assert.notEqual(r.six.adv, 'tea_serve');
+  assert.equal(r.six.gameType, 'dwell');
+  assert.equal(r.teaOn, 'tea_serve');
+  assert.equal(r.laundry.tea, false);
+  assert.equal(r.laundry.adv, 'laundry');
+});
+
+/* ---------------- Level 5 ---------------- */
+
+for (const [tag, viewport, side] of [['laptop', VIEWPORTS.laptop, 'right'], ['iPad landscape', VIEWPORTS.ipadLandscape, 'left'], ['iPad portrait', VIEWPORTS.ipadPortrait, 'right']]) {
+  test('Level 5 tea house (' + tag + '): fist picks up, an opened hand at the one who asked puts down; a whole table ends with the bill', { timeout: 240000 }, async (t) => {
+    if (!browser) return t.skip('playwright unavailable');
+    const { context, page, errors } = await openPage(viewport);
+    await startTea(page, '5', side);
+    const r = await page.evaluate(() => {
+      const qa = window.__qa, out = { rounds: [] };
+      const first = qa.teaServe.order(), s0 = qa.teaServe.state();
+      out.start = { adv: s0.adv, gameType: s0.gameType, order: first, cw: s0.cw, ch: s0.ch };
+      // an open hand resting on the dim sum does not pick it up
+      out.openOnly = window.__h(first.x, first.y, false, 40).carrying;
+      // a hand the camera cannot see does nothing
+      out.unseen = window.__lost(40).carrying;
+      window.__h(first.x, first.y, false, 14);
+      out.fist = window.__h(first.x, first.y, true, 14).carrying;
+      // opened in front of somebody else: it goes back, nothing is marked wrong
+      const other = first.others.find(m => Math.abs(m.member - first.member) >= 2);
+      window.__h(other.x, other.y - 40, true, 8);
+      const before = { score: qa.teaServe.state().score, wrong: qa.state().wrongCount };
+      const wrong = window.__h(other.x, other.y - 40, false, 70);
+      out.wrong = { carrying: wrong.carrying, placed: wrong.placed, backs: wrong.backs, score: wrong.score - before.score, wrong: qa.state().wrongCount - before.wrong, sameOrder: qa.teaServe.order().id === first.id };
+      for (let k = 0; k < 6; k++) {
+        window.__wait();
+        const o = qa.teaServe.order();
+        const round = { text: o.text, who: o.who, dish: o.dish, lowEdge: (o.y + o.r) / qa.teaServe.state().ch };
+        window.__h(o.x, o.y, false, 14);
+        round.promptReach = qa.teaServe.prompt();
+        round.picked = window.__h(o.x, o.y, true, 14).carrying;
+        const tz = { x: o.zone.x, y: o.spot.y - 10 };
+        // on the way, half-way up the table, with the fist kept closed
+        const mid = window.__h((o.x + tz.x) / 2, o.y - 6, true, 6);
+        round.carried = mid.carrying && mid.placed === k;
+        round.promptCarry = qa.teaServe.prompt();
+        // while carrying, an unseen hand neither drops nor places it
+        const lost = window.__lost(20);
+        round.keptWhileUnseen = lost.carrying && lost.placed === k;
+        const at = window.__h(tz.x, tz.y, true, 10);
+        round.keptWhileFist = at.carrying && at.onDst && at.placed === k;
+        round.promptArrive = qa.teaServe.prompt();
+        let s = at; for (let i = 0; i < 80 && s.placed === k; i++) s = window.__h(tz.x, tz.y, false, 1);
+        round.placed = s.placed; round.score = s.score; round.served = s.served;
+        out.rounds.push(round);
+      }
+      out.afterSix = qa.teaServe.state();
+      let s = out.afterSix; const c = document.getElementById('gameCanvas');
+      for (let i = 0; i < 200 && s.phase !== 'bill'; i++) s = window.__h(c.width * 0.5, c.height * 0.45, false, 1);
+      out.bill = { phase: s.phase, bills: s.bills };
+      s = window.__wait();
+      out.next = { table: s.table, served: s.served, phase: s.phase, order: qa.teaServe.order() };
+      out.wrongCount = qa.state().wrongCount;
+      out.said = window.__said.slice();
+      out.text = window.render_game_to_text();
+      return out;
+    });
+    await context.close();
+    assert.deepEqual(errors, []);
+    assert.equal(r.start.adv, 'tea_serve');
+    assert.equal(r.start.gameType, 'grasp');
+    assert.equal(r.openOnly, false, 'an open hand alone never picks up');
+    assert.equal(r.unseen, false);
+    assert.equal(r.fist, true, 'a fist on the dim sum picks it up');
+    assert.deepEqual(r.wrong, { carrying: false, placed: 0, backs: 1, score: 0, wrong: 0, sameOrder: true }, 'opened elsewhere: back on the table, same order, nothing marked wrong');
+    const names = ['婆婆', '公公', '媽媽', '弟弟', '婆婆', '公公'];
+    r.rounds.forEach((round, k) => {
+      assert.equal(round.who, names[k], 'the family take turns');
+      assert.equal(round.text, names[k] + '想食' + round.dish);
+      assert.equal(round.promptReach, '揸拳頭');
+      assert.equal(round.picked, true, 'round ' + (k + 1) + ' picked up');
+      assert.equal(round.carried, true, 'round ' + (k + 1) + ' stays in the fist on the way');
+      assert.equal(round.keptWhileUnseen, true);
+      assert.equal(round.keptWhileFist, true, 'a closed fist at the family member does not put it down');
+      assert.equal(round.promptArrive, '打開隻手');
+      assert.equal(round.placed, k + 1);
+      assert.equal(round.score, (k + 1) * 10);
+      assert.ok(round.lowEdge <= (viewport.width >= viewport.height ? 0.90 : 0.80), 'the dim sum to pick up is not at the bottom edge: ' + round.lowEdge.toFixed(2));
+    });
+    assert.equal(new Set(r.rounds.map(x => x.dish)).size, 6, 'six different dim sum on one table');
+    assert.equal(r.afterSix.served, 6);
+    assert.deepEqual(r.bill, { phase: 'bill', bills: 1 });
+    assert.equal(r.next.table, 2, 'a new table follows by itself');
+    assert.equal(r.next.served, 0);
+    assert.equal(r.next.order.who, '婆婆');
+    assert.equal(r.wrongCount, 0);
+    assert.ok(r.said.includes(r.rounds[0].text + '。'), 'each order is read out once');
+    assert.equal(r.said.filter(x => x === r.rounds[0].text + '。').length, 1);
+    assert.ok(r.said.includes('食飽喇，埋單！'));
+    assert.ok(r.text.includes('advGame=tea_serve'));
+  });
+}
+
+/* ---------------- Level 6 ---------------- */
+
+for (const [tag, viewport, side] of [['laptop', VIEWPORTS.laptop, 'right'], ['iPad landscape', VIEWPORTS.ipadLandscape, 'right'], ['iPad portrait', VIEWPORTS.ipadPortrait, 'left']]) {
+  test('Level 6 tea house (' + tag + '): the chopstick tip stays to pick up and stays at the one who asked to put down', { timeout: 240000 }, async (t) => {
+    if (!browser) return t.skip('playwright unavailable');
+    const { context, page, errors } = await openPage(viewport);
+    await startTea(page, '67', side);
+    const r = await page.evaluate(() => {
+      const qa = window.__qa, out = { rounds: [] };
+      const first = qa.teaServe.order(), s0 = qa.teaServe.state();
+      out.start = { adv: s0.adv, gameType: s0.gameType };
+      // passing over the dim sum without staying does not pick it up
+      out.passing = window.__h(first.x, first.y, false, 3).carrying;
+      window.__h(first.x - 400, first.y - 200, false, 4);
+      out.unseen = window.__lost(60).carrying;
+      out.stayed = window.__h(first.x, first.y, false, 70).carrying;
+      // staying in front of somebody else: nothing happens, it is still on the chopsticks
+      const other = first.others.find(m => Math.abs(m.member - first.member) >= 2);
+      const wrong = window.__h(other.x, other.y - 40, false, 90);
+      out.wrong = { carrying: wrong.carrying, placed: wrong.placed, score: wrong.score, wrong: qa.state().wrongCount };
+      for (let k = 0; k < 6; k++) {
+        window.__wait();
+        const o = qa.teaServe.order();
+        const round = { text: o.text, who: o.who, dish: o.dish };
+        if (!qa.teaServe.state().carrying) {
+          window.__h(o.x - 300, o.y - 150, false, 3);
+          round.promptFar = qa.teaServe.prompt();
+          let s = qa.teaServe.state(); for (let i = 0; i < 120 && !s.carrying; i++) s = window.__h(o.x, o.y, false, 1);
+        }
+        round.picked = qa.teaServe.state().carrying;
+        const tz = { x: o.zone.x, y: o.spot.y - 10 };
+        const lost = window.__lost(20);
+        round.keptWhileUnseen = lost.carrying && lost.placed === k;
+        const arrive = window.__h(tz.x, tz.y, false, 3);
+        round.notInstant = arrive.carrying && arrive.placed === k;
+        round.promptArrive = qa.teaServe.prompt();
+        let s = arrive; for (let i = 0; i < 120 && s.placed === k; i++) s = window.__h(tz.x, tz.y, false, 1);
+        round.placed = s.placed; round.score = s.score;
+        out.rounds.push(round);
+      }
+      let s = qa.teaServe.state(); const c = document.getElementById('gameCanvas');
+      for (let i = 0; i < 200 && s.phase !== 'bill'; i++) s = window.__h(c.width * 0.5, c.height * 0.45, false, 1);
+      out.bill = { phase: s.phase, bills: s.bills };
+      s = window.__wait();
+      out.next = { table: s.table, served: s.served };
+      out.wrongCount = qa.state().wrongCount;
+      out.gameType = qa.state().gameType;
+      out.said = window.__said.slice();
+      return out;
+    });
+    await context.close();
+    assert.deepEqual(errors, []);
+    assert.equal(r.start.adv, 'tea_serve');
+    assert.equal(r.start.gameType, 'dwell', 'Level 6 chopsticks keeps its own way of working');
+    assert.equal(r.passing, false);
+    assert.equal(r.unseen, false);
+    assert.equal(r.stayed, true, 'staying on the dim sum picks it up');
+    assert.deepEqual(r.wrong, { carrying: true, placed: 0, score: 0, wrong: 0 }, 'in front of somebody else: nothing happens');
+    const names = ['婆婆', '公公', '媽媽', '弟弟', '婆婆', '公公'];
+    r.rounds.forEach((round, k) => {
+      assert.equal(round.who, names[k]);
+      assert.equal(round.text, names[k] + '想食' + round.dish);
+      if (k > 0) assert.equal(round.promptFar, '筷子尖指住' + round.dish);
+      assert.equal(round.picked, true, 'round ' + (k + 1) + ' picked up');
+      assert.equal(round.keptWhileUnseen, true);
+      assert.equal(round.notInstant, true, 'arriving alone does not put it down');
+      assert.equal(round.promptArrive, '等一等');
+      assert.equal(round.placed, k + 1);
+      assert.equal(round.score, (k + 1) * 10);
+    });
+    assert.deepEqual(r.bill, { phase: 'bill', bills: 1 });
+    assert.equal(r.next.table, 2);
+    assert.equal(r.next.served, 0);
+    assert.equal(r.wrongCount, 0);
+    assert.equal(r.gameType, 'dwell');
+    assert.ok(r.said.includes(r.rounds[0].text + '。'));
+    assert.ok(r.said.includes('食飽喇，埋單！'));
+  });
+}
+
+/* ---------------- end page, English ---------------- */
+
+test('the end page says how many were served; English names are used in English', { timeout: 120000 }, async (t) => {
+  if (!browser) return t.skip('playwright unavailable');
+  const { context, page, errors } = await openPage(VIEWPORTS.laptop);
+  await startTea(page, '5', 'right');
+  const r = await page.evaluate(async () => {
+    const qa = window.__qa, out = {};
+    for (let k = 0; k < 2; k++) {
+      window.__wait();
+      const o = qa.teaServe.order(), tz = { x: o.zone.x, y: o.spot.y - 10 };
+      window.__h(o.x, o.y, false, 14); window.__h(o.x, o.y, true, 14); window.__h(tz.x, tz.y, true, 8);
+      let s = qa.teaServe.state(); for (let i = 0; i < 80 && s.placed === k; i++) s = window.__h(tz.x, tz.y, false, 1);
+    }
+    out.placed = qa.teaServe.state().placed;
+    window.__wait();
+    const zh = qa.teaServe.order().text;
+    out.zh = zh;
+    if (window.YCHLanguage && window.YCHLanguage.setLanguage) { window.YCHLanguage.setLanguage('en'); out.en = qa.teaServe.order().text; window.YCHLanguage.setLanguage('zh-Hant'); }
+    qa.setTimeLeft(2); window.advanceTime(6000, 120); await new Promise(res => setTimeout(res, 300));
+    out.screen = qa.state().screen;
+    const el = document.getElementById('dealResultSummary');
+    out.summary = el && !el.hidden ? el.textContent : '';
+    return out;
+  });
+  await context.close();
+  assert.deepEqual(errors, []);
+  assert.equal(r.placed, 2);
+  assert.match(r.zh, /^媽媽想食/);
+  if (r.en !== undefined) assert.match(r.en, /^Mum would like /);
+  assert.equal(r.summary, '茶樓：今次送咗 2 籠點心畀屋企人。');
+});
+
+/* ---------------- release markers ---------------- */
+
+test('v153 release markers', () => {
+  const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
+  const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v153-20261204-dimsum-teahouse-serve";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v153-20261204-dimsum-teahouse-serve";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v153-20261204-dimsum-teahouse-serve"/);
+  assert.match(html, /perf v153 {2}/);
+});
