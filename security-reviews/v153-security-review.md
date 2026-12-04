@@ -197,3 +197,45 @@ dimsum to the person who wants to eat that dimsum)".
 - Whether the camera still finds the hand while it holds a real card or a real bag was not tried.
 - In the Octopus step a hand already resting near the card takes it at once, because the shape of
   the hand is ignored.
+
+# Third follow-up (5 December, still v153, not yet released)
+
+## Request (therapist, 4 December, 11:49 PM)
+- "same for level 6 (if patient can control, of course let the patient decide where to release, but
+  for ataxic hemiparesis or those who can't control well, then place anywhere, only need to to
+  release is fine too) remember need positive reinforcement"
+
+## Change
+- New switch `level6ReleaseAnywhere()`: Level 6, excluding the chopsticks tasks (stay-to-place, no
+  let-go signal) and the egg fried rice (squeeze count, nothing to carry). No new setting.
+- After a pick-up, letting go anywhere counts as a normal success and the item goes to its place:
+  flowers (`flowersUpdate`), mahjong (`mjUpdate`), playing cards of the wanted suit (`cardsUpdate`),
+  peg laundry story (`laundryPegUpdate`), and the peg laundry rack layout and the Christmas tree
+  through `level6AnywhereTarget` in the shared drop code (`xmas5TryPlace` hangs at the spot chosen
+  beforehand when the hand is beside the tree).
+- A card of another suit, and a garment that is not on the order, behave as before (they go back or
+  stay parked, with no error mark).
+- Placing at the target, or staying on it, works exactly as before.
+
+## Not stricter
+- The let-go signal, its timing, confidences, the pick-up rules and the hand-lost grace are
+  unchanged. The bodies of the two shared pick-up helpers are not edited; the new code only acts on
+  their "let go outside the target" result.
+- An unseen hand still never places anything (checked with a 2.3 s drop-out in every game).
+- No new prompt, sound or on-screen text. Praise after a placement is the existing one.
+- Level 3 / 4 / 5 and the other flow are unchanged; chopsticks stay `dwell`.
+
+## Safety / privacy
+- No new file, permission, network destination, storage key, sound or dependency.
+- The page still does not identify a physical tool and does not measure grip or pinch strength.
+
+## Verification
+- `tests/v153-level6-release-anywhere.test.mjs` (10). One older check in
+  `tests/v143-peg-laundry-story.test.mjs` was updated because it asserted the previous behaviour
+  (a relaxed peg on the way did nothing). Full results in `progress.md`.
+
+## Not verified
+- Simulated hand positions only. No real camera, patient hand, clothes peg, ward tablet, department
+  computer or TV.
+- In the peg laundry story, squeezing and relaxing the peg without moving the arm now counts as one
+  move. This follows the request; the therapist has been told.

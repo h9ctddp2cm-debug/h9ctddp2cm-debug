@@ -3170,6 +3170,27 @@ function isLevel6RealToolTask(){
 function isLevel6DigiflexTask(){
   return isLevel6() && state.level6Task === 'cooking';
 }
+/* v153 Level 6（插花、啤牌、麻雀、衣夾晾衫、佈置聖誕樹）：攞起咗之後，喺邊度鬆手都算放低，
+   件嘢自己去返目標。控制得到嘅病人照舊可以擺到目標先鬆手，或者喺目標停一停。
+   筷子點心唔睇鬆手（到位停住），煮蛋炒飯冇攞放，所以唔包。只會令放低易咗：鬆手嘅判定同時間冇改。 */
+function level6ReleaseAnywhere(){ return isLevel6() && !isLevel6Chopsticks() && !isLevel6DigiflexTask(); }
+/* 衣夾晾衫（舊版衫架）同佈置聖誕樹：喺目標外面鬆手，當係擺咗去啱嗰個目標。
+   唔啱單嘅衫照舊（留喺空白位，冇扣分），唔會因為呢條而變成「放錯」。 */
+function level6AnywhereTarget(item, targets){
+  if(!item || !level6ReleaseAnywhere()) return null;
+  const list=targets||[];
+  if(isXmas6Game()) return list.find(t=>t.type==='xmas_tree')||null;
+  if(!isLaundryRackGame()) return null;
+  const racks=list.filter(t=>t.type==='laundry_rack');
+  if(!racks.length) return null;
+  if(isLaundrySortGame()){
+    const want=laundrySortRackFor(item.targetType);
+    return want<0?null:(racks.find(t=>laundryRackIndexOf(t)===want)||null);
+  }
+  if(!isLaundryBasicGame() && !laundryOrderAccepts(item)) return null;
+  if(isLaundryZoneGame()) return racks.find(t=>laundryRackIndexOf(t)===laundryLitRack)||null;
+  return racks.slice().sort((a,b)=>dist(item.x,item.y,a.x,a.y)-dist(item.x,item.y,b.x,b.y))[0];
+}
 function level6ToolWords(){
   // v150 聖誕樹：手上嘅工具由治療師揀（網頁唔識別實體工具），所以只講動作
   if(state.level6Task === 'xmastree') return { noun:'', open:'鬆開', close:'捏住', holding:'復康夾或者手指練習器' };
@@ -5542,8 +5563,9 @@ function xmas5TryPlace(item){
   const want=xmas5WantedItem();
   if(!want||!item||item.xmasKey!==want.key) return false;
   const L=xmas5Layout(), vr=item.visualR||item.r;
-  if(!xmas5InZone(L,want,item.x,item.y,vr)) return false;
-  xmas5Settle(L,want,item.x,item.y);
+  if(xmas5InZone(L,want,item.x,item.y,vr)) xmas5Settle(L,want,item.x,item.y);
+  else if(isXmas6Game()&&level6ReleaseAnywhere()) xmas5Settle(L,want,null,null);   // v153 Level 6：喺樹外面鬆手都掛好（掛去預先揀好嗰個位）
+  else return false;
   const shown=xmas5ShownPoint(item);
   startXmasAction(false,{ x:shown.x, y:shown.y, size:vr*2 });
   return xmasStory.anim.phase==='fly';
@@ -7666,6 +7688,13 @@ function laundryPegUpdate(){
     return;
   }
   if(isLaundryStory5Game()){ laundryStory5Carry(L,pts); return; }   // v152 Level 5：打開隻手先放低
+  // v153 Level 6：夾起咗之後，喺邊度鬆開衣夾都算放低（件衫自己去返目的地）
+  if(level6ReleaseAnywhere()){
+    const heldId='peg-step-'+laundryStory.idx;
+    if(picker.heldId!==heldId) picker.heldId=heldId;
+    const done=picker.poll([{ id:heldId, x:cursorX, y:cursorY, r:pts.src.r, label:'衫' }], null);
+    if(done===heldId){ laundryPegPlace({ x:cursorX, y:cursorY }); return; }
+  }
   // 夾起咗：到目的地停一停就自動放低；鏡頭睇唔到手嗰陣唔計時
   if(cursorX<0||!handDetected||detectionHeldGrace){ laundryPeg.stayStart=0; return; }
   if(Math.hypot(cursorX-pts.dst.x,cursorY-pts.dst.y)<=laundryPegDstReach(L,pts.dst)){
@@ -21915,6 +21944,7 @@ function updateGraspLogic(){
       const elapsed = now - releaseDwellStart;
       if(elapsed >= dropDwellMs){
         // 真正 drop
+        if(!onPlate) onPlate = level6AnywhereTarget(heldItem, targets);   // v153 Level 6：喺邊度鬆手都算
         if(onPlate){
           pilotBump('release_success');
           pilotRecordPlacement(onPlate, now);
@@ -27071,7 +27101,9 @@ function mjUpdate(){
   const L = mj.layout || mjLayout();
   const items = L.groups.filter(g=>!g.ref.gone)
     .map(g=>({ id:g.id, x:g.x, y:g.y, r:Math.max(g.w, g.h)*0.5, gone:false }));
-  const hit = picker.poll(items, affectedSelectionZone());
+  const heldWas = picker.heldId;
+  let hit = picker.poll(items, affectedSelectionZone());
+  if(hit === '__invalid__' && heldWas && level6ReleaseAnywhere()) hit = heldWas;   // v153 Level 6：喺邊度鬆手都算
   if(hit === '__invalid__'){
     mj.msg = '請將牌移到' + affectedDirectionLabel() + '的放牌區再放手。';
     mjPanel();
@@ -27210,7 +27242,13 @@ function cardsUpdate(){
     cards.bonusEndsAt = nowMs() + 30000;   // 下一段獎勵時間
   }
   const items = cards.field.filter(c=>!c.gone);
-  const hit = picker.poll(items, affectedSelectionZone());
+  const heldWas = picker.heldId;
+  let hit = picker.poll(items, affectedSelectionZone());
+  // v153 Level 6：揀啱花色，喺邊度鬆手都算；揀錯嘅照舊返去原位（唔會因為呢條而變成「放錯」）
+  if(hit === '__invalid__' && heldWas && level6ReleaseAnywhere()){
+    const was = cards.field.find(x=>x.id === heldWas);
+    if(was && !was.gone && was.suit === cards.suit) hit = heldWas;
+  }
   if(hit === '__invalid__'){
     cards.msg = '請將牌移到' + affectedDirectionLabel() + '的放牌區再放手。';
     cardsPanel();
@@ -27970,6 +28008,7 @@ function flowersUpdate(){
     })));
   const zones = [flowerVaseZone(L.vase)];
   const ev = carrier.poll(items, zones);
+  if(ev.drop && !ev.zone && level6ReleaseAnywhere()) ev.zone = zones[0];   // v153 Level 6：喺邊度鬆手都插入花瓶
   if(ev.grab){
     if(isLevel6()) grabCount++;
     const placedIdx = flowers.placed.findIndex(x=>x.id === ev.grab);

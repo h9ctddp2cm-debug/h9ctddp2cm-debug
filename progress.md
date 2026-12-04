@@ -2373,3 +2373,26 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
 - 用模擬手玩過：茶樓 Level 5／6 喺部門電腦、平板橫向、平板直向各七下，全部送到，冇錯誤記錄，網頁冇出錯；Level 5 超市喺部門電腦（右患側）、平板直向（右患側）、平板橫向（左患側）各一轉 13 次攞放，全部完成。
 - 對照表（重新影過）：`ych_rehab_qa_artifacts/v153/v153-qa-1-level5-teahouse.jpg`、`v153-qa-2-level6-teahouse.jpg`、`v153-qa-4-level5-supermarket.jpg`；`v153-qa-3-level5-easier.jpg` 冇變。
 - 未驗證：全部係模擬手部位置。未用真鏡頭、真病人嘅手、真筷子、病房平板、部門電腦或者電視試。手上揸住真八達通或者真環保袋嗰陣，鏡頭仲認唔認到隻手，未試過。八達通嗰步隻手如果本身已經喺張卡附近，會即刻當攞咗（因為唔睇手形）。
+
+## 2026-12-05 v153（三續）— Level 6：攞起之後，喺邊度鬆手都算放低
+- 治療師要求（12 月 4 日 11:49 PM，回應 Level 5 超市「喺邊度打開」）：「same for level 6 (if patient can control, of course let the patient decide where to release, but for ataxic hemiparesis or those who can't control well, then place anywhere, only need to to release is fine too) remember need positive reinforcement!1」
+- 版本標記冇再加（仍然係 v153，之前三個 v153 存檔未推送）。
+- 新開關 `level6ReleaseAnywhere()`：Level 6，唔包筷子（到位停住，唔睇鬆手）同煮蛋炒飯（握力器計數，冇攞放）。冇加設定，Level 6 全部病人一樣。
+- 每個遊戲點改（兩個共用嘅攞放程式本身冇改，只係喺佢哋回報「喺目標外面鬆手」之後接手）：
+  - 插花 `flowersUpdate`：喺花瓶外面鬆手，當係插咗入花瓶。唔再出「未放到花瓶口，請再試一次」，亦唔計錯。
+  - 麻雀 `mjUpdate`：喺放牌區外面鬆手，組牌照收。
+  - 啤牌 `cardsUpdate`：揀啱花色，喺放牌區外面鬆手照收。揀錯花色嘅牌照舊靜靜返去原位（冇計錯）；要去到放牌區先會當「放錯」，同以前一樣。
+  - 衣夾晾衫故事版 `laundryPegUpdate`：夾住之後鬆開衣夾，件衫由隻手嗰度飛去目的地，計一下。以前半路鬆開衣夾乜都唔會發生，一定要去到目的地停 0.4 秒；呢個做法保留，邊樣先到就邊樣。
+  - 衣夾晾衫舊版衫架同佈置聖誕樹（共用放低程式，`level6AnywhereTarget`）：喺目標外面鬆手，當係擺咗去啱嗰個目標。衫架「着燈」版去着燈嗰個架，「分類」版去啱嗰個架，落單版唔啱單嘅衫照舊留喺空白位。聖誕樹 `xmas5TryPlace` 喺樹外面鬆手就掛去預先揀好嗰個位，當病人自己做嘅一下（唔係自動幫手嗰種）。
+- 控制得到嘅病人照舊：擺到目標先鬆手，或者喺目標停一停，一樣放低。
+- 冇任何一樣變嚴：鬆手嘅判定、時間、信心值、攞起規則全部冇改。鏡頭睇唔到手（包括 1.5 秒寬限期）唔會當鬆手。
+- 畫面同語音字句冇改（一次一句，冇加新提示）。放低之後嘅讚好同平時放啱一樣。
+- Level 5、Level 3／4、另一條流程冇改。
+- 舊測試更新：`tests/v143-peg-laundry-story.test.mjs` 嗰條「半路放鬆衣夾唔會跌」改成「半路一直夾住唔會跌、鏡頭睇唔到手唔會跌」；「半路鬆開就放低」由新測試負責。
+- 測試：`tests/v153-level6-release-anywhere.test.mjs`（10）。
+- 驗證：Node 測試兩組——第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 751 條全部通過。`tools/checkjs.sh`、`node --check service-worker.js localization.js`、`git diff --check`、`./scripts/build-dist.sh`（393 個檔案）通過；公開版冇測試物件；字眼檢查只有 `dist/public/localization.js`（一向如此）。
+- 用模擬手玩過（部門電腦 1413×653，右患側）：六個玩法各一下——攞起、移去目標外面、鏡頭 2.3 秒睇唔到手（件嘢仲喺手度）、再見到手、鬆手 → 全部計一下，錯誤記錄 0，網頁冇出錯。另外試過衣夾故事版左患側、衫架平板直向、插花平板橫向左患側，一樣。
+- 對照表：`ych_rehab_qa_artifacts/v153/v153-qa-5-level6-release-anywhere.jpg`。
+- 未驗證：全部係模擬手部位置。未用真鏡頭、真病人嘅手、真衣夾、病房平板、部門電腦或者電視試。
+- 要留意：衣夾故事版而家一夾住就鬆開（隻手冇郁過）都會計一下。呢個係治療師要求嘅結果（「only need to release is fine too」），已經喺回覆講明。
+- 未做：筷子點心同 Level 6 茶樓冇鬆手訊號，冇改；問咗治療師使唔使「停喺邊度都當放低」。

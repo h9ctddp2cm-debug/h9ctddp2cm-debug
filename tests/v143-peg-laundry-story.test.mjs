@@ -103,7 +103,7 @@ test('v143 e2e: Level 6 peg laundry starts as the picture story with pinch detec
   }finally{ await h.close(); }
 });
 
-test('v143 e2e: move to the garment, squeeze, carry, stay at the washer — relaxing on the way never drops it', async t => {
+test('v143 e2e: move to the garment, squeeze, carry, stay at the washer — a lost hand on the way never drops it (v153: letting go anywhere puts it in)', async t => {
   const h = await open(t); if(!h) return;
   try{
     const r = await h.page.evaluate(() => {
@@ -115,19 +115,19 @@ test('v143 e2e: move to the garment, squeeze, carry, stay at the washer — rela
       out.arrive = window.__hand(pts.src, 'rel', 12);           // relaxed on the garment ~0.4 s → prepared
       out.squeeze = window.__hand(pts.src, 'sq', 12);
       const mid = { x: (pts.src.x + pts.dst.x) / 2, y: (pts.src.y + pts.dst.y) / 2 };
-      out.relaxMid = window.__hand(mid, 'rel', 30);             // peg relaxed for 1 s in mid-air
+      out.carryMid = window.__hand(mid, 'sq', 30);              // still squeezing for 1 s in mid-air
       out.lost = window.__hand(mid, 'none', 70);                // camera loses the hand for 2.3 s
-      out.back = window.__hand(mid, 'rel', 3);
-      out.brief = window.__hand(pts.dst, 'rel', 6);             // ~0.2 s over the washer: not yet
-      out.away = window.__hand(mid, 'rel', 3);
-      out.stay = window.__hand(pts.dst, 'rel', 16);             // ~0.5 s: put in by itself
+      out.back = window.__hand(mid, 'sq', 3);
+      out.brief = window.__hand(pts.dst, 'sq', 6);              // ~0.2 s over the washer: not yet
+      out.away = window.__hand(mid, 'sq', 3);
+      out.stay = window.__hand(pts.dst, 'sq', 16);              // ~0.5 s: put in by itself
       return out;
     });
     assert.equal(r.farSqueeze.carrying, false);
     assert.equal(r.arrive.carrying, false);
     assert.equal(r.arrive.armed, true, 'a relaxed hand on the garment prepares the pick-up');
     assert.equal(r.squeeze.carrying, true, 'squeezing the peg on the garment picks it up');
-    assert.equal(r.relaxMid.carrying, true, 'a relaxed peg in mid-air keeps the garment');
+    assert.equal(r.carryMid.carrying, true, 'a squeezed peg in mid-air keeps the garment');
     assert.equal(r.lost.carrying, true, 'a lost hand keeps the garment');
     assert.equal(r.lost.handDetected, false);
     assert.ok(r.lost.heldShownAt, 'the held garment stays with the hand picture');
