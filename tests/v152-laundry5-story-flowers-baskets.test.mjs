@@ -474,6 +474,178 @@ test('D: the lift-your-arm laundry story (Level 3 / 4) keeps its own layout', ()
     assert.doesNotMatch(functionSource(fn), /picker|GRASP|DWELL|confidence|threshold/i, fn);
 });
 
+/* ---------------- E. Level 5: the red ring is ready by itself ---------------- */
+
+test('E: ready-by-itself is limited to this flow at Level 5 and adds nothing stricter', () => {
+  assert.match(functionSource('level5ReadyAlwaysEnabled'), /return !research\.active && state\.level === '5' && isGraspStyleMode\(\);/);
+  assert.match(html, /const LEVEL5_RESTING_FIST_MS = 300;\nconst LEVEL5_RESTING_FIST_SLOW_MS = 900;\nconst PUBLIC_LEVEL5_POST_RELEASE_MAX_MS = 1200;\n/);
+  // same resting times as the Level 6 rule it copies
+  assert.match(html, /const LEVEL6_SQUEEZED_PICK_MS = 300;\nconst LEVEL6_SQUEEZED_PICK_SLOW_MS = 900;/);
+  const poll = functionSource('level5RestingFistPoll');
+  assert.match(poll, /if\(!level5ReadyAlwaysEnabled\(\) \|\| !touching \|\| !isGrasping\)\{/);
+  // the fist picture has to touch the item itself; the wide tremor margin is not used for resting
+  assert.match(poll, /Math\.hypot\(cursorX - best\.x, cursorY - best\.y\) <= \(best\.r \|\| 60\) \+ LEVEL5_RESTING_FIST_REACH\)/);
+  assert.match(html, /const LEVEL5_RESTING_FIST_REACH = 30;/);
+  assert.match(poll, /rested >= LEVEL5_RESTING_FIST_SLOW_MS\n\s*\|\| \(rested >= LEVEL5_RESTING_FIST_MS && isStill\(now\)\)/);
+  assert.match(functionSource('level5ReadyRingAlways'), /level5ReadyAlwaysEnabled\(\) && level6CursorLive\(\) && !picker\.heldId && !carrier\.heldId/);
+  // the open-hand interval after a put-down can only end earlier than before
+  const lock = functionSource('level5PostReleaseOpenLocked');
+  assert.match(lock, /if\(!handReleasedOrOpen\(\)\) controller\.postReleaseOpenStart = now;/);
+  assert.match(lock, /if\(now - controller\.postReleaseOpenStart >= lockMs\n\s*\|\| now - controller\.postReleaseSince >= PUBLIC_LEVEL5_POST_RELEASE_MAX_MS\)\{/);
+  assert.match(html, /const PUBLIC_LEVEL5_POST_RELEASE_OPEN_MS = 650;/);
+  assert.match(html, /const PUBLIC_LEVEL5_GRASP_ARM_MS = 70;\nconst PUBLIC_LEVEL5_GRASP_HOLD_MS = 90;/);
+  // games without the ring (dim sum, fridge, tree) keep their own pick-up rule
+  assert.doesNotMatch(functionSource('updateGraspLogic'), /level5Ready|level5RestingFist/);
+  // an unseen hand never builds resting time (two places in each controller)
+  assert.equal((html.match(/this\.restId = null; this\.restStart = 0; this\.restArmed = false; {3}\/\/ v152: an unseen hand never builds resting time/g) || []).length, 4);
+});
+
+async function baskets5(page){
+  await page.evaluate(async () => {
+    const qa = window.__qa;
+    qa.startGame({ level: '5', theme: 'laundry', duration: 900, affectedSide: 'right' });
+    await new Promise(res => setTimeout(res, 400));
+    window.requestAnimationFrame = () => 0;
+    window.__parse = () => {
+      const t = window.render_game_to_text();
+      const g = (t.match(/garments=([^\n]*)/) || [])[1] || '', b = (t.match(/baskets=([^\n]*)/) || [])[1] || '';
+      const gm = g.split(' | ')[0].match(/^(red|blue|yellow|green)(.*)@(-?\d+),(-?\d+)/);
+      const bs = b.split(' | ').map(x => { const m = x.match(/^(\w+)@(-?\d+),(-?\d+)/); return { color: m[1], x: +m[2], y: +m[3] }; });
+      return { g: { color: gm[1], x: +gm[3], y: +gm[4] }, bs, correct: +((t.match(/correct=(\d+)/) || [])[1]), wrong: +((t.match(/wrong=(\d+)/) || [])[1]) };
+    };
+    window.__st = () => { const s = qa.level6ToolState(); return { held: s.carrier.heldId || s.picker.heldId || null, ring: s.level5Ready.ring, locked: s.level5Ready.locked, enabled: s.level5Ready.enabled }; };
+    window.__step = (x, y, fist, n) => { for (let i = 0; i < n; i++) { qa.setHandAt(x, y, fist, !fist); window.advanceTime(33, 1); } return window.__st(); };
+    window.__lost = n => { for (let i = 0; i < n; i++) { qa.clearHand(); window.advanceTime(33, 1); } return window.__st(); };
+  });
+}
+
+test('E: Level 5 baskets — a hand that never opens still picks up by resting; the ring comes back by itself', { timeout: 120000 }, async (t) => {
+  if (!browser) return t.skip('playwright unavailable');
+  for (const vp of [VIEWPORTS.laptop, VIEWPORTS.ipadPortrait]) {
+    const { context, page, errors } = await openPage(vp);
+    await baskets5(page);
+    const r = await page.evaluate(() => {
+      const o = {}, g = window.__parse().g, own = window.__parse().bs.find(b => b.color === g.color);
+      o.farFist = window.__step(g.x - 260, g.y - 150, true, 10);            // a fist from the very start, away from the garment
+      for (let i = 1; i <= 4; i++) window.__step(g.x - 260 + 260 * i / 4, g.y - 150 + 150 * i / 4, true, 1);
+      o.passQuick = window.__step(g.x, g.y, true, 3);                       // about 0.1 s on the garment: not yet
+      o.rest = window.__step(g.x, g.y, true, 12);                           // about 0.5 s resting: picked up
+      for (let i = 1; i <= 10; i++) window.__step(g.x + (own.x - g.x) * i / 10, g.y + (own.y - g.y) * i / 10, true, 2);
+      o.fistOnBasket = window.__step(own.x, own.y, true, 40);               // a fist never puts down
+      o.open = window.__step(own.x, own.y, false, 10); o.afterOpen = window.__parse();
+      const g2 = window.__parse().g;
+      o.curl05 = window.__step(own.x, own.y, true, 15);                     // the hand curls again straight away
+      o.curl15 = window.__step(own.x, own.y, true, 30);                     // ... and stays curled: ready again by itself
+      for (let i = 1; i <= 10; i++) window.__step(own.x + (g2.x - own.x) * i / 10, own.y + (g2.y - own.y) * i / 10, true, 1);
+      o.lost = window.__lost(60);                                           // camera loses the hand for 2 s
+      o.backBrief = window.__step(g2.x, g2.y, true, 3);
+      o.backRest = window.__step(g2.x, g2.y, true, 12);                     // back as a fist on the next garment: picked up
+      o.end = window.__parse();
+      return o;
+    });
+    await context.close();
+    assert.deepEqual(errors, []);
+    const tag = vp.width + 'x' + vp.height + ' ';
+    assert.deepEqual(r.farFist, { held: null, ring: true, locked: false, enabled: true }, tag + 'ring shown for a fist away from the garment');
+    assert.equal(r.passQuick.held, null, tag + 'a quick pass does not pick up');
+    assert.ok(r.rest.held, tag + 'a resting fist picks up without opening first');
+    assert.equal(r.rest.ring, false);
+    assert.equal(r.fistOnBasket.held, r.rest.held, tag + 'a fist on the basket does not put down');
+    assert.equal(r.open.held, null);
+    assert.deepEqual([r.afterOpen.correct, r.afterOpen.wrong], [1, 0]);
+    assert.deepEqual([r.open.locked, r.open.ring], [true, false], tag + 'short interval right after the put-down');
+    assert.equal(r.curl05.held, null);
+    assert.deepEqual([r.curl15.locked, r.curl15.ring, r.curl15.held], [false, true, null], tag + 'ready again without opening the hand for long');
+    assert.equal(r.lost.held, null); assert.equal(r.lost.ring, false, 'no ring while the hand is not seen');
+    assert.equal(r.backBrief.held, null, tag + 'time away is not counted as resting');
+    assert.equal(r.backBrief.ring, true, tag + 'the ring is there as soon as the hand is seen again');
+    assert.ok(r.backRest.held, tag + 'picked up after the hand comes back as a fist');
+    assert.equal(r.end.wrong, 0);
+  }
+});
+
+test('E: an open hand resting on the item never picks it up, and open-then-fist is as quick as before', { timeout: 120000 }, async (t) => {
+  if (!browser) return t.skip('playwright unavailable');
+  const { context, page, errors } = await openPage(VIEWPORTS.laptop);
+  await baskets5(page);
+  const r = await page.evaluate(() => {
+    const g = window.__parse().g, o = {};
+    o.openRest = window.__step(g.x, g.y, false, 90);        // 3 s with an open hand
+    let n = 0; while (n < 12 && !window.__step(g.x, g.y, true, 1).held) n++;
+    o.fistFrames = n + 1;
+    return o;
+  });
+  // wash-and-hang (the other controller): fist only for a whole step, put down still needs an open hand
+  const story = await page.evaluate(async () => {
+    const qa = window.__qa, o = {};
+    qa.startGame({ level: '5', theme: 'laundry', laundry5Story: true, duration: 900, affectedSide: 'right' });
+    await new Promise(res => setTimeout(res, 600));
+    const c = document.getElementById('gameCanvas');
+    const h = (x, y, fist, n) => { for (let i = 0; i < n; i++) { qa.setHandAt(x, y, fist, !fist); window.advanceTime(33, 1); } return { ...qa.laundryPeg.state(), ring: qa.level6ToolState().level5Ready.ring }; };
+    for (let k = 0; k < 200; k++) { const s = qa.laundryStory.state(), pts = qa.laundryPeg.points(); if (pts && s.anim === 'idle' && s.step && s.step.kind === 'rep') break; h(c.width * 0.5, c.height * 0.2, true, 10); }
+    const pts = qa.laundryPeg.points();
+    o.away = h(c.width * 0.5, c.height * 0.2, true, 4);
+    o.pass = h(pts.src.x, pts.src.y, true, 3);
+    o.rest = h(pts.src.x, pts.src.y, true, 22);   // the hand has to settle first after the jump from far away
+    for (let i = 1; i <= 6; i++) h(pts.src.x + (pts.dst.x - pts.src.x) * i / 6, pts.src.y + (pts.dst.y - pts.src.y) * i / 6, true, 2);
+    o.fistAtDst = h(pts.dst.x, pts.dst.y, true, 40);
+    o.open = h(pts.dst.x, pts.dst.y, false, 20);
+    return o;
+  });
+  // Level 6 keeps its own rules
+  const l6 = await page.evaluate(async () => {
+    window.__qa.startGame({ level: '67', level6Task: 'peg', duration: 900, affectedSide: 'right' });
+    await new Promise(res => setTimeout(res, 300));
+    return window.__qa.level6ToolState().level5Ready;
+  });
+  await context.close();
+  assert.deepEqual(errors, []);
+  assert.equal(r.openRest.held, null, 'open hand on the garment for 3 s: nothing picked up');
+  assert.equal(r.openRest.ring, true);
+  assert.ok(r.fistFrames <= 5, 'open-then-fist picks up within about 0.15 s (took ' + r.fistFrames + ' frames)');
+  assert.equal(story.away.ring, true);
+  assert.equal(story.pass.carrying, false);
+  assert.equal(story.rest.carrying, true, 'wash-and-hang: resting fist picks the garment up');
+  assert.equal(story.fistAtDst.carrying, true, 'a fist at the destination does not put down');
+  assert.equal(story.fistAtDst.placed, 0);
+  assert.equal(story.open.placed, 1, 'opening the hand puts it down');
+  assert.deepEqual(l6, { enabled: false, ring: false, pickerRest: false, carrierRest: false, locked: false });
+});
+
+test('E: flowers — a fist resting at the pot does not lift a flower; a fist resting on a flower does', { timeout: 120000 }, async (t) => {
+  if (!browser) return t.skip('playwright unavailable');
+  for (const vp of [VIEWPORTS.laptop, VIEWPORTS.ipadLandscape, VIEWPORTS.ipadPortrait]) {
+    const { context, page, errors } = await openPage(vp);
+    const r = await page.evaluate(async () => {
+      const qa = window.__qa;
+      qa.startGame({ level: '5', theme: 'flowers', duration: 900, affectedSide: 'right' });
+      await new Promise(res => setTimeout(res, 400));
+      window.requestAnimationFrame = () => 0;
+      const step = (x, y, fist, n) => { for (let i = 0; i < n; i++) { qa.setHandAt(x, y, fist, !fist); window.advanceTime(33, 1); } return qa.level6ToolState().carrier.heldId || null; };
+      const st = qa.flowers.state(), p = st.palette[Math.min(3, st.palette.length - 1)], b = st.box, o = {};
+      o.atPot = step(p.x, b.zoneBottom - 4, true, 90);          // 3 s curled at the lowest part of the put-down area
+      o.onFlower = step(p.x, p.y, true, 40);
+      o.id = p.id;
+      // carried up into the pot with the fist, put down by opening, hand curls again and rests there
+      for (let i = 1; i <= 8; i++) step(p.x + (st.vase.x - p.x) * i / 8, p.y + (b.potTop - 20 - p.y) * i / 8, true, 2);
+      o.fistInPot = step(st.vase.x, b.potTop - 20, true, 40);
+      o.opened = step(st.vase.x, b.potTop - 20, false, 12);
+      o.placed = qa.flowers.state().placed;
+      o.curledInPot = step(st.vase.x, b.potTop - 20, true, 120);   // 4 s: the flower just placed is not lifted again
+      return o;
+    });
+    await context.close();
+    assert.deepEqual(errors, []);
+    const tag = vp.width + 'x' + vp.height + ' ';
+    assert.equal(r.atPot, null, tag + 'resting beside the pot lifts nothing');
+    assert.equal(r.onFlower, r.id, tag + 'resting on the flower picks it up');
+    assert.equal(r.fistInPot, r.id, tag + 'a fist in the pot does not put down');
+    assert.equal(r.opened, null);
+    assert.equal(r.placed, 1, tag + 'opening the hand puts the flower in');
+    assert.equal(r.curledInPot, null, tag + 'a placed flower still needs an opened hand before it can be moved');
+  }
+});
+
 /* ---------------- release markers ---------------- */
 
 test('v152 release markers', () => {

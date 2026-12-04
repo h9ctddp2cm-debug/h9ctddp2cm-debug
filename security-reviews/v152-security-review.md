@@ -63,7 +63,33 @@ is exactly as before. Box sizes are unchanged. No release that scored before can
 - Portrait tablets are narrow: loading, unloading, collecting and storing still go toward the
   affected side; hanging and folding there are mostly an upward / forward movement.
 
+## Level 5 ready ring: ready by itself
+Request (4 December, evening): "immediately make the red circle ready (same logic as level 6)
+always ready, even after patient rests for a bit or even when the tracker can't sense the hand" /
+"Automatically make the red circle ready".
+- Scope: Level 5 games that draw the red ring (cards, mahjong, colour baskets, wash-and-hang,
+  flowers), gated by `level5ReadyAlwaysEnabled()`. Dim sum, fridge and Christmas tree on Level 5
+  have no ring (`updateGraspLogic`) and are unchanged. Level 6 functions and the other flow are
+  unchanged.
+- Before: the ring appeared only after the camera had seen an open hand for a moment, started over
+  whenever the hand was lost, and after a put-down waited for 0.65 s of continuously open hand. A
+  hand that entered already curled, or curled again after a rest, never got the ring.
+- Now: the ring is drawn whenever a hand is seen and nothing is held (`level5ReadyRingAlways`). A
+  fist resting on an item picks it up without opening first (`level5RestingFistPoll`, Level 6
+  times: 0.3 s still, 0.9 s trembling, then the usual 90 ms hold). After a put-down the ring comes
+  back after at most 1.2 s (`PUBLIC_LEVEL5_POST_RELEASE_MAX_MS`) even if the hand curls at once;
+  the 0.65 s open-hand rule is kept and still ends the interval earlier.
+- Guards kept so that easier pick-up does not cause accidental moves: the fist picture must touch
+  the item itself (item radius + 30 px, `LEVEL5_RESTING_FIST_REACH`); a quick pass does not pick
+  up; an open hand resting on an item never picks up; putting down still needs an opened hand; a
+  flower already in the pot needs an opened hand before it can be moved again; resting time is
+  never counted while the hand is not seen.
+- No ring is drawn while the camera does not see the hand (there is no position to draw it at); it
+  returns on the first frame the hand is seen, with no preparation needed.
+
 ## Not stricter
+- The ready-ring change only adds a second way to pick up. The open-then-fist way, with its wider
+  tolerance, works exactly as before.
 - Unchanged: 1.58 / 1.62, confidences 0.20 / 0.18 / 0.18, `numHands:2`, `runningMode:"VIDEO"`,
   1000/30 ms work interval, 1600 px canvas limit, `PREP_OPEN_MS`, `GRASP_HOLD_MS`, `DROP_DWELL_MS`,
   `CONTACT_GRACE_MS`, the v151 steady-hand block, chopsticks, peg and grip-exerciser rules.
@@ -77,9 +103,11 @@ is exactly as before. Box sizes are unchanged. No release that scored before can
   `startGame({laundry5Story})`) live in the test object that is removed from the public build.
 
 ## Verification
-- `tests/v152-laundry5-story-flowers-baskets.test.mjs` (15 tests). Full results in `progress.md`.
+- `tests/v152-laundry5-story-flowers-baskets.test.mjs` (19 tests). Full results in `progress.md`.
 
 ## Not verified
+- Ready ring: whether a real resting hand that happens to lie on an item picks it up by accident on
+  the ward was not observed. The rest time is about half a second in total.
 - Simulated hand positions only. No real camera, no real patient hand, no ward tablet, no
   department computer or TV.
 - Whether the lower, shorter planter fixes the sensing problem seen on the ward cannot be confirmed

@@ -14550,6 +14550,54 @@ function level6ArriveArmPoll(ctl, best, now, canArm){
   if(canArm !== false && !ctl.armed && now - ctl.arriveStart >= level6ArriveArmMs()){ ctl.armed = true; ctl.arriveArmed = true; }
   return !!(ctl.armed && ctl.arriveArmed);
 }
+/* v152: therapist (4 Dec) — Level 5 games that show the red ring (playing cards,
+   mahjong, laundry baskets, wash-and-hang, flowers): the ring should be ready by
+   itself, as in Level 6, also after the patient has rested for a while or the
+   camera has lost the hand for a moment. Therefore, in this flow only:
+   - the ring is drawn whenever the camera sees the hand and nothing is held;
+   - a fist that rests on an item picks it up without opening first (same times
+     as Level 6: 0.3 s while still, 0.9 s for a trembling hand), so a quick pass
+     over an item on the way to another one still does not pick it up. The fist
+     picture has to touch the item itself (LEVEL5_RESTING_FIST_REACH): the wider
+     tremor margin of the open-then-fist way is not used here, otherwise a hand
+     resting beside the flower pot would lift a flower it never reached for;
+   - after putting something down, the short "keep the hand open" interval ends
+     by itself after PUBLIC_LEVEL5_POST_RELEASE_MAX_MS even if the hand has
+     curled again.
+   Everything that worked before still works (open, then fist); nothing is
+   stricter. Putting down still needs an opened hand. */
+const LEVEL5_RESTING_FIST_MS = 300;
+const LEVEL5_RESTING_FIST_SLOW_MS = 900;
+const PUBLIC_LEVEL5_POST_RELEASE_MAX_MS = 1200;
+const LEVEL5_RESTING_FIST_REACH = 30;   // item radius + the hand circle: the two edges touch
+function level5ReadyAlwaysEnabled(){
+  return !research.active && state.level === '5' && isGraspStyleMode();
+}
+/* true once a fist has rested on the same item long enough; prepares the pick-up
+   only while the fist stays on that item */
+function level5RestingFistPoll(ctl, best, now, onItem){
+  const touching = !!(best && onItem
+    && Math.hypot(cursorX - best.x, cursorY - best.y) <= (best.r || 60) + LEVEL5_RESTING_FIST_REACH);
+  if(!level5ReadyAlwaysEnabled() || !touching || !isGrasping){
+    ctl.restId = null; ctl.restStart = 0;
+    if(ctl.restArmed){
+      ctl.restArmed = false;
+      // leaving the item with the fist still closed ends the preparation;
+      // an opened hand keeps it (that is the usual open-then-fist way)
+      if(!level5ReadyAlwaysEnabled() || !touching) ctl.armed = false;
+    }
+    return false;
+  }
+  if(ctl.restId !== best.id){ ctl.restId = best.id; ctl.restStart = now; }
+  const rested = now - ctl.restStart;
+  if(!ctl.armed && (rested >= LEVEL5_RESTING_FIST_SLOW_MS
+    || (rested >= LEVEL5_RESTING_FIST_MS && isStill(now)))){ ctl.armed = true; ctl.restArmed = true; }
+  return !!(ctl.armed && ctl.restArmed);
+}
+function level5ReadyRingAlways(){
+  return level5ReadyAlwaysEnabled() && level6CursorLive() && !picker.heldId && !carrier.heldId
+    && !picker.postReleaseOpenStart && !carrier.postReleaseOpenStart;
+}
 function pegRelativeHoldReset(){
   pegRelative.base = null;
   pegRelative.holdSince = 0;
@@ -23539,10 +23587,12 @@ function level5PostReleaseOpenMs(){
 }
 function level5PostReleaseOpenLocked(controller, now){
   const lockMs = level5PostReleaseOpenMs();
-  if(!lockMs || !controller.postReleaseOpenStart) return false;
+  if(!lockMs || !controller.postReleaseOpenStart){ controller.postReleaseSince = 0; return false; }
+  if(!controller.postReleaseSince) controller.postReleaseSince = now;   // v152
   if(!handReleasedOrOpen()) controller.postReleaseOpenStart = now;
-  if(now - controller.postReleaseOpenStart >= lockMs){
-    controller.postReleaseOpenStart = 0;
+  if(now - controller.postReleaseOpenStart >= lockMs
+    || now - controller.postReleaseSince >= PUBLIC_LEVEL5_POST_RELEASE_MAX_MS){   // v152: ready again by itself
+    controller.postReleaseOpenStart = 0; controller.postReleaseSince = 0;
     return false;
   }
   controller.armed = false; controller.openStart = 0;
@@ -23683,6 +23733,7 @@ const picker = {
   contactId:null, contactUntil:0, postReleaseOpenStart:0, autoPlaceStart:0,
   arriveId:null, arriveStart:0, arriveArmed:false, sqId:null, sqStart:0,
   reset(){
+    this.restId=null; this.restStart=0; this.restArmed=false; this.postReleaseSince=0;   // v152
     this.hoverId=null; this.start=0; this.pct=0; this.armed=false; this.lock=null;
     this.startId=null; this.openStart=0; this.graspStart=0; this.graspId=null;
     this.heldId=null; this.relStart=0; this.relPauseAt=0; this.relLastOpenAt=0;
@@ -23695,6 +23746,7 @@ const picker = {
     if(cursorX < 0 || !handDetected){
       this.hoverId = null; this.openStart = 0; this.graspStart = 0; this.graspId = null;
       this.armed = false; this.sqId = null; this.sqStart = 0;
+      this.restId = null; this.restStart = 0; this.restArmed = false;   // v152: an unseen hand never builds resting time
       if(this.postReleaseOpenStart) this.postReleaseOpenStart = nowMs();
       return null;
     }
@@ -23707,6 +23759,7 @@ const picker = {
       this.relStart = 0; this.relPauseAt = 0; this.relLastOpenAt = 0;
       this.contactId = null; this.contactUntil = 0;
       this.sqId = null; this.sqStart = 0;   // v140: a stale cursor never builds squeeze-rest time
+      this.restId = null; this.restStart = 0; this.restArmed = false;   // v152: an unseen hand never builds resting time
       if(this.postReleaseOpenStart) this.postReleaseOpenStart = now;
       return null;
     }
@@ -23808,6 +23861,7 @@ const picker = {
         if(now - this.openStart >= advancedGraspArmMs()) this.armed = true;
       }
       level6SqueezedPickPoll(this, null, now, false);   // v140
+      level5RestingFistPoll(this, null, now, false);   // v152
       if(isGraspStyleMode() && !this.armed && isLevel6Chopsticks()){
         setActionPrompt('先張開筷子', '穩定張開後再合埋夾起');
       }
@@ -23821,6 +23875,7 @@ const picker = {
     });
     // v140: cards / mahjong — a squeezing hand resting on the item picks it up
     const squeezedPick = isGraspStyleMode() && level6SqueezedPickPoll(this, best, now, !!directContact);
+    level5RestingFistPoll(this, best, now, !!directContact && !best.placed);   // v152: Level 5 — a resting fist is ready too
     if(isGraspStyleMode()){
       if(handReleasedOrOpen()){
         this.graspStart = 0; this.graspId = null;
@@ -23876,7 +23931,8 @@ const carrier = {
   relPauseAt:0, relLastOpenAt:0,
   openStart:0, graspStart:0, graspId:null, contactId:null, contactUntil:0,
   postReleaseOpenStart:0, autoPlaceStart:0, arriveId:null, arriveStart:0, arriveArmed:false,
-  reset(){ this.heldId=null; this.hoverId=null; this.startId=null; this.start=0;
+  reset(){ this.restId=null; this.restStart=0; this.restArmed=false; this.postReleaseSince=0;   // v152
+           this.heldId=null; this.hoverId=null; this.startId=null; this.start=0;
            this.pct=0; this.armed=false; this.relStart=0; this.relPauseAt=0;
            this.relLastOpenAt=0; this.openStart=0;
            this.graspStart=0; this.graspId=null; this.contactId=null; this.contactUntil=0;
@@ -23886,6 +23942,7 @@ const carrier = {
     const ev = { grab:null, drop:null, zone:null };
     this.pct = 0;
     if(cursorX < 0 || !handDetected){
+      this.restId = null; this.restStart = 0; this.restArmed = false;   // v152: an unseen hand never builds resting time
       this.openStart=0; this.graspStart=0; this.graspId=null;
       this.armed=false;
       if(this.postReleaseOpenStart) this.postReleaseOpenStart=nowMs();
@@ -23896,6 +23953,7 @@ const carrier = {
       this.hoverId=this.heldId || null; this.startId=null; this.start=0; this.pct=0;
       this.armed=false; this.openStart=0; this.graspStart=0; this.graspId=null;
       this.relStart=0; this.relPauseAt=0; this.relLastOpenAt=0;
+      this.restId = null; this.restStart = 0; this.restArmed = false;   // v152: an unseen hand never builds resting time
       this.contactId=null; this.contactUntil=0;
       if(this.postReleaseOpenStart) this.postReleaseOpenStart=now;
       return ev;
@@ -23916,6 +23974,7 @@ const carrier = {
       }
       this.hoverId = best ? best.id : null;
       const arrived = level6ArriveArmPoll(this, best, now, !!directContact && !isGrasping);   // v136
+      level5RestingFistPoll(this, best, now, !!directContact && !(best && best.placed));   // v152: Level 5 — a resting fist is ready too
       updatePublicPatientVoiceGuide({
         phase:'contact',item:best,touching:!!best,
         openForPickup:!!(best&&isGraspStyleMode()&&(handReleasedOrOpen()||arrived)),
@@ -27509,6 +27568,7 @@ function advDrawCursor(ctx, pct){
   }
   level6NoteCursorSeen();   // v140
   if(level6ReadyRingAlways()) pct = 1;   // v140: the ring comes with the hand picture
+  if(level5ReadyRingAlways()) pct = 1;   // v152: Level 5 — ready by itself
   ctx.save();
   if(isGraspStyleMode()){
     if(isPatientVisualCueMode()){
@@ -28615,6 +28675,9 @@ window.__qa = {
       picker:{heldId:picker.heldId,hoverId:picker.hoverId,armed:picker.armed,
         arriveArmed:picker.arriveArmed,pct:picker.pct},
       arriveArmMs:level6ArriveArmMs(), readyRing:level6ReadyRingAlways(),   // v140
+      level5Ready:{enabled:level5ReadyAlwaysEnabled(),ring:level5ReadyRingAlways(),
+        pickerRest:!!picker.restArmed,carrierRest:!!carrier.restArmed,
+        locked:!!(picker.postReleaseOpenStart||carrier.postReleaseOpenStart)},   // v152
       // v140: where the hand picture / held card is drawn while the hand is not seen
       lastSeenCursor:level6LastSeenCursorPoint(),
       heldShownAt:advancedHeldId?level6HeldDrawPoint():null,
