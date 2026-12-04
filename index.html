@@ -26817,15 +26817,15 @@ const FLOWERS_PATIENT_MAX_SIZE = 230;
 const FLOWERS_PATIENT_MIN_SIZE_FOR_8 = 150;
 const FLOWERS_PATIENT_LEFT_CLEAR_PX = 165;
 /* v152 治療師要求（Level 5、Level 6 插花，病人版）：
-   1. 多人揀嘅花（雛菊、蘭花、粉玫瑰、紅玫瑰）排喺中間；兩款橙色花少人揀，排去兩邊。
+   1. 多人揀嘅花排喺中間（百合、蘭花正中，紅玫瑰、粉玫瑰喺旁邊，雛菊再出少少）；兩款橙色花少人揀，排去兩邊。
    2. 花材放大（每格闊度嘅 1.25 倍，相鄰兩朵會疊少少，好似一紮花），花材盤加高，
       花同花名唔再俾畫面底切走，花嘅位置亦離開畫面底遠啲，隻手唔使伸到鏡頭最底先攞到。
    3. 花盆由畫面高度 25% 縮到 15%（直向 14%），慳返嘅位置畀下面嘅花材盤。
    攞起、放低嘅判定同時間完全冇改；要舉高幾多先算擺到花盆，同以前差唔多（唔會多咗）。 */
 const FLOWERS_PATIENT_SIZE_PER_GAP = 1.25;
 const FLOWERS_PATIENT_POT_H = { wide:0.15, tall:0.14 };
-const FLOWERS_PATIENT_ORDER = ['v75f_02','v75f_04','v75f_01','v75f_06','v75f_08','v75f_03','v75f_07','v75f_05'];
-const FLOWERS_PATIENT_ORDER_TALL = ['v75f_04','v75f_06','v75f_08','v75f_07','v75f_02','v75f_01','v75f_03','v75f_05'];
+const FLOWERS_PATIENT_ORDER = ['v75f_02','v75f_04','v75f_01','v75f_07','v75f_08','v75f_03','v75f_06','v75f_05'];
+const FLOWERS_PATIENT_ORDER_TALL = ['v75f_04','v75f_07','v75f_08','v75f_06','v75f_02','v75f_01','v75f_03','v75f_05'];
 function flowersPatientOrder(batch, portrait){
   const order = portrait ? FLOWERS_PATIENT_ORDER_TALL : FLOWERS_PATIENT_ORDER;
   const picked = order.map(key=>batch.find(k=>k.key === key)).filter(Boolean);

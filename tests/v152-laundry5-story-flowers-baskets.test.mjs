@@ -129,7 +129,10 @@ test('C: patient flower order keeps the favourite kinds in the middle and the or
   assert.equal(new Set(order.wide).size, 8);
   assert.equal(new Set(order.tall).size, 8);
   assert.ok(/橙/.test(wide[0]) && /橙/.test(wide[7]), 'orange kinds sit at the two ends: ' + wide.join(' '));
-  for (const fav of ['雛菊', '蘭花']) assert.ok([2, 3, 4, 5].includes(wide.indexOf(fav)), fav + ' is in the middle four');
+  assert.deepEqual(wide, ['橙玫瑰', '黃菊花', '紅玫瑰', '百合', '蘭花', '粉玫瑰', '雛菊', '橙菊花']);
+  for (const fav of ['百合', '蘭花']) assert.ok([3, 4].includes(wide.indexOf(fav)), fav + ' is in the middle pair');
+  assert.ok(wide.slice(1, 7).includes('雛菊'), 'the daisy is still shown when only six fit');
+  assert.deepEqual(order.tall.slice(0, 4).map(nameOf), ['黃菊花', '百合', '蘭花', '雛菊']);
   assert.ok(wide.slice(1, 7).every(n => !/橙/.test(n)), 'the middle six (tablet landscape) have no orange kind');
   // portrait: the top row (nearest the planter, least reach) has no orange kind
   assert.ok(order.tall.slice(0, 4).map(nameOf).every(n => !/橙/.test(n)));

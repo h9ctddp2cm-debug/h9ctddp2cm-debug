@@ -21,8 +21,8 @@ is exactly as before. Box sizes are unchanged. No release that scored before can
 
 ## C — change (patient screens of Level 5 / 6 only)
 - Flower size `min(gap × 1.25, 230)` (was `min(gap × 1.04, 180)`); 8-or-6 decision unchanged.
-- Order: orange rose, yellow chrysanthemum, red rose, daisy, orchid, pink rose, lily, orange
-  chrysanthemum. On a tablet in landscape (six fit) the two end kinds are not shown. The catalogue
+- Order: orange rose, yellow chrysanthemum, red rose, lily, orchid, pink rose, daisy, orange
+  chrysanthemum (lily and daisy swapped at the therapist's request after the first review sheet). On a tablet in landscape (six fit) the two end kinds are not shown. The catalogue
   order (`FLOWER_KINDS`) is untouched.
 - Planter height 25% → 15% of the screen (14% in portrait), drawn in three slices so the pattern is
   not squashed; palette tray moved up.
