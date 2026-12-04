@@ -3170,10 +3170,46 @@ function isLevel6RealToolTask(){
 function isLevel6DigiflexTask(){
   return isLevel6() && state.level6Task === 'cooking';
 }
-/* v153 Level 6（插花、啤牌、麻雀、衣夾晾衫、佈置聖誕樹）：攞起咗之後，喺邊度鬆手都算放低，
-   件嘢自己去返目標。控制得到嘅病人照舊可以擺到目標先鬆手，或者喺目標停一停。
+/* v153 Level 6（插花、啤牌、麻雀、衣夾晾衫、佈置聖誕樹）：攞起咗之後，隻手有向目標嗰邊郁過，
+   中途鬆手都算放低，件嘢自己去返目標。控制得到嘅病人照舊可以擺到目標先鬆手，或者喺目標停一停。
    筷子點心唔睇鬆手（到位停住），煮蛋炒飯冇攞放，所以唔包。只會令放低易咗：鬆手嘅判定同時間冇改。 */
 function level6ReleaseAnywhere(){ return isLevel6() && !isLevel6Chopsticks() && !isLevel6DigiflexTask(); }
+/* 要見到隻手真係向目標嗰邊郁過，中途鬆手先當放低（治療師 12 月 5 日）。
+   由攞起嗰刻開始記：隻手離目標最近去到幾近。行近咗夠多就算「有向嗰邊郁」。
+   夠多＝畫面短邊嘅 6%，或者起點到目標距離嘅三成（邊個少就用邊個）。
+   鏡頭睇唔到隻手嗰陣唔記。冇向目標郁過就鬆手：同以前一樣（唔計分，亦唔當錯）。 */
+const LEVEL6_TOWARD_FRAC = 0.06, LEVEL6_TOWARD_SHARE = 0.30;
+const level6Toward = { key:null, d0:-1, best:-1 };
+function level6TowardReset(){ level6Toward.key=null; level6Toward.d0=-1; level6Toward.best=-1; }
+function level6TowardDist(zone){
+  if(zone.r!=null) return Math.max(0,Math.hypot(cursorX-zone.x,cursorY-zone.y)-zone.r);
+  return Math.hypot(Math.max(0,Math.abs(cursorX-zone.x)-zone.w/2),Math.max(0,Math.abs(cursorY-zone.y)-zone.h/2));
+}
+function level6TowardNote(key, zone){
+  if(key==null||!zone){ level6TowardReset(); return; }
+  const t=level6Toward;
+  if(t.key!==key){ t.key=key; t.d0=-1; t.best=-1; }
+  if(cursorX<0||!handDetected||detectionHeldGrace) return;
+  const d=level6TowardDist(zone);
+  if(t.d0<0){ t.d0=d; t.best=d; }
+  else if(d<t.best) t.best=d;
+}
+function level6MovedToward(key){
+  const t=level6Toward;
+  if(key==null||t.key!==key||t.d0<0) return false;
+  const need=Math.min(t.d0*LEVEL6_TOWARD_SHARE,Math.min(gameCanvas.width,gameCanvas.height)*LEVEL6_TOWARD_FRAC);
+  return t.d0-t.best>=need;
+}
+// 聖誕樹：畫面上棵樹嘅中心點（鏡頭推近咗都計返畫面位置）
+function xmas6TreeCentre(){
+  const L=xmas5Layout(), T=L.X.tree, z=L.cam.z;
+  const top=Math.max(0,T.top*z+L.cam.oy), bottom=Math.min(L.sceneH,(T.top+T.h)*z+L.cam.oy);
+  return { x:T.cx*z+L.cam.ox, y:(top+bottom)/2, r:0 };
+}
+function level6TowardZone(item, targets){
+  if(!level6ReleaseAnywhere()) return null;
+  return isXmas6Game() ? xmas6TreeCentre() : level6AnywhereTarget(item, targets);
+}
 /* 衣夾晾衫（舊版衫架）同佈置聖誕樹：喺目標外面鬆手，當係擺咗去啱嗰個目標。
    唔啱單嘅衫照舊（留喺空白位，冇扣分），唔會因為呢條而變成「放錯」。 */
 function level6AnywhereTarget(item, targets){
@@ -5564,7 +5600,7 @@ function xmas5TryPlace(item){
   if(!want||!item||item.xmasKey!==want.key) return false;
   const L=xmas5Layout(), vr=item.visualR||item.r;
   if(xmas5InZone(L,want,item.x,item.y,vr)) xmas5Settle(L,want,item.x,item.y);
-  else if(isXmas6Game()&&level6ReleaseAnywhere()) xmas5Settle(L,want,null,null);   // v153 Level 6：喺樹外面鬆手都掛好（掛去預先揀好嗰個位）
+  else if(isXmas6Game()&&level6ReleaseAnywhere()&&level6MovedToward(item)) xmas5Settle(L,want,null,null);   // v153 Level 6：有向棵樹郁過，喺樹外面鬆手都掛好（掛去預先揀好嗰個位）
   else return false;
   const shown=xmas5ShownPoint(item);
   startXmasAction(false,{ x:shown.x, y:shown.y, size:vr*2 });
@@ -7683,13 +7719,15 @@ function laundryPegUpdate(){
     if(picker.heldId===id){
       if(!pts.dst){ laundryPegPlace(pts.src); return; }   // 撳掣：夾一下就得
       laundryPeg.carrying=true; laundryPeg.stayStart=0; laundryPeg.lastAt=null; laundryPeg.onDst=false;
+      level6TowardReset();
       playShopDing();
     }
     return;
   }
   if(isLaundryStory5Game()){ laundryStory5Carry(L,pts); return; }   // v152 Level 5：打開隻手先放低
-  // v153 Level 6：夾起咗之後，喺邊度鬆開衣夾都算放低（件衫自己去返目的地）
-  if(level6ReleaseAnywhere()){
+  // v153 Level 6：夾起咗之後，隻手有向目的地郁過，中途鬆開衣夾都算放低（件衫自己去返目的地）
+  level6TowardNote(level6ReleaseAnywhere() ? 'peg-step-'+laundryStory.idx : null, pts.dst);
+  if(level6ReleaseAnywhere() && level6MovedToward('peg-step-'+laundryStory.idx)){
     const heldId='peg-step-'+laundryStory.idx;
     if(picker.heldId!==heldId) picker.heldId=heldId;
     const done=picker.poll([{ id:heldId, x:cursorX, y:cursorY, r:pts.src.r, label:'衫' }], null);
@@ -21918,6 +21956,7 @@ function updateGraspLogic(){
       stillGrasped:!releasing,cursorY,
     });
     // v150 聖誕樹（Level 6）：一直捏住擺到棵樹上面，停 0.4 秒就自動掛好；喺樹外面鬆開要夠 0.5 秒先算
+    level6TowardNote(heldItem, level6TowardZone(heldItem, targets));   // v153 Level 6：記低隻手有冇向目標郁
     const xmas6Held = isXmas6Game();
     const xmas6Auto = xmas6Held && xmas6CarryTick(heldItem, cursorX, cursorY, nowMs());
     const dropDwellMs = xmas6Held ? xmas6DropDwellMs(heldItem, xmas6Auto, DROP_DWELL_MS) : DROP_DWELL_MS;
@@ -21944,7 +21983,7 @@ function updateGraspLogic(){
       const elapsed = now - releaseDwellStart;
       if(elapsed >= dropDwellMs){
         // 真正 drop
-        if(!onPlate) onPlate = level6AnywhereTarget(heldItem, targets);   // v153 Level 6：喺邊度鬆手都算
+        if(!onPlate && level6MovedToward(heldItem)) onPlate = level6AnywhereTarget(heldItem, targets);   // v153 Level 6：有向目標郁過，中途鬆手都算
         if(onPlate){
           pilotBump('release_success');
           pilotRecordPlacement(onPlate, now);
@@ -22024,6 +22063,7 @@ function updateGraspLogic(){
           noteHoldEnd();
           noteReleaseAttemptEnd(true);
         }
+        level6TowardReset();
         releaseDwellStart = 0;
         releaseDwellPlate = null;
         releaseDwellPauseAt = 0;
@@ -27102,8 +27142,9 @@ function mjUpdate(){
   const items = L.groups.filter(g=>!g.ref.gone)
     .map(g=>({ id:g.id, x:g.x, y:g.y, r:Math.max(g.w, g.h)*0.5, gone:false }));
   const heldWas = picker.heldId;
+  level6TowardNote(level6ReleaseAnywhere() ? heldWas : null, affectedSelectionZone());
   let hit = picker.poll(items, affectedSelectionZone());
-  if(hit === '__invalid__' && heldWas && level6ReleaseAnywhere()) hit = heldWas;   // v153 Level 6：喺邊度鬆手都算
+  if(hit === '__invalid__' && level6ReleaseAnywhere() && level6MovedToward(heldWas)) hit = heldWas;   // v153 Level 6：有向放牌區郁過，中途鬆手都算
   if(hit === '__invalid__'){
     mj.msg = '請將牌移到' + affectedDirectionLabel() + '的放牌區再放手。';
     mjPanel();
@@ -27243,9 +27284,10 @@ function cardsUpdate(){
   }
   const items = cards.field.filter(c=>!c.gone);
   const heldWas = picker.heldId;
+  level6TowardNote(level6ReleaseAnywhere() ? heldWas : null, affectedSelectionZone());
   let hit = picker.poll(items, affectedSelectionZone());
-  // v153 Level 6：揀啱花色，喺邊度鬆手都算；揀錯嘅照舊返去原位（唔會因為呢條而變成「放錯」）
-  if(hit === '__invalid__' && heldWas && level6ReleaseAnywhere()){
+  // v153 Level 6：揀啱花色、有向放牌區郁過，中途鬆手都算；揀錯嘅照舊返去原位（唔會因為呢條而變成「放錯」）
+  if(hit === '__invalid__' && level6ReleaseAnywhere() && level6MovedToward(heldWas)){
     const was = cards.field.find(x=>x.id === heldWas);
     if(was && !was.gone && was.suit === cards.suit) hit = heldWas;
   }
@@ -28007,8 +28049,10 @@ function flowersUpdate(){
       r:Math.max(46, p.size*p.scale*0.30), placed:true,
     })));
   const zones = [flowerVaseZone(L.vase)];
+  const carriedWas = carrier.heldId;
+  level6TowardNote(level6ReleaseAnywhere() ? carriedWas : null, zones[0]);
   const ev = carrier.poll(items, zones);
-  if(ev.drop && !ev.zone && level6ReleaseAnywhere()) ev.zone = zones[0];   // v153 Level 6：喺邊度鬆手都插入花瓶
+  if(ev.drop && !ev.zone && level6ReleaseAnywhere() && level6MovedToward(carriedWas)) ev.zone = zones[0];   // v153 Level 6：有向花瓶郁過，中途鬆手都插入花瓶
   if(ev.grab){
     if(isLevel6()) grabCount++;
     const placedIdx = flowers.placed.findIndex(x=>x.id === ev.grab);
@@ -29569,6 +29613,7 @@ window.__qa = {
     return {
       level6Task:state.level6Task,gameType:state.gameType,
       affectedSide:activeAffectedSide(),handDetected,isGrasping,handOpenPrep,
+      toward:{ d0:Math.round(level6Toward.d0), best:Math.round(level6Toward.best), ok:level6MovedToward(level6Toward.key) },
       pinchLive:lastToolPinchLive?{...lastToolPinchLive,ageMs:nowMs()-lastToolPinchLive.at}:null,
       perfTool:framePerfToolSnapshot(),relaxOn:publicPegReleaseRelaxationEnabled(),
       frameGeneration:qaFrameGeneration,
@@ -30686,6 +30731,9 @@ window.__qa = {
     setPeekElapsed(ms){ if(xmasStory.peek){ xmasStory.peek.startedMs=nowMs()-Math.max(0,Number(ms)||0); xmasStory.peek.spoken=true; } return window.__qa.xmasStory.state(); },
     timeUp(){ return xmasTimeUp(); },
     // Level 5：枱面件飾物、病人擺嘅位、樹上面一點喺畫面邊度
+    // v153: is this screen point on the tree for the wanted item, and where is the tree centre
+    onTree(x,y){ const it=xmas5LiveItem(), want=xmas5WantedItem(); return !!(it&&want&&xmas5InZone(xmas5Layout(),want,x,y,it.visualR||it.r)); },
+    treeCentre(){ return xmas6TreeCentre(); },
     l5(){
       const cw=gameCanvas.width, ch=gameCanvas.height, L=xmas5Layout(), it=xmas5LiveItem();
       return { is5:isXmas5Game(), sceneH:L.sceneH, home:xmas5HomeSpot(cw,ch), wanted:xmas5WantedItem(), held:!!heldItem,

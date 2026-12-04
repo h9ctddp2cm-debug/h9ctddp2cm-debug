@@ -239,3 +239,43 @@ dimsum to the person who wants to eat that dimsum)".
   computer or TV.
 - In the peg laundry story, squeezing and relaxing the peg without moving the arm now counts as one
   move. This follows the request; the therapist has been told.
+
+# Fourth follow-up (5 December, still v153, not yet released)
+
+## Request (therapist, 5 December, 5:13 AM, translated)
+- The hand must be seen moving in the direction of the washer / card area / tree and so on. If it
+  then lets go, treat it as placed there. Encourage the patient to reach the real spot before
+  letting go, but a hand that lingers on the way and lets go still scores.
+
+## Change
+- This narrows the unreleased "let go anywhere" rule from the third follow-up. Compared with the
+  released v152 nothing is stricter.
+- `level6TowardNote` keeps the closest distance between the hand and the target since the pick-up.
+  `level6MovedToward` is true once that is closer than the starting distance by 6% of the short
+  screen edge or 30% of the way, whichever is less (`LEVEL6_TOWARD_FRAC`, `LEVEL6_TOWARD_SHARE`).
+- Letting go outside the target counts only when `level6MovedToward` is true. Otherwise each game
+  behaves exactly as in v152 (cards and tiles go back, the peg story keeps the garment with the
+  hand, a rack garment or a tree decoration stays where it is, flowers show the existing "try
+  again" line).
+- Frames in which the hand is not seen (including the hand-lost grace) are not measured.
+
+## Not stricter
+- The let-go signal, its timing, confidences, pick-up rules and the hand-lost grace are unchanged.
+  The bodies of the two shared pick-up helpers are not edited.
+- Placing at the target, or staying on it, works exactly as before.
+- No new prompt, sound or on-screen text. Level 3 / 4 / 5 and the other flow are unchanged;
+  chopsticks stay `dwell`.
+
+## Safety / privacy
+- No new file, permission, network destination, storage key, sound or dependency. The distance is
+  a number kept in memory for the current hold only.
+- The page still does not identify a physical tool and does not measure grip or pinch strength.
+- New test-only helpers live on the test object, which is not in the public build.
+
+## Verification
+- `tests/v153-level6-release-anywhere.test.mjs` (16): for every game one "moved towards, let go on
+  the way" case and one "moved away, let go" case. Full results in `progress.md`.
+
+## Not verified
+- Simulated hand positions only. No real camera, patient hand, clothes peg, ward tablet, department
+  computer or TV. The 6% / 30% figures are a first setting and have not been tried with a patient.

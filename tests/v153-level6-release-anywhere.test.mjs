@@ -4,33 +4,43 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-// v153 — therapist request (4 Dec): at Level 6, a patient who can control the
-// arm still decides where to let go, but a patient who cannot (for example
-// ataxic hemiparesis) only needs to let go: wherever the hand opens after a
-// pick-up, the item goes to its place by itself and counts as a normal success.
-// Covers flowers, playing cards, mahjong, the peg laundry (story and rack
-// layouts) and the Christmas tree. The chopsticks games (stay-to-place, no
+// v153 — therapist requests (4 and 5 Dec): at Level 6, a patient who can control
+// the arm still decides where to let go, but a patient who cannot (for example
+// ataxic hemiparesis) may let go on the way: once the hand has been seen moving
+// towards the target after a pick-up, opening the hand anywhere sends the item
+// to its place and counts as a normal success. A hand that never moved towards
+// the target behaves as before (nothing is counted, nothing is marked wrong by
+// this rule). Covers flowers, playing cards, mahjong, the peg laundry (story and
+// rack layouts) and the Christmas tree. The chopsticks games (stay-to-place, no
 // let-go signal) and the egg fried rice (squeeze count) are not included.
-// Nothing is made harder: the let-go signal, its timing and every pick-up rule
-// are unchanged, and an unseen hand still never places anything.
+// The let-go signal, its timing and every pick-up rule are unchanged, and an
+// unseen hand still never places anything.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = readFileSync(path.join(root, 'index.html'), 'utf8');
 const has = s => src.includes(s);
 
-test('v153 source wiring: one switch for Level 6, chopsticks and the squeeze-count game excluded', () => {
+test('v153 source wiring: one switch for Level 6, chopsticks and the squeeze-count game excluded; the hand must have moved towards the target', () => {
   assert.ok(has('function level6ReleaseAnywhere(){ return isLevel6() && !isLevel6Chopsticks() && !isLevel6DigiflexTask(); }'));
-  // flowers: a drop outside the planter is treated as a drop on it
-  assert.ok(has('if(ev.drop && !ev.zone && level6ReleaseAnywhere()) ev.zone = zones[0];'));
-  // mahjong: any group let go outside the area is taken
-  assert.ok(has("if(hit === '__invalid__' && heldWas && level6ReleaseAnywhere()) hit = heldWas;"));
+  // "moved towards": closest approach since the pick-up, 6% of the short screen edge or 30% of the way, whichever is less
+  assert.ok(has('const LEVEL6_TOWARD_FRAC = 0.06, LEVEL6_TOWARD_SHARE = 0.30;'));
+  assert.ok(has('const need=Math.min(t.d0*LEVEL6_TOWARD_SHARE,Math.min(gameCanvas.width,gameCanvas.height)*LEVEL6_TOWARD_FRAC);'));
+  // an unseen hand is never measured
+  const note = src.slice(src.indexOf('function level6TowardNote('), src.indexOf('function level6MovedToward('));
+  assert.ok(note.includes('if(cursorX<0||!handDetected||detectionHeldGrace) return;'));
+  // flowers
+  assert.ok(has('if(ev.drop && !ev.zone && level6ReleaseAnywhere() && level6MovedToward(carriedWas)) ev.zone = zones[0];'));
+  // mahjong
+  assert.ok(has("if(hit === '__invalid__' && level6ReleaseAnywhere() && level6MovedToward(heldWas)) hit = heldWas;"));
   // cards: only the wanted suit is taken; another suit goes back as before
+  assert.ok(has("if(hit === '__invalid__' && level6ReleaseAnywhere() && level6MovedToward(heldWas)){"));
   assert.ok(has('if(was && !was.gone && was.suit === cards.suit) hit = heldWas;'));
-  // peg laundry story: letting go while carrying puts the garment in
+  // peg laundry story
+  assert.ok(has("if(level6ReleaseAnywhere() && level6MovedToward('peg-step-'+laundryStory.idx)){"));
   assert.ok(has("if(done===heldId){ laundryPegPlace({ x:cursorX, y:cursorY }); return; }"));
-  // shared drop code (rack layout, Christmas tree): no target under the hand → the right target
-  assert.ok(has('if(!onPlate) onPlate = level6AnywhereTarget(heldItem, targets);'));
-  assert.ok(has('else if(isXmas6Game()&&level6ReleaseAnywhere()) xmas5Settle(L,want,null,null);'));
+  // shared drop code (rack layout, Christmas tree)
+  assert.ok(has('if(!onPlate && level6MovedToward(heldItem)) onPlate = level6AnywhereTarget(heldItem, targets);'));
+  assert.ok(has('else if(isXmas6Game()&&level6ReleaseAnywhere()&&level6MovedToward(item)) xmas5Settle(L,want,null,null);'));
 });
 
 test('v153 source wiring: nothing about detection or timing was changed', () => {
@@ -92,9 +102,10 @@ async function play(t, task, opts = {}){
       }
       const l = qa.level67Layout(), W = l.canvas.width, H = l.canvas.height;
       const gap = { closed: 0.42 * SCALE, open: 0.85 * SCALE };
+      const out0 = {};
       const state = () => {
         const s = qa.level6ToolState(), g = qa.state();
-        const o = { held: !!s.held, correct: s.correctCount, wrong: g.wrongCount, score: g.score };
+        const o = { held: !!s.held, correct: s.correctCount, wrong: g.wrongCount, score: g.score, toward: s.toward.ok };
         if(task === 'peg'){ const p = qa.laundryPeg.state(); o.carrying = p.carrying; o.placed = p.placed; o.anim = qa.laundryStory.state().anim; }
         if(task === 'xmastree'){ const x = qa.xmasStory.state(); o.anim = x.anim; o.auto = x.autoReps; }
         if(task === 'flowers') o.flowers = qa.flowers.state().placed;
@@ -110,21 +121,30 @@ async function play(t, task, opts = {}){
         }
         return state();
       };
-      let from, away, dst = null;
+      const toward = opts.mode !== 'away';
+      let from, away, via = null, dst = null;
       if(task === 'peg'){ const pts = qa.laundryPeg.points(); from = pts.src; dst = pts.dst;
-        away = { x: (pts.src.x + pts.dst.x) / 2, y: Math.min(pts.src.y, pts.dst.y) - H * 0.14 }; }
-      else if(task === 'flowers'){ const fl = qa.flowers.state(); from = fl.palette[1]; away = { x: W * 0.14, y: fl.box.zoneBottom + 70 }; }
-      else if(task === 'xmastree'){ from = qa.xmasStory.l5().item; away = { x: W * 0.12, y: H * 0.45 }; }
-      else if(task === 'rack'){ from = l.items[0]; away = { x: W * 0.10, y: H * 0.30 }; }
+        away = toward ? { x: (pts.src.x + pts.dst.x) / 2, y: Math.min(pts.src.y, pts.dst.y) - H * 0.14 }
+          : { x: pts.src.x - (pts.dst.x - pts.src.x) * 0.35, y: pts.src.y - H * 0.10 }; }
+      else if(task === 'flowers'){ const fl = qa.flowers.state(); from = fl.palette[1];
+        away = toward ? { x: W * 0.14, y: fl.box.zoneBottom + 70 } : { x: from.x - 90, y: from.y + 45 }; }
+      else if(task === 'xmastree'){ from = qa.xmasStory.l5().item;
+        // towards (tall screen): up the left edge, beside the tree; away: along the table at the bottom
+        away = toward ? { x: W * 0.06, y: H * 0.25 } : { x: W * 0.10, y: H * 0.62 };
+        via = toward ? { x: W * 0.05, y: H * 0.86 } : null;
+        out0.onTree = qa.xmasStory.onTree(away.x, away.y); }
+      else if(task === 'rack'){ from = l.items[0]; away = toward ? { x: W * 0.10, y: H * 0.30 } : { x: W * 0.10, y: H * 0.86 }; }
       else{
         from = l.items.find(it => it.type === (opts.pick || 'card')) || l.items.find(it => it.type !== 'card_other') || l.items[0];
-        away = { x: W * 0.42, y: H * 0.14 };
+        const z = l.targets[0], sgn = z.x > from.x ? 1 : -1;
+        away = toward ? { x: from.x + (z.x - from.x) * 0.45, y: H * 0.14 } : { x: from.x - sgn * W * 0.12, y: H * 0.16 };
       }
+      if(!via) via = { x: (from.x + away.x) / 2, y: (from.y + away.y) / 2 };
       const zones = (l.targets || []).map(z => ({ x: z.x, y: z.y, w: z.w, h: z.h }));
-      const out = { away, zones, dst, pickedType: from.type || '' };
+      const out = { ...out0, away, zones, dst, pickedType: from.type || '' };
       out.arm = walk(from, 'open', 16);
       out.grasp = walk(from, 'closed', 18);
-      walk({ x: (from.x + away.x) / 2, y: (from.y + away.y) / 2 }, 'closed', 5);
+      walk(via, 'closed', 5);
       out.carry = walk(away, 'closed', 8);
       out.lost = walk(away, 'none', 70);          // 2.3 s without a hand
       out.back = walk(away, 'closed', 4);
@@ -136,40 +156,54 @@ async function play(t, task, opts = {}){
 }
 
 for(const [task, name] of [['cards', 'playing cards'], ['mahjong', 'mahjong']]){
-  test(`v153 e2e: Level 6 ${name} — letting go outside the 放牌區 still counts; an unseen hand never places`, async t => {
+  test(`v153 e2e: Level 6 ${name} — letting go on the way to the 放牌區 counts; an unseen hand never places`, async t => {
     const r = await play(t, task); if(!r) return;
     const { out, errors } = r;
     const z = out.zones[0];
     assert.ok(Math.abs(out.away.x - z.x) > z.w / 2 + 40, 'the hand lets go well outside the area');
     assert.equal(out.grasp.held, true);
     assert.equal(out.carry.correct, 0);
+    assert.equal(out.carry.toward, true);
     assert.equal(out.lost.correct, 0, 'nothing is placed while the camera cannot see the hand');
     assert.equal(out.lost.held, true);
     assert.equal(out.open.held, false);
-    assert.equal(out.open.correct, 1, 'letting go anywhere takes the card / tiles');
+    assert.equal(out.open.correct, 1, 'letting go on the way takes the card / tiles');
     assert.equal(out.open.wrong, 0);
     assert.ok(out.open.score > 0);
     assert.deepEqual(errors, []);
   });
+
+  test(`v153 e2e: Level 6 ${name} — a hand that moved away from the 放牌區 and lets go is not counted (as before), and not marked wrong`, async t => {
+    const r = await play(t, task, { mode: 'away' }); if(!r) return;
+    const { out, errors } = r;
+    assert.equal(out.grasp.held, true);
+    assert.equal(out.carry.toward, false);
+    assert.equal(out.open.held, false);
+    assert.equal(out.open.correct, 0);
+    assert.equal(out.open.wrong, 0);
+    assert.deepEqual(errors, []);
+  });
 }
 
-test('v153 e2e: Level 6 playing cards — a card of another suit let go outside the area goes back quietly (not taken, not counted as a miss)', async t => {
+test('v153 e2e: Level 6 playing cards — a card of another suit let go on the way goes back quietly (not taken, not counted as a miss)', async t => {
   const r = await play(t, 'cards', { pick: 'card_other' }); if(!r) return;
   const { out, errors } = r;
   assert.equal(out.pickedType, 'card_other');
   assert.equal(out.grasp.held, true);
+  assert.equal(out.carry.toward, true);
   assert.equal(out.open.held, false);
   assert.equal(out.open.correct, 0);
   assert.equal(out.open.wrong, 0);
   assert.deepEqual(errors, []);
 });
 
-test('v153 e2e: Level 6 flowers — a flower let go below the planter is put into the planter, with no "try again"', async t => {
+test('v153 e2e: Level 6 flowers — a flower lifted towards the planter and let go below it is put into the planter, with no "try again"', async t => {
   const r = await play(t, 'flowers'); if(!r) return;
   const { out, errors } = r;
   const z = out.zones[0];
   assert.ok(out.away.y > z.y + z.h / 2 + 30, 'the hand lets go below the planter area');
   assert.equal(out.grasp.held, true);
+  assert.equal(out.carry.toward, true);
   assert.equal(out.lost.flowers, 0);
   assert.equal(out.open.flowers, 1);
   assert.equal(out.open.correct, 1);
@@ -177,12 +211,23 @@ test('v153 e2e: Level 6 flowers — a flower let go below the planter is put int
   assert.deepEqual(errors, []);
 });
 
-test('v153 e2e: Level 6 peg laundry (story) — relaxing the peg on the way puts the garment in; a lost hand keeps it', async t => {
+test('v153 e2e: Level 6 flowers — a flower moved away from the planter and let go is not put in (as before)', async t => {
+  const r = await play(t, 'flowers', { mode: 'away' }); if(!r) return;
+  const { out, errors } = r;
+  assert.equal(out.grasp.held, true);
+  assert.equal(out.carry.toward, false);
+  assert.equal(out.open.flowers, 0);
+  assert.equal(out.open.correct, 0);
+  assert.deepEqual(errors, []);
+});
+
+test('v153 e2e: Level 6 peg laundry (story) — relaxing the peg on the way to the washer puts the garment in; a lost hand keeps it', async t => {
   const r = await play(t, 'peg'); if(!r) return;
   const { out, errors } = r;
   assert.ok(Math.hypot(out.away.x - out.dst.x, out.away.y - out.dst.y) > out.dst.r * 1.6, 'well away from the washer');
   assert.equal(out.grasp.carrying, true);
   assert.equal(out.carry.placed, 0);
+  assert.equal(out.carry.toward, true);
   assert.equal(out.lost.carrying, true, 'a lost hand keeps the garment');
   assert.equal(out.lost.placed, 0);
   assert.equal(out.back.carrying, true);
@@ -193,12 +238,24 @@ test('v153 e2e: Level 6 peg laundry (story) — relaxing the peg on the way puts
   assert.deepEqual(errors, []);
 });
 
-test('v153 e2e: Level 6 peg laundry (rack layout) — relaxing the peg away from the rack hangs the garment', async t => {
+test('v153 e2e: Level 6 peg laundry (story) — relaxing the peg after moving away from the washer keeps the garment with the hand (as before)', async t => {
+  const r = await play(t, 'peg', { mode: 'away' }); if(!r) return;
+  const { out, errors } = r;
+  assert.equal(out.grasp.carrying, true);
+  assert.equal(out.carry.toward, false);
+  assert.equal(out.open.carrying, true, 'the garment stays with the hand, ready to be carried on');
+  assert.equal(out.open.placed, 0);
+  assert.equal(out.open.wrong, 0);
+  assert.deepEqual(errors, []);
+});
+
+test('v153 e2e: Level 6 peg laundry (rack layout) — a peg that went towards the rack and is relaxed beside it hangs the garment', async t => {
   const r = await play(t, 'rack'); if(!r) return;
   const { out, errors } = r;
-  const z = out.zones.find(v => v) || out.zones[0];
+  const z = out.zones[0];
   assert.ok(out.away.x < z.x - z.w / 2 - 40, 'the hand lets go beside the rack');
   assert.equal(out.grasp.held, true);
+  assert.equal(out.carry.toward, true);
   assert.equal(out.lost.correct, 0);
   assert.equal(out.open.held, false);
   assert.equal(out.open.correct, 1);
@@ -206,14 +263,37 @@ test('v153 e2e: Level 6 peg laundry (rack layout) — relaxing the peg away from
   assert.deepEqual(errors, []);
 });
 
-test('v153 e2e: Level 6 Christmas tree — letting go beside the tree hangs the decoration as a normal move', async t => {
-  const r = await play(t, 'xmastree'); if(!r) return;
+test('v153 e2e: Level 6 peg laundry (rack layout) — a peg that never went towards the rack: the garment is set down where it is (as before)', async t => {
+  const r = await play(t, 'rack', { mode: 'away' }); if(!r) return;
   const { out, errors } = r;
+  assert.equal(out.grasp.held, true);
+  assert.equal(out.carry.toward, false);
+  assert.equal(out.open.held, false);
+  assert.equal(out.open.correct, 0);
+  assert.equal(out.open.wrong, 0);
+  assert.deepEqual(errors, []);
+});
+
+test('v153 e2e: Level 6 Christmas tree (tall screen) — lifted towards the tree and let go beside it: hung as a normal move', async t => {
+  const r = await play(t, 'xmastree', { viewport: { width: 820, height: 1180 } }); if(!r) return;
+  const { out, errors } = r;
+  assert.equal(out.onTree, false, 'the hand lets go beside the tree');
   assert.equal(out.carry.correct, 0);
+  assert.equal(out.carry.toward, true);
   assert.equal(out.lost.correct, 0);
   assert.equal(out.open.correct, 1);
   assert.equal(out.open.score, 10);
   assert.equal(out.open.auto, 0, 'counted as the patient\'s own move');
+  assert.equal(out.open.wrong, 0);
+  assert.deepEqual(errors, []);
+});
+
+test('v153 e2e: Level 6 Christmas tree — moved along the table away from the tree and let go: the decoration stays there (as before)', async t => {
+  const r = await play(t, 'xmastree', { mode: 'away' }); if(!r) return;
+  const { out, errors } = r;
+  assert.equal(out.onTree, false);
+  assert.equal(out.carry.toward, false);
+  assert.equal(out.open.correct, 0);
   assert.equal(out.open.wrong, 0);
   assert.deepEqual(errors, []);
 });
