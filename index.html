@@ -4428,18 +4428,25 @@ function isSupermarketTheme(){ return isShoulderFlexionLevel() && state.theme===
    但動作用 Level 5 嘅做法：揸拳頭攞起件貨，擺去着燈嗰度，打開隻手放低。
    攞起同放手用返 Level 5 啤牌／麻雀嗰個 picker，門檻同時間完全冇改。
    喺第二度打開手：件貨靜靜返去原位，冇扣分、冇錯誤聲，再攞一次就得。
-   「攞購物車」同「攞返環保袋」揸一下拳頭就得（冇嘢要放低）。
+   「攞購物車」：揸拳頭揸住，再打開隻手先算攞到（每一下都要放手）。
+   八達通同環保袋：病人手上揸住真嘅卡同袋，嗰幾步唔睇手形，隻手去到就得。
    畫面一次只出一句：未攞起就講攞乜，攞起咗就講放去邊。 */
 function isShop5Game(){ return state.level==='5' && state.theme==='supermarket' && !research.active; }
 function shop5Flip(){ return isShop5Game() && affectedSideSign()<0; }   // 左患側：成個場景左右調轉
-const shop5 = { carrying:false, stepIdx:-1, pct:0, dropFrom:null, placed:0, lastAt:null, backs:0, onDst:false, pts:null };
+const shop5 = { carrying:false, stepIdx:-1, pct:0, dropFrom:null, placed:0, lastAt:null, backs:0, onDst:false, pts:null, realAt:0 };
+/* 八達通同環保袋：治療師會畀病人揸住真嘅卡同袋，所以呢幾步唔睇手形——
+   唔使揸拳頭、亦唔使打開手；隻手去到着燈嗰度就得。其餘每一步都要打開隻手先算放低。 */
+const SHOP5_REAL_PROPS = { octopus:1, givebag:1, takebag:1 };
+const SHOP5_REAL_STAY_MS = 500, SHOP5_REAL_ARRIVE_MS = 200;
+function shop5RealProp(st){ return !!(st&&st.kind==='rep'&&SHOP5_REAL_PROPS[st.action]); }
 const SHOP5_ITEM_EN = { apple:'an apple', orange:'an orange', soysauce:'the soy sauce', milk:'the milk', choysum:'the choy sum',
   eggs:'the eggs', rice:'the rice', fish:'the fish', toiletpaper:'the toilet paper' };
 function shop5StepText(s){
   const it=SHOP_ITEMS[s.item]||{}, name=it.label||'', one='一'+(it.unit||'件')+name, en=SHOP5_ITEM_EN[s.item]||'it';
   const t=(pick,place,pickEn,placeEn)=>({ pick, place, pickEn, placeEn,
-    say:place?pick+'，'+place:'揸拳頭，'+pick, sayEn:placeEn?pickEn+', then '+placeEn.charAt(0).toLowerCase()+placeEn.slice(1):'Make a fist: '+pickEn.charAt(0).toLowerCase()+pickEn.slice(1) });
-  if(s.action==='cart') return t('攞架購物車','','Take a trolley','');
+    say:place?pick+'，'+place:pick, sayEn:placeEn?pickEn+', then '+placeEn.charAt(0).toLowerCase()+placeEn.slice(1):pickEn });
+  // 攞購物車：揸拳頭揸住手柄，再打開隻手先算攞到（每一下都要放手）
+  if(s.action==='cart'){ const c=t('攞架購物車','打開隻手','Take a trolley','Open your hand'); c.say='揸拳頭攞架購物車，再打開隻手'; c.sayEn='Make a fist to take a trolley, then open your hand'; return c; }
   if(s.action==='take') return t('攞'+one,'放入購物車','Pick up '+en,'Put it into the trolley');
   if(s.action==='unload') return t('攞起'+name,'放上收銀枱','Pick up '+en,'Put it on the counter');
   if(s.action==='octopus') return t('攞起八達通','拍落讀卡器','Pick up the Octopus card','Tap it on the reader');
@@ -11185,6 +11192,13 @@ function renderSceneOptionBars(){
     });
     syncBar();
     slot.appendChild(bar);
+    if(isShop5Game()){   // 畀治療師睇嘅一句
+      const note=document.createElement('div');
+      note.dataset.shop5RealNote='1';
+      note.style.cssText='margin-top:6px;font-size:13px;font-weight:600;line-height:1.4;color:#5a4a36';
+      note.textContent=dealText('八達通同環保袋：可以畀病人揸住真嘅卡同袋。嗰幾下唔使揸拳頭，亦唔使打開手。','Octopus card and shopping bag: the patient may hold a real card and bag. Those steps need no fist and no open hand.');
+      slot.appendChild(note);
+    }
   }
   if(id==='laundry'&&(state.level==='3'||state.level==='4')&&!research.active){
     // v139 洗衫晾衫：今次洗幾多件衫（少／中／多）；決定故事總抬手次數
@@ -23896,7 +23910,7 @@ function laundryStory5Carry(L, pts){
 /* v153 Level 5「去超市買餸」：攞起、放低用返同一個 picker（同 Level 5「洗衫晾衫」一樣） */
 function shop5Reset(){
   shop5.carrying=false; shop5.stepIdx=-1; shop5.pct=0; shop5.dropFrom=null; shop5.placed=0;
-  shop5.lastAt=null; shop5.backs=0; shop5.onDst=false; shop5.pts=null;
+  shop5.lastAt=null; shop5.backs=0; shop5.onDst=false; shop5.pts=null; shop5.realAt=0;
 }
 function shop5Setup(){ resetSupermarketStory(); shop5Reset(); beginSupermarketStory(); }
 // 場景座標（以右患側計）→ 畫面座標：左患側左右對調
@@ -23913,7 +23927,7 @@ function shop5Zone(dst){
 function shop5Place(from){
   const st=shopCurrentStep();
   if(!st||st.kind!=='rep'||shopStory.anim.phase!=='idle') return false;
-  shop5.carrying=false; shop5.pct=0; shop5.placed++; shop5.lastAt=null; shop5.onDst=false;
+  shop5.carrying=false; shop5.pct=0; shop5.placed++; shop5.lastAt=null; shop5.onDst=false; shop5.realAt=0;
   shop5.dropFrom=from?{ x:shop5Flip()?gameCanvas.width-from.x:from.x, y:from.y }:null;
   picker.reset();
   updatePublicPatientVoiceGuide({phase:'drop'});
@@ -23925,24 +23939,33 @@ function shop5Update(){
   if(!shopStory.active) beginSupermarketStory();
   const st=shopCurrentStep();
   if(shop5.stepIdx!==shopStory.idx){
-    shop5.stepIdx=shopStory.idx; shop5.carrying=false; shop5.lastAt=null; shop5.onDst=false; shop5.dropFrom=null; picker.reset();
+    shop5.stepIdx=shopStory.idx; shop5.carrying=false; shop5.lastAt=null; shop5.onDst=false; shop5.dropFrom=null; shop5.realAt=0; picker.reset();
   }
   shop5.pct=0;
   if(!st||st.kind!=='rep'||shopStory.anim.phase!=='idle'){ picker.pct=0; return; }   // 過場／動畫期間唔接受攞
   const pts=shop5ScreenPts();
   if(!pts) return;
   const id='shop5-step-'+shopStory.idx;
+  if(shop5RealProp(st)){ shop5RealUpdate(pts,id); return; }
   if(!shop5.carrying){
     picker.poll([{ id, x:pts.src.x, y:pts.src.y, r:pts.src.r, label:'貨品' }], null);
     shop5.pct=picker.pct;
     if(picker.heldId===id){
-      if(!pts.dst){ shop5Place(pts.src); return; }   // 攞購物車／攞返環保袋：揸一下拳頭就得
       shop5.carrying=true; shop5.lastAt=null; shop5.onDst=false;
       playShopDing();
     }
     return;
   }
-  const held={ id, x:cursorX, y:cursorY, r:Math.min(gameCanvas.width,gameCanvas.height)*0.10, label:'貨品' }, zone=shop5Zone(pts.dst);
+  const held={ id, x:cursorX, y:cursorY, r:Math.min(gameCanvas.width,gameCanvas.height)*0.10, label:'貨品' };
+  if(!pts.dst){   // 攞購物車：揸住之後，喺邊度打開隻手都算攞到
+    shop5.onDst=true;
+    const done=picker.poll([held], null);
+    shop5.pct=picker.pct;
+    if(done===id) shop5Place(pts.src);
+    else if(!picker.heldId){ shop5.carrying=false; shop5.lastAt=null; }
+    return;
+  }
+  const zone=shop5Zone(pts.dst);
   shop5.onDst=cursorX>=0&&handDetected&&heldItemTouchesZone(held,zone,level5EasyReach());
   const out=picker.poll([held], zone);
   shop5.pct=picker.pct;
@@ -23950,6 +23973,34 @@ function shop5Update(){
   else if(out==='__invalid__'||!picker.heldId){   // 喺第二度打開咗手：件貨返去原位，再攞一次就得（冇扣分、冇錯誤聲）
     shop5.carrying=false; shop5.lastAt=null; shop5.backs++;
   }
+}
+/* 揸住真八達通／真環保袋嗰幾步：唔睇手形，隻手去到就得；一路都唔會跌返落去 */
+function shop5RealUpdate(pts,id){
+  const now=nowMs(), seen=cursorX>=0&&handDetected&&!detectionHeldGrace;
+  if(!shop5.carrying){
+    const touching=seen&&!!nearestItem([{ id, x:pts.src.x, y:pts.src.y, r:pts.src.r, label:'貨品' }]);
+    if(!pts.dst){   // 攞返環保袋：隻手喺個袋度停一停
+      if(touching){
+        if(!shop5.realAt) shop5.realAt=now;
+        shop5.pct=Math.min(1,(now-shop5.realAt)/SHOP5_REAL_STAY_MS);
+        if(now-shop5.realAt>=SHOP5_REAL_STAY_MS) shop5Place(pts.src);
+      }else if(seen) shop5.realAt=0;   // 鏡頭一時睇唔到手：唔會由頭計過
+      return;
+    }
+    if(touching){   // 隻手掂到就跟住隻手
+      shop5.carrying=true; shop5.lastAt=null; shop5.onDst=false; shop5.realAt=0;
+      picker.heldId=id; picker.hoverId=id;
+      playShopDing();
+    }
+    return;
+  }
+  picker.heldId=id; picker.hoverId=id; picker.pct=0;   // 隻手圖案保持「攞住」
+  const held={ id, x:cursorX, y:cursorY, r:Math.min(gameCanvas.width,gameCanvas.height)*0.10, label:'貨品' };
+  shop5.onDst=seen&&heldItemTouchesZone(held,shop5Zone(pts.dst),level5EasyReach());
+  if(shop5.onDst){
+    if(!shop5.realAt) shop5.realAt=now;
+    if(now-shop5.realAt>=SHOP5_REAL_ARRIVE_MS) shop5Place({ x:cursorX, y:cursorY });
+  }else if(seen) shop5.realAt=0;
 }
 function shop5Render(ctx){
   const cw=gameCanvas.width, ch=gameCanvas.height;
@@ -23963,6 +24014,7 @@ function shop5Render(ctx){
 function shop5PromptText(){
   const st=shopCurrentStep();
   if(!st||st.kind!=='rep'||shopStory.anim.phase!=='idle') return '';
+  if(shop5RealProp(st)) return shop5.carrying?'擺去着燈嗰度':'隻手去着燈嗰度';   // 揸住真卡／真袋：唔講揸拳頭、打開手
   if(shop5.carrying) return shop5.onDst?'打開隻手':'擺去着燈嗰度';
   return picker.hoverId?'揸拳頭':'隻手去着燈嗰度';
 }
@@ -23977,7 +24029,12 @@ function shop5PromptText(){
    喺第二度放手：點心靜靜返去原位，冇扣分、冇錯誤聲，再攞一次就得。
    預設仍然係原本玩法；喺設定頁「點心玩法」揀「茶樓」先會玩呢個。 */
 const TEA_SERVE_NAMES = [['婆婆','Grandma'],['公公','Grandpa'],['媽媽','Mum'],['弟弟','The boy']];
-const TEA_SERVE_TRAY = 3, TEA_SERVE_REACT_MS = 1500, TEA_SERVE_FLY_MS = 320;
+/* 轉盤上面每次只出一款點心（就係而家要送嗰款），唔使喺幾籠入面揀；送到之後先出下一款。 */
+const TEA_SERVE_TRAY = 1, TEA_SERVE_REACT_MS = 1500, TEA_SERVE_FLY_MS = 320;
+/* 圓圈大啲，實際收貨範圍都跟住大啲：攞嗰個圈＝蒸籠半徑 × TEA_SERVE_PICK_K；放嗰個圈係屋企人面前一個闊身橢圓。
+   畫出嚟個圈有幾大，入面每一點都真係攞到／放到。 */
+const TEA_SERVE_PICK_K = 1.3;
+const TEA_SERVE_BUBBLE_FONT = 1.3;   // 說話泡泡入面嘅字（以前 0.98）
 /* Level 6 筷子：每次只夾一粒去屋企人隻碗度。呢十二款有單粒點心圖；要用匙羹或者成碟上嘅點心，Level 6 茶樓唔出。 */
 const TEA_SERVE_PIECES = ['hargau','siumai','charsiu_bao','beef_balls','egg_tart','custard_bun','lava_bun','spring_roll','xiao_long_bao','layer_cake','charsiu_puff','sponge_cake'];
 const teaServePieceImgs = {};
@@ -24036,8 +24093,8 @@ function teaServeSetup(){
   resetYumCha(); teaServeReset(); teaServeNewTable();
 }
 /* 茶樓自己嘅排位：屋企人同點心大啲，張枱細啲。
-   由上到下：一行說話泡泡 → 屋企人（枱邊遮住下面兩成）→ 佢哋面前嘅位（Level 5 一籠／Level 6 一隻碗）→ 轉盤上面三籠。
-   要攞嗰三籠唔好貼住畫面最底（底部難偵測）。 */
+   由上到下：一行說話泡泡 → 屋企人（枱邊遮住下面兩成）→ 佢哋面前嘅位（Level 5 一籠／Level 6 一隻碗）→ 轉盤上面一款點心（喺正中）。
+   要攞嗰款唔好貼住畫面最底（底部難偵測）。 */
 function teaServeGeometry(cw,ch){
   const land=cw>=ch, bowls=teaServeBowls();
   const g=yumChaGeometry(cw,ch);
@@ -24051,7 +24108,7 @@ function teaServeGeometry(cw,ch){
   }
   g.scx=g.sx+g.sw/2;
   const n=YUM_CHA_FAMILY.length, sw=g.sw;
-  const bubH=g.font*2.35, headTop=g.top+bubH;   // 屋企人個頭上面留一行畀說話泡泡
+  const bubH=g.font*2.62, headTop=g.top+bubH;   // 屋企人個頭上面留一行畀說話泡泡
   const lowMax=land?ch*0.895:Math.min(g.sceneBottom-g.pad*0.3,ch*0.795);
   const slotW=sw*0.96/n, memberX=i=>g.sx+sw*0.02+slotW*(i+0.5);
   let fh=Math.max(30,Math.min((lowMax-headTop)/2.02,slotW*1.12/0.76));
@@ -24074,11 +24131,13 @@ function teaServeGeometry(cw,ch){
     fh=Math.max(30,fh*(lowMax-headTop)/(y+r-headTop));
   }
   const gap=Math.min(sw*0.31,L.r*2.25);
+  // 放低嗰個圈：闊身橢圓，頂部啱啱喺下巴下面（唔遮面），中心喺枱邊對落少少
+  g.ringRx=Math.min(slotW*0.62,fh*0.56); g.ringRy=fh*0.42; g.ringDy=fh*0.26;
   g.bubH=bubH; g.slotW=slotW; g.fh=fh; g.ds=fh*0.46; g.bowlW=fh*0.52;   // ds：Level 5 送到屋企人面前嗰籠幾大
   g.tableTop=L.tableTop; g.tableRx=L.tableRx; g.tableRy=L.tableRy; g.tableCy=L.tableCy; g.members=L.members;
-  // 玻璃轉盤縮細，啱啱托住三籠點心
-  g.bigX=g.scx; g.bigH=L.r*2.0; g.bigY=L.y+L.r*0.05; g.bigW=(gap+L.r*1.35)/0.78;
-  return { g, r:L.r, y:L.y, bowls, x:i=>g.scx+(i-(TEA_SERVE_TRAY-1)/2)*gap };
+  // 玻璃轉盤縮細，啱啱托住轉盤上面嘅點心
+  g.bigX=g.scx; g.bigH=L.r*2.0; g.bigY=L.y+L.r*0.05; g.bigW=((TEA_SERVE_TRAY-1)/2*gap+L.r*1.35)/0.78;
+  return { g, r:L.r, pr:L.r*TEA_SERVE_PICK_K, y:L.y, bowls, x:i=>g.scx+(i-(TEA_SERVE_TRAY-1)/2)*gap };
 }
 /* 送到之後擺喺邊：Level 5 係一籠擺喺佢面前；Level 6 係一粒坐喺佢隻碗入面（y＝粒點心個底）。
    婆婆、公公每枱食兩款：total＝佢而家有幾多件，兩件就左右並排。 */
@@ -24100,14 +24159,26 @@ function teaServeWanted(G){
 }
 function teaServeMemberName(member){ const n=TEA_SERVE_NAMES[member]||TEA_SERVE_NAMES[0]; return dealText(n[0],n[1]); }
 function teaServeOrderText(w){
-  return w?dealText(TEA_SERVE_NAMES[w.member][0]+'想食'+w.dish.zh,TEA_SERVE_NAMES[w.member][1]+' would like '+w.dish.en):'';
+  return w?dealText('我想食'+w.dish.zh,'I would like '+w.dish.en):'';   // 泡泡喺邊個頭上面，就係邊個講；句子短啲，字可以大啲
 }
-/* 想食嗰位屋企人成個人連面前個位都收貨（闊啲、鬆啲；頂部連埋頭上面半行） */
+/* 想食嗰位屋企人成個人連面前個位都收貨（闊啲、鬆啲；頂部連埋頭上面半行；下面包晒成個放低圈） */
+function teaServeRing(G,member){
+  const g=G.g, m=g.members[member], lim=g.ringRx*1.10+g.pad*0.3;
+  // 最左／最右嗰位：個圈向入少少，唔好畫出界
+  return { x:Math.max(g.sx+lim,Math.min(g.sx+g.sw-lim,m.x)), y:m.edge+g.ringDy, rx:g.ringRx, ry:g.ringRy };
+}
 function teaServeZone(G,member){
-  const g=G.g, m=g.members[member];
-  const top=m.bottom-m.h-g.bubH*0.5, bottom=m.placeBottom+g.fh*0.04;
-  return { type:'tea_serve', x:m.x, y:(top+bottom)/2, w:g.slotW*0.98, h:bottom-top };
+  const g=G.g, m=g.members[member], ring=teaServeRing(G,member);
+  const top=m.bottom-m.h-g.bubH*0.5;
+  const bottom=Math.max(m.placeBottom+g.fh*0.04,ring.y+ring.ry*1.10);
+  const left=Math.min(m.x-g.slotW*0.55,ring.x-ring.rx*1.10), right=Math.max(m.x+g.slotW*0.55,ring.x+ring.rx*1.10);
+  return { type:'tea_serve', x:(left+right)/2, y:(top+bottom)/2, w:right-left, h:bottom-top };
 }
+/* 隻手／筷子尖仲喺轉盤嗰籠點心上面：未算送到（要離開蒸籠先放低），所以冇得原地攞起又原地放低 */
+function teaServeOverTray(G,w){
+  return cursorX>=0&&Math.hypot(cursorX-w.x,cursorY-w.y)<=G.r*0.95;
+}
+const TEA_SERVE_NO_ZONE={ type:'tea_serve', x:-1e6, y:-1e6, w:1, h:1 };
 function teaServeDeliver(w,from){
   const now=nowMs();
   let k=0; yumCha.delivered.forEach(d=>{ if(d.member===w.member) k++; });
@@ -24158,15 +24229,15 @@ function teaServeUpdate(){
   }
   const G=teaServeGeometry(gameCanvas.width,gameCanvas.height), w=teaServeWanted(G);
   if(!w) return;
-  // 每張單只講一次：「婆婆想食蝦餃。」（10 秒冇動作會再讀）
+  // 每張單只講一次：「我想食蝦餃。」（10 秒冇動作會再讀）
   if(T.spokenKey!==w.id){
     T.spokenKey=w.id;
     try{ stepSay(teaServeOrderText(w)+dealText('。','.')); }catch(e){}
   }
-  const zone=teaServeZone(G,w.member);
+  const zone=picker.heldId&&teaServeOverTray(G,w)?TEA_SERVE_NO_ZONE:teaServeZone(G,w.member);
   if(!picker.heldId){
     T.carrying=false;
-    picker.poll([{ id:w.id, x:w.x, y:w.y, r:G.r, label:w.dish.zh }], zone);
+    picker.poll([{ id:w.id, x:w.x, y:w.y, r:G.pr, label:w.dish.zh }], zone);
     T.pct=picker.pct;
     if(picker.heldId===w.id){ T.carrying=true; T.lastAt=null; }
     return;
@@ -24197,10 +24268,10 @@ function teaServeHeldPoint(){
   if(cursorX>=0&&cursorY>=0&&handDetected){ teaServe.lastAt={ x:cursorX, y:cursorY }; return teaServe.lastAt; }
   return teaServe.lastAt;   // 鏡頭一時睇唔到手：點心留喺最後見到嘅位置
 }
-function drawTeaServeRing(ctx,x,y,r,m){
-  const pulse=0.5+0.5*Math.sin(nowMs()/190), rr=r*(1.02+0.08*pulse);
+function drawTeaServeRing(ctx,x,y,r,m,ry){
+  const pulse=0.5+0.5*Math.sin(nowMs()/190), k=1.02+0.08*pulse;
   ctx.save();
-  ctx.beginPath(); ctx.arc(x,y,rr,0,Math.PI*2);
+  ctx.beginPath(); ctx.ellipse(x,y,r*k,(ry||r)*k,0,0,Math.PI*2);
   ctx.fillStyle='rgba(255,226,122,'+(0.16+0.16*pulse)+')'; ctx.fill();
   ctx.setLineDash([m*0.03,m*0.018]);
   ctx.lineWidth=Math.max(6,m*0.011); ctx.strokeStyle='rgba(255,255,255,0.95)'; ctx.stroke();
@@ -24211,7 +24282,7 @@ function drawTeaServeRing(ctx,x,y,r,m){
 function teaServeBubbleBox(ctx,G,member,text,pic){
   const g=G.g, m=g.members[member], f=g.font;
   ctx.save();
-  ctx.font='900 '+Math.round(f*0.98)+'px "PingFang TC","Noto Sans TC",sans-serif';
+  ctx.font='900 '+Math.round(f*TEA_SERVE_BUBBLE_FONT)+'px "PingFang TC","Noto Sans TC",sans-serif';
   const tw=ctx.measureText(text||'').width;
   ctx.restore();
   const h=g.bubH-f*0.62, ps=pic?h*0.94:0;
@@ -24232,7 +24303,7 @@ function drawTeaServeBubble(ctx,G,box,text,dishId,edge){
   if(dishId&&box.ps) yumChaSprite(ctx,dishId,x0+box.ps/2,box.y,box.ps,1);
   if(text){
     ctx.fillStyle='#B3402A'; ctx.textAlign='left'; ctx.textBaseline='middle';
-    ctx.font='900 '+Math.round(f*0.98)+'px "PingFang TC","Noto Sans TC",sans-serif';
+    ctx.font='900 '+Math.round(f*TEA_SERVE_BUBBLE_FONT)+'px "PingFang TC","Noto Sans TC",sans-serif';
     ctx.fillText(text,x0+box.ps+(box.ps?f*0.25:0),box.y+box.h*0.04,box.tw);
   }
   ctx.restore();
@@ -24303,9 +24374,8 @@ function teaServeRender(ctx){
   const totals=YUM_CHA_FAMILY.map(()=>0);
   yumCha.delivered.forEach(d=>{ totals[d.member]++; });
   if(w&&T.carrying){
-    const m=g.members[w.member];
-    if(G.bowls) drawTeaServeRing(ctx,m.x,m.spotY+g.bowlW*0.12,g.bowlW*0.66,m0);
-    else{ const s=teaServeSpot(G,w.member,totals[w.member],totals[w.member]+1); drawTeaServeRing(ctx,s.x,s.y,g.ds*0.62,m0); }
+    const ring=teaServeRing(G,w.member);
+    drawTeaServeRing(ctx,ring.x,ring.y,ring.rx,m0,ring.ry);
   }
   if(G.bowls) g.members.forEach(m=>drawTeaServeBowl(ctx,m.x,m.spotY,g.bowlW,'back'));
   // 已經送到嘅點心（啱啱送到嗰件由隻手／筷子飛過去）。Level 5：成籠擺喺面前；Level 6：一粒坐喺碗入面
@@ -24328,7 +24398,7 @@ function teaServeRender(ctx){
       teaServePiece(ctx,flying.dd.id,T.last.from.x+(s.x-T.last.from.x)*e,T.last.from.y+(ty-T.last.from.y)*e,pw*(1.3-0.3*e));
     }else yumChaSprite(ctx,flying.dd.id,T.last.from.x+(s.x-T.last.from.x)*e,T.last.from.y+(s.y-T.last.from.y)*e,G.r*1.7+(g.ds-G.r*1.7)*e,1);
   }
-  // 轉盤上面嘅點心：要攞嗰款着燈；其餘嗰啲淡啲，等陣先輪到。Level 6 夾走一粒，成籠仲喺轉盤度
+  // 轉盤上面嘅點心：每次只得要攞嗰款，着燈。Level 6 夾走一粒，成籠仲喺轉盤度
   for(let i=0;i<TEA_SERVE_TRAY;i++){
     const slot=T.tray[i];
     if(slot==null) continue;
@@ -24339,10 +24409,10 @@ function teaServeRender(ctx){
     const a=clamp01((now-T.trayAt[i])/260);
     if(a<=0) continue;
     const x=G.x(i), y=G.y;
-    if(isWant&&!T.carrying) drawTeaServeRing(ctx,x,y,G.r*1.12,m0);
+    if(isWant&&!T.carrying) drawTeaServeRing(ctx,x,y,G.pr,m0);
     yumChaSprite(ctx,dd.id,x,y,G.r*2*(0.9+0.1*a),a*(isWant||!w?1:0.55));
   }
-  // 一個說話泡泡，喺講嘢嗰位個頭上面：「婆婆想食蝦餃」；收到之後講一句「好味！」
+  // 一個說話泡泡，喺講嘢嗰位個頭上面：「我想食蝦餃」；收到之後講一句「好味！」
   if(w){
     const text=teaServeOrderText(w);
     drawTeaServeBubble(ctx,G,teaServeBubbleBox(ctx,G,w.member,text,true),text,w.dish.id,'#E07B39');
@@ -30481,12 +30551,13 @@ window.__qa = {
       if(!w) return null;
       const kHave=yumCha.delivered.filter(d=>d.member===w.member).length;
       const z=teaServeZone(G,w.member), spot=teaServeSpot(G,w.member,kHave,kHave+1);
-      return { id:w.id, dish:w.dish.zh, member:w.member, who:TEA_SERVE_NAMES[w.member][0], x:w.x, y:w.y, r:G.r, zone:z, spot, text:teaServeOrderText(w),
+      return { id:w.id, dish:w.dish.zh, member:w.member, who:TEA_SERVE_NAMES[w.member][0], x:w.x, y:w.y, r:G.r, pr:G.pr, zone:z, spot,
+        ring:teaServeRing(G,w.member), text:teaServeOrderText(w),
         tray:teaServe.tray.map((slot,i)=>slot==null?null:{ dish:yumCha.table[slot].zh, x:G.x(i), y:G.y }),
         others:G.g.members.map((m,i)=>({ member:i, x:m.x, y:m.spotY })) };
     },
     prompt(){ return teaServePromptText(); },
-    // 排位量度：屋企人、碗、說話泡泡、轉盤上面三籠（畫布像素）
+    // 排位量度：屋企人、碗、說話泡泡、轉盤上面嘅點心（畫布像素）
     layout(){
       const G=teaServeGeometry(gameCanvas.width,gameCanvas.height), g=G.g, w=teaServeWanted(G);
       const say=teaServe.phase==='react'&&teaServe.last?teaServeSayText():'';

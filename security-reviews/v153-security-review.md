@@ -142,3 +142,58 @@ dimsum to the person who wants to eat that dimsum)".
   placed towards the affected side.
 - The single-piece pictures are cut-outs, not newly drawn art. The order sheet still counts in
   baskets ("仲差 N 籠") at Level 6.
+
+# Second follow-up on the same day (still v153, not yet released)
+
+## Requests (therapist, 4 December, late evening)
+1. One dim sum on the table at a time.
+2. Larger circles, so it is easier to pick up from the screen and easier to let go on the screen.
+3. Sideways moves towards the affected side should outnumber moves towards the other side.
+4. Level 5 supermarket: every move ends with the hand opening a little, except the Octopus card
+   and shopping bag moves, where the patient will hold a real card and a real bag.
+5. Speech bubble says "我想食…" instead of "婆婆想食…", with larger words.
+
+## Change
+- Tea house: `TEA_SERVE_TRAY = 1`; pick-up radius and drawn ring are `TEA_SERVE_PICK_K = 1.3`
+  times the basket radius; the put-down ring is an oval (`teaServeRing`) and the accepting area
+  (`teaServeZone`) covers all of it; bubble text is `TEA_SERVE_BUBBLE_FONT = 1.3`; the order line
+  (shown and spoken) is "我想食" + dish.
+- Tea house, one new rule: `teaServeOverTray` / `TEA_SERVE_NO_ZONE`. While the hand or chopstick
+  tip is still on the basket's own place it does not count as delivered. Without it, the larger
+  oval on a landscape tablet reaches the basket and a pick-up would count as a delivery on the
+  spot.
+- Level 5 supermarket: the trolley step now needs a fist and then an opened hand (anywhere).
+  The three card / bag steps (`SHOP5_REAL_PROPS`, `shop5RealUpdate`) ignore the shape of the hand:
+  reaching the lit item attaches it, reaching the lit place for 0.2 s finishes, taking the bag
+  back is 0.5 s at the bag. Nothing drops back in those steps. A note for the therapist is added
+  on the settings page.
+- No layout change for request 3. Measured with simulated hands (sideways move of more than 4 %
+  of the width counts): 10 / 19 / 25 moves towards the affected side against 1 towards the other
+  side for the short / medium / long lists on the department computer and landscape tablet, both
+  sides; 9 / 18 / 24 against 1 on a portrait tablet.
+
+## Not stricter
+- No detection threshold, timing or confidence changed. Pick-up and put-down areas only grew.
+- The two added conditions are the "not on the basket itself" rule above and the opened hand for
+  the trolley, the second one asked for by the therapist. Neither marks anything wrong, plays an
+  error sound or takes points away.
+- `picker.poll`, the carrier, the v151 steady-hand block and the v152 ready ring are not edited.
+  Level 3 / 4 / 6 and the other flow are unchanged; chopsticks stay `dwell`.
+
+## Safety / privacy
+- No new file, permission, network destination, storage key, sound or dependency.
+- The page still does not identify a physical tool and does not measure grip or pinch strength.
+  The real card and bag are not detected; those steps only follow where the hand is.
+- The test-only `teaServe.order()` now also returns the ring sizes; it lives in the test object
+  that is removed from the public build.
+
+## Verification
+- `tests/v153-dimsum-teahouse-serve.test.mjs` (22), `tests/v153-level5-supermarket.test.mjs` (6).
+  Full results in `progress.md`.
+
+## Not verified
+- Simulated hand positions only. No real camera, patient hand, chopsticks, ward tablet, department
+  computer or TV.
+- Whether the camera still finds the hand while it holds a real card or a real bag was not tried.
+- In the Octopus step a hand already resting near the card takes it at once, because the shape of
+  the hand is ignored.

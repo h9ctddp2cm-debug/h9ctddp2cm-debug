@@ -61,7 +61,7 @@ async function playRound(page, opts){
     const c = document.getElementById('gameCanvas');
     const h = (x, y, g, n) => { for (let i = 0; i < n; i++) { qa.setHandAt(x, y, g, !g); window.advanceTime(33, 1); } return qa.shop5.state(); };
     const lost = n => { for (let i = 0; i < n; i++) { qa.clearHand(); window.advanceTime(33, 1); } return qa.shop5.state(); };
-    const out = { first: qa.shop5.state(), steps: [], banners: [], lowest: 0, wrongTried: false, problems: [] };
+    const out = { first: qa.shop5.state(), steps: [], banners: [], lowest: 0, wrongTried: false, problems: [], real: [] };
     for (let k = 0; k < 220; k++) {
       const s = qa.shop5.state(), p = qa.shop5.points();
       if (qa.state().screen !== 'game' || s.rounds >= 1) break;
@@ -69,16 +69,56 @@ async function playRound(page, opts){
       const act = s.step.action;
       out.lowest = Math.max(out.lowest, p.src.y / s.ch);
       out.banners.push(s.step.banner);
+      const real = act === 'octopus' || act === 'givebag' || act === 'takebag';
+      const farFrom = q => [[0.15, 0.22], [0.85, 0.22], [0.5, 0.2], [0.15, 0.6], [0.85, 0.6]].map(([a, b]) => ({ x: c.width * a, y: c.height * b }))
+        .sort((m, n) => Math.hypot(n.x - q.x, n.y - q.y) - Math.hypot(m.x - q.x, m.y - q.y))[0];
+      if (real) {
+        // the patient holds a real card / a real bag: the shape of the hand does not matter in these steps
+        out.real.push(act);
+        if (act === 'takebag') {
+          // staying at the bag for a moment takes it, fist or open hand alike; nothing has to be let go
+          const fist = out.real.filter(a => a === 'takebag').length % 2 === 1;
+          const b = h(p.src.x, p.src.y, fist, 24);
+          if (b.placed !== s.placed + 1) out.problems.push(act + ': staying at the bag did not take it');
+          out.steps.push(act); continue;
+        }
+        const fist = act === 'octopus';
+        const b = h(p.src.x, p.src.y, !fist, 3);   // octopus: an open hand takes it; bag: a fist takes it
+        if (!b.carrying || b.heldId == null) { out.problems.push(act + ': the hand reaching it did not take it'); continue; }
+        if (b.prompt === '揸拳頭' || b.prompt === '打開隻手') out.problems.push(act + ': asked for a hand shape');
+        out.banners.push(b.step.banner);
+        // opening or closing the hand somewhere else never drops it
+        const far = farFrom(p.dst);
+        const o1 = h(far.x, far.y, false, 20), o2 = h(far.x, far.y, true, 20);
+        if (!o1.carrying || !o2.carrying || o2.backs !== s.backs || o2.placed !== s.placed) out.problems.push(act + ': dropped on the way');
+        if (o1.prompt !== '擺去着燈嗰度') out.problems.push(act + ': prompt on the way was ' + o1.prompt);
+        if (!lost(20).carrying) out.problems.push(act + ': dropped while the hand was not seen');
+        // arriving is enough: no opening of the hand
+        const e = h(p.dst.x, p.dst.y, fist, 12);
+        if (e.placed !== s.placed + 1) out.problems.push(act + ': arriving at the lit place did not finish the step');
+        h(p.dst.x, p.dst.y, fist, 8);
+        out.steps.push(act); continue;
+      }
       h(p.src.x, p.src.y, false, 14);
       const b = h(p.src.x, p.src.y, true, 14);
-      if (!p.dst) { out.steps.push(act); if (b.placed <= s.placed) out.problems.push(act + ': fist alone did not finish the step'); continue; }
+      if (!p.dst) {
+        // the trolley: a fist holds it, and the hand has to open (anywhere) before it counts
+        out.steps.push(act);
+        if (!b.carrying || b.placed !== s.placed) out.problems.push(act + ': a fist alone must only hold');
+        out.banners.push(b.step.banner);
+        if (b.prompt !== '打開隻手') out.problems.push(act + ': prompt while holding was ' + b.prompt);
+        const k2 = h(p.src.x - c.width * 0.12, p.src.y - c.height * 0.1, true, 20);
+        if (!k2.carrying || k2.placed !== s.placed) out.problems.push(act + ': a fist alone must keep holding');
+        let e; for (let i = 0; i < 80; i++) { e = h(p.src.x - c.width * 0.12, p.src.y - c.height * 0.1, false, 1); if (e.anim !== 'idle') break; }
+        if (e.placed !== s.placed + 1) out.problems.push(act + ': opening the hand did not finish the step');
+        continue;
+      }
       if (!b.carrying) { out.problems.push(act + ': not picked up'); continue; }
       out.banners.push(b.step.banner);
       if (!out.wrongTried) {
         out.wrongTried = true;
         // a place far from the lit one
-        const far = [[0.15, 0.22], [0.85, 0.22], [0.5, 0.2], [0.15, 0.6], [0.85, 0.6]].map(([a, b]) => ({ x: c.width * a, y: c.height * b }))
-          .sort((m, n) => Math.hypot(n.x - p.dst.x, n.y - p.dst.y) - Math.hypot(m.x - p.dst.x, m.y - p.dst.y))[0];
+        const far = farFrom(p.dst);
         const x = far.x, y = far.y; h(x, y, true, 8);
         const w0 = qa.state().wrongCount, sc0 = qa.shop5.state().score;
         const w = h(x, y, false, 14);
@@ -158,6 +198,7 @@ for (const [name, vp, side] of [['laptop, right side', VIEWPORTS.laptop, 'right'
       assert.equal(out.first.flip, side === 'left');
       assert.equal(out.first.ease, Math.round(Math.min(out.first.cw, out.first.ch) * 0.09));
       assert.deepEqual(out.problems, []);
+      assert.deepEqual(out.real, ['octopus', 'givebag', 'takebag'], 'only the card and the bag are free of hand shapes');
       assert.equal(out.final.rounds, 1, 'one whole trip finished');
       assert.equal(out.final.placed, out.steps.length);
       assert.ok(out.steps.includes('cart') && out.steps.includes('take') && out.steps.includes('unload')
@@ -178,6 +219,22 @@ for (const [name, vp, side] of [['laptop, right side', VIEWPORTS.laptop, 'right'
     } finally { await context.close(); }
   });
 }
+
+test('every step ends with an opened hand, except the real Octopus card and the real shopping bag', () => {
+  assert.ok(html.includes('const SHOP5_REAL_PROPS = { octopus:1, givebag:1, takebag:1 };'));
+  assert.ok(html.includes('const SHOP5_REAL_STAY_MS = 500, SHOP5_REAL_ARRIVE_MS = 200;'));
+  const update = functionSource('shop5Update');
+  assert.ok(update.includes('if(shop5RealProp(st)){ shop5RealUpdate(pts,id); return; }'));
+  assert.ok(!update.includes('shop5Place(pts.src); return; }   //'), 'a fist alone no longer finishes the trolley step');
+  assert.ok(update.includes('const done=picker.poll([held], null);') && update.includes('if(done===id) shop5Place(pts.src);'), 'the trolley is let go by opening the hand');
+  const real = functionSource('shop5RealUpdate');
+  assert.ok(!/isGrasping|handReleasedOrOpen|picker\.poll/.test(real), 'the card and bag steps do not look at the shape of the hand');
+  assert.ok(!real.includes('backs++'), 'the card and the bag never go back');
+  const text = functionSource('shop5StepText');
+  assert.ok(text.includes("c.say='揸拳頭攞架購物車，再打開隻手'"));
+  assert.ok(text.includes("t('攞返環保袋','','Take the shopping bag back','')") && !text.includes("'揸拳頭，'+pick"), 'no fist is asked for the bag');
+  assert.ok(html.includes('八達通同環保袋：可以畀病人揸住真嘅卡同袋。嗰幾下唔使揸拳頭，亦唔使打開手。'));
+});
 
 test('left side mirrors the scene; Level 3 / 4 supermarket is not switched to the Level 5 way', { timeout: 120000 }, async (t) => {
   if (!browser) return t.skip('playwright unavailable');

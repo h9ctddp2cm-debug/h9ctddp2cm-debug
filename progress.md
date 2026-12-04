@@ -2343,3 +2343,33 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
 - 用模擬手玩過：茶樓 Level 5／6 各七下（部門電腦）加平板橫向、直向各兩下；Level 5 超市喺部門電腦（右患側）、平板直向（左患側）、平板橫向（左患側）各一轉 13 次攞放，冇錯誤記錄，網頁冇出錯。
 - 對照表：`ych_rehab_qa_artifacts/v153/v153-qa-1-level5-teahouse.jpg`、`v153-qa-2-level6-teahouse.jpg`、`v153-qa-3-level5-easier.jpg`、`v153-qa-4-level5-supermarket.jpg`。
 - 未驗證：全部係模擬手部位置，未用真鏡頭、真病人嘅手、真筷子、病房平板、部門電腦或者電視試。放大咗嘅範圍喺病房會唔會令隻手經過時攞錯嘢，要睇真人玩先知。Level 5 超市收銀處架車同廚櫃嘅位置未必個個都係「向患側」。單件點心圖係剪出嚟嘅，未有新畫嘅圖。點心紙喺 Level 6 仍然寫「仲差 N 籠」。
+
+## 2026-12-04 v153（再續）— 茶樓一次一籠、圈放大、「我想食…」；Level 5 超市每一步都要打開隻手（真八達通同真環保袋例外）
+- 治療師要求（12 月 4 日深夜，五句）：
+  - 「just appear one dimsum at each time is ok」
+  - 「the area of the circles should be larger too, so easier to be able to grasp from the screen and easier to truly release on the screen」
+  - 「it's ok, just minimize the times of shoulder adduction is ok (meaning that the shoulder abduction reps should be more than shoulder adduction reps)」
+  - 「need to release a little bit for every move (otherwise it makes no sense why the objects can be eventually placed into the shopping cart/cashier table/shelf/cabinet, if the patient is still holding the fist "holding the object on the screen"), except for the "octopus card" move and "plastic bag" move (i will give the patient a real life fake octopus card and recycling bag) in front of the patient when she is playing the game.」
+  - 「and no need "婆婆想食" at the beginning of the sentence, instead 直接 "我想食..." is more natural cantonese sentence and so that the size of the words inside the speech bubble can be larger too.」
+- 版本標記冇再加（仍然係 v153，之前兩個 v153 存檔未推送）。
+- 茶樓（Level 5／6）：
+  - 枱上每次只出一籠點心（`TEA_SERVE_TRAY = 1`），擺喺場景中間；送完先出下一籠。
+  - 攞起／夾起嘅範圍同畫出嚟嘅圈一樣大：`TEA_SERVE_PICK_K = 1.3`（蒸籠半徑嘅 1.3 倍）。部門電腦（1413×653）：半徑 86 → 110 像素。
+  - 放低嘅圈由細圓圈改做橢圓（`teaServeRing`，`drawTeaServeRing` 多一個 `ry`）。部門電腦：闊 237、高 178 像素（上一版 Level 5 半徑 61、Level 6 半徑 74 像素）。收貨範圍（`teaServeZone`）包晒成個橢圓，左右最少各 `slotW*0.55`。
+  - 新規則 `teaServeOverTray`／`TEA_SERVE_NO_ZONE`：隻手（或者筷子尖）仲喺蒸籠原本個位（離中心 ≤ 蒸籠半徑 × 0.95）嗰陣唔當送到。原因：圈大咗之後，平板橫向嘅橢圓會掂到蒸籠，唔加呢條就會「原地攞起即刻當送到」。Level 5 喺嗰度打開隻手係靜靜放返低，冇扣分。
+  - 對白同讀出嚟嗰句由「婆婆想食蝦餃」改做「我想食蝦餃」（英文 "I would like …"）。對白框嘅字由 `f*0.98` 加大到 `f*1.3`（`TEA_SERVE_BUBBLE_FONT`）。對白框高咗少少，所以屋企人由 215 → 212 像素高、蒸籠半徑 86 → 85 像素（部門電腦）。攞住之後下面提示照舊「擺去婆婆度」／「夾去婆婆度」。
+- Level 5「去超市買餸」：
+  - 攞購物車：揸拳頭攞住，之後打開隻手（喺邊度都得）先算完成。上面嗰句由「攞架購物車」變「打開隻手」。上一版係揸拳頭就完成。
+  - 八達通、遞環保袋、攞返環保袋（`SHOP5_REAL_PROPS`，`shop5RealUpdate`）：治療師會畀病人揸住真嘅卡同袋，所以呢三步唔睇手形。隻手掂到着燈嗰件就跟住走；去到着燈嗰個位停 0.2 秒（`SHOP5_REAL_ARRIVE_MS`）就完成；攞返環保袋係隻手喺個袋度停 0.5 秒（`SHOP5_REAL_STAY_MS`）。呢三步件嘢唔會跌返落去，鏡頭一時睇唔到手亦唔會。提示只講「隻手去着燈嗰度」「擺去着燈嗰度」。
+  - 其餘每一步照舊：揸拳頭攞起 → 擺去着燈嗰度 → 打開隻手。
+  - 設定頁購物單長度下面多一句畀治療師睇：「八達通同環保袋：可以畀病人揸住真嘅卡同袋。嗰幾下唔使揸拳頭，亦唔使打開手。」
+- 向患側定向另一邊（模擬手量度，`/tmp/v153/dir.mjs`，橫向移動超過畫面闊度 4% 先計方向）：
+  - 部門電腦同平板橫向（左右患側一樣）：短單 10 下向患側、1 下向另一邊；中單 19 對 1；長單 25 對 1。
+  - 平板直向：短單 9 對 1（另有 1 下差唔多直上直落）；中單 18 對 1；長單 24 對 1。
+  - 短單向另一邊嗰 1 下係返到屋企將豉油放上廚櫃。攞購物車同攞返環保袋冇橫向移動，唔計。版面冇改。
+- 冇任何一樣變嚴：判定門檻、時間、信心值冇改；攞放範圍只有放大。唯一新增嘅限制係茶樓「仲喺蒸籠原本個位唔當送到」，同埋超市攞購物車要打開隻手（治療師要求）。
+- 測試：`tests/v153-dimsum-teahouse-serve.test.mjs`（22）、`tests/v153-level5-supermarket.test.mjs`（6）。
+- 驗證：Node 測試兩組——第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 741 條全部通過。`tools/checkjs.sh`、`node --check service-worker.js localization.js`、`git diff --check`、`./scripts/build-dist.sh`（393 個檔案）、公開版測試物件 0 次出現、字眼檢查只有 `dist/public/localization.js`（一向如此）。
+- 用模擬手玩過：茶樓 Level 5／6 喺部門電腦、平板橫向、平板直向各七下，全部送到，冇錯誤記錄，網頁冇出錯；Level 5 超市喺部門電腦（右患側）、平板直向（右患側）、平板橫向（左患側）各一轉 13 次攞放，全部完成。
+- 對照表（重新影過）：`ych_rehab_qa_artifacts/v153/v153-qa-1-level5-teahouse.jpg`、`v153-qa-2-level6-teahouse.jpg`、`v153-qa-4-level5-supermarket.jpg`；`v153-qa-3-level5-easier.jpg` 冇變。
+- 未驗證：全部係模擬手部位置。未用真鏡頭、真病人嘅手、真筷子、病房平板、部門電腦或者電視試。手上揸住真八達通或者真環保袋嗰陣，鏡頭仲認唔認到隻手，未試過。八達通嗰步隻手如果本身已經喺張卡附近，會即刻當攞咗（因為唔睇手形）。
