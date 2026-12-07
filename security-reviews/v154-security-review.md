@@ -12,12 +12,14 @@ Date: 2026-12-07 · Marker `v154-20261207-instant-ready-no-blame`
 
 ## Change
 ### Sentences removed (screen and voice)
-- Tracking prompts T1–T6 and T8 are deleted with their translations: hand not seen, shoulder not
+- Tracking prompts T1–T9 are all deleted (T1–T6, T8 first; T7, T9 after the therapist's review) with their translations: hand not seen, shoulder not
   seen, too close, too far, use the other hand, keep the hand still, ask the therapist. The
   conditions that produced them are deleted as well, so no chip and no voice can come from a hand
   or shoulder the camera cannot follow.
-- Kept: T7 "鏡頭重新連接緊，等一等。" (only when the camera picture itself has stopped) and T9
-  "見到喇，繼續。" (only after T7 was spoken).
+- T7 "鏡頭重新連接緊，等一等。" and T9 "見到喇，繼續。" were kept in the first draft. The therapist
+  reviewed it and asked for them to go as well ("都唔使"). `TRACK_PROMPTS` is now empty and
+  `trackPromptStep` always returns no chip and no sentence. A stopped camera picture is still
+  recovered by the watchdog (unchanged); the patient is simply not told.
 - Cooking: the lower-right label no longer changes to "請將手入鏡"; the step label stays.
 - Calibration page (patient play): "尚未偵測 · 未見到手，請將患手放入畫面", "請保持距離", "請回到原位",
   "請只讓患手入鏡" are replaced by "鏡頭對緊…" / "鏡頭重新連接緊…". One note for the therapist stays
@@ -97,6 +99,8 @@ Date: 2026-12-07 · Marker `v154-20261207-instant-ready-no-blame`
 - `tools/checkjs.sh`, `node --check service-worker.js localization.js`, `git diff --check`,
   `./scripts/build-dist.sh`: pass. `__qa` count in `dist`: 0. Wording check: only
   `dist/public/localization.js`.
+- After T7 / T9 were removed: the two affected test files (43 tests) pass and the checks and
+  build were repeated.
 - New: `tests/v154-instant-ready-no-blame.test.mjs` (17). Updated: v77, v96, v98, v99, v107, v121,
   v136, v140, v148, `level67-interactions`, `shoulder-flexion-levels`.
 - Side-by-side with v153 on simulated input (1413×653): Level 3 start "—" → 0°; first arm frame

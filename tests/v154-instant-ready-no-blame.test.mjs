@@ -190,8 +190,13 @@ test('v154 removed sentences: none of them is left in the page or the translatio
     assert.equal(html.includes(name), false, name + ' is gone');
   }
   const live = fnSource('trackPromptLiveInput');
-  assert.ok(live.includes("c = { cond:'T7', ok:true }"));
-  assert.equal(/T1|T2|T3|T4|T5|T6|T8/.test(live), false);
+  assert.ok(live.includes("return { cond:'', ok:true, suppressed, canSpeak:speechCanSay('track') };"));
+  assert.equal(/T[1-9]/.test(live), false);
+  // the camera-reconnecting sentence and the "I can see you now" sentence went as well
+  for(const g of ['鏡頭重新連接緊，等一等', '見到喇，繼續', "chip:'重新連接緊'"]){
+    assert.equal(html.includes(g), false, g + ' is still in the page');
+    assert.equal(localization.includes(g), false, g + ' is still translated');
+  }
   // cooking: a hand the camera cannot follow keeps the normal step label
   const cook = fnSource('cookDigiflexDetect');
   assert.equal(cook.includes('TRACK_PROMPTS'), false);

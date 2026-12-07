@@ -2430,7 +2430,7 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
 - 版本標記：`v154-20261207-instant-ready-no-blame`（`CACHE_VERSION`、`LEVEL_APP_BUILD`、manifest `start_url`、`perf v154`）。
 - 刪走嘅句子（畫面同語音）：
   - 追蹤提示 T1–T6、T8 連翻譯、連觸發條件一齊刪：手唔見、膊頭唔見、太近、太遠、換手、請定住、請搵治療師。
-  - 留低 T7「鏡頭重新連接緊，等一等。」（只有鏡頭畫面本身停咗先出）同 T9「見到喇，繼續。」（講過 T7 之後先出）。
+  - T7「鏡頭重新連接緊，等一等。」同 T9「見到喇，繼續。」第一稿留低咗；治療師睇完話「都唔使」（12 月 7 日 5:56 PM），所以都刪埋。`TRACK_PROMPTS` 而家係空嘅，`trackPromptStep` 永遠回傳冇細牌、冇語音。鏡頭畫面停咗，程式照舊自己重新連接（`publicCameraStallWatchdog` 冇改），只係唔再話畀病人知。
   - 煮蛋炒飯右下角唔再變「請將手入鏡」，照舊顯示「揸緊 ✊／放鬆 🖐」。
   - 校準頁（病人玩嗰條流程）：「尚未偵測 · 未見到手，請將患手放入畫面」「請保持距離」「請回到原位」「請只讓患手入鏡」全部改做「鏡頭對緊…」／「鏡頭重新連接緊…」。只留一句括號提示畀治療師：可將「左右手檢查」設為「關」。
   - 校準頁「照樣開始」掣：10 秒 → 3 秒就出。
@@ -2475,3 +2475,5 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
   - 第一格定 0°：未試過病人開局時隻手擺喺枱面或者枕頭上面。
   - 校準頁鏡頭開咗之後嗰幾句（「鏡頭對緊…」「鏡頭重新連接緊…」）只係用程式檢查同直接叫 `calibNotDetectedText` 試過，冇真鏡頭畫面。
 - 未做：Level 5 冇手嗰陣本身冇細牌（模擬入面 v153 都冇出），所以冇前後對照圖。
+- 補充（刪埋 T7／T9 之後）：`tests/v148-wording-tracking.test.mjs` 追蹤提示部分再改（28 → 26 條），`tests/v154-instant-ready-no-blame.test.mjs` 加埋呢兩句嘅檢查。呢兩個檔 43 條全部通過；`tools/checkjs.sh`、`node --check`、`git diff --check`、`./scripts/build-dist.sh`、`dist` 兩項檢查通過。
+- 校準頁（開始遊戲之前）冇手嗰陣仍然顯示「鏡頭對緊…」；遊戲入面冇任何鏡頭字句。

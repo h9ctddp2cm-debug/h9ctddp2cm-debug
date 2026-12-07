@@ -17,8 +17,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 //   5. Dim sum: one order at a time, always shown at the top.
 //   6. Tracking prompts with a small chip on screen. They never change
 //      scoring, never pause the game and never touch a detection threshold.
-//      v154: only "the camera is reconnecting" (T7) and "I can see you now"
-//      (T9) remain — a hand the camera cannot follow is the camera's problem.
+//      v154: no camera sentence is left at all — a hand the camera cannot
+//      follow, or a camera picture that stops, is the camera's problem.
 //   7. A step instruction is repeated after 10 idle seconds, at most twice.
 //   8. A note for the therapist when the device has no Cantonese voice.
 
@@ -259,7 +259,7 @@ test('English item names: singular / plural, unknown items fall back', () => {
 function tracker(){
   const sb = { String, Number, Math, Array, Object };
   vm.createContext(sb);
-  vm.runInContext(block('v148-tracking-prompts') + '\nthis.api={TRACK_PROMPTS,TRACK_COOLDOWN_MS,TRACK_MAX_SPOKEN,TRACK_CLEAR_MS,trackPromptText,trackPromptNewState,trackPromptStep,STEP_REPEAT_IDLE_MS,STEP_REPEAT_MAX,stepRepeatNewState,stepRepeatStep};', sb);
+  vm.runInContext(block('v148-tracking-prompts') + '\nthis.api={TRACK_PROMPTS,trackPromptText,trackPromptNewState,trackPromptStep,STEP_REPEAT_IDLE_MS,STEP_REPEAT_MAX,stepRepeatNewState,stepRepeatStep};', sb);
   return sb.api;
 }
 // run a condition for a while in 100 ms frames; collect what was spoken and when
@@ -275,74 +275,41 @@ function run(api, st, input, fromMs, toMs, said){
   return out;
 }
 
-test('tracking prompts (v154): only "the camera is reconnecting" and "I can see you now" remain, in both languages', () => {
+test('tracking prompts (v154): no camera sentence is left, in either language', () => {
   const t = tracker();
-  assert.deepEqual(Object.keys(t.TRACK_PROMPTS), ['T7', 'T9']);
-  assert.equal(t.TRACK_PROMPTS.T7.say, '鏡頭重新連接緊，等一等。');
-  assert.equal(t.TRACK_PROMPTS.T9.say, '見到喇，繼續。');
-  assert.equal(t.trackPromptText('T1').say, '', 'the retired sentences are gone');
-  assert.equal(t.trackPromptText('T5', 'left').say, '');
-  assert.equal(t.trackPromptText('nope').say, '');
-  for(const [code, p] of Object.entries(t.TRACK_PROMPTS)){
-    assert.ok(p.en && /^[\x20-\x7e]+$/.test(p.en), code + ' has an English sentence');
-    assert.ok(cjk(p.chip) <= 6, code + ' chip is short');
-    assert.doesNotMatch(p.say, /錯|扣分|失敗|睇唔到|太近|太遠|定住|姑娘/, code + ' never points at the patient');
+  assert.deepEqual(Object.keys(t.TRACK_PROMPTS), []);
+  for(const code of ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'nope']){
+    assert.deepEqual({ ...t.trackPromptText(code, 'left') }, { say: '', chip: '', en: '', chipEn: '' }, code);
   }
-  assert.deepEqual([t.TRACK_COOLDOWN_MS, t.TRACK_MAX_SPOKEN, t.TRACK_CLEAR_MS], [15000, 2, 1200]);
   // the retired sentences are not in the page any more (in either language)
-  for(const gone of ['鏡頭睇唔到隻手', '鏡頭睇唔到膊頭', '太近鏡頭喇', '太遠喇，坐近少少', '試吓用返', '鏡頭睇得唔清楚，隻手定住', '請姑娘幫手校返個鏡頭']){
+  for(const gone of ['鏡頭重新連接緊，等一等', '見到喇，繼續', 'I can see you now', '鏡頭睇唔到隻手', '鏡頭睇唔到膊頭', '太近鏡頭喇', '太遠喇，坐近少少', '試吓用返', '鏡頭睇得唔清楚，隻手定住', '請姑娘幫手校返個鏡頭']){
     assert.equal(html.includes(gone), false, gone);
     assert.equal(localization.includes(gone), false, gone + ' (translations)');
   }
 });
 
-test('tracking prompts (v154): a hand or shoulder the camera cannot follow never shows a chip and never speaks', () => {
+test('tracking prompts (v154): nothing the camera does shows a chip or speaks — hand lost, shoulder lost, picture stopped', () => {
   const t = tracker();
-  for(const cond of ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T8']){
+  for(const cond of ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9']){
     const st = t.trackPromptNewState(); const said = [];
     const out = run(t, st, { cond, ok: false }, 0, 60000, said);
     assert.deepEqual(said, [], cond + ': nothing is read in a whole minute');
     assert.equal(out.chip, '', cond + ': no chip');
+    const back = run(t, st, { cond: '', ok: true }, 60100, 65000, said);
+    assert.deepEqual(said, [], cond + ': nothing is read when it comes back either');
+    assert.equal(back.chip, '');
+    assert.equal(st.episodeAt, 0); assert.equal(st.spoken, 0); assert.equal(st.cond, '');
   }
   // flicker (seen / lost / seen …) stays quiet too
   const st2 = t.trackPromptNewState(); const said2 = [];
-  const flicker = ms => (Math.floor(ms / 400) % 2 === 0) ? { cond: '', ok: true } : { cond: 'T1', ok: false };
+  const flicker = ms => (Math.floor(ms / 400) % 2 === 0) ? { cond: '', ok: true } : { cond: 'T7', ok: false };
   const o2 = run(t, st2, flicker, 0, 20000, said2);
   assert.deepEqual(said2, []);
   assert.equal(o2.chip, '');
-});
-
-test('tracking prompts (v154): a stalled camera picture is told at once, at most twice, then "I can see you now"', () => {
-  const t = tracker();
-  const st = t.trackPromptNewState(); const said = [];
-  let out = stepAt(t, st, { cond: 'T7', ok: true }, 1000);
-  assert.deepEqual([out.chip, out.say], ['T7', 'T7']);
-  out = run(t, st, { cond: 'T7', ok: true }, 1100, 40000, said);
-  assert.equal(out.chip, 'T7');
-  assert.deepEqual(said.map(x => x[0]), ['T7'], 'one more time after 15 seconds, never a third');
-  out = run(t, st, { cond: '', ok: true }, 40100, 41200, said);
-  assert.equal(said.length, 1);
-  out = run(t, st, { cond: '', ok: true }, 41300, 41400, said);
-  assert.deepEqual(said[1], ['T9', 41300]);
-  assert.equal(out.chip, '');
-  // shown while speech is busy: chip only; recovery then stays silent
-  const st2 = t.trackPromptNewState(); const said2 = [];
-  let o = run(t, st2, { cond: 'T7', ok: true, canSpeak: false }, 0, 6000, said2);
-  assert.equal(o.chip, 'T7'); assert.deepEqual(said2, []);
-  o = run(t, st2, { cond: '', ok: true }, 6100, 9000, said2);
-  assert.equal(o.chip, ''); assert.deepEqual(said2, [], 'T9 only follows a spoken prompt');
-});
-
-test('tracking prompts: suppressed moments reset everything', () => {
-  const t = tracker(); const st = t.trackPromptNewState(); const said = [];
-  run(t, st, { cond: 'T7', ok: true }, 0, 5000, said);
-  assert.equal(said.length, 1);
-  const out = stepAt(t, st, { cond: 'T7', ok: true, suppressed: true }, 5100);
-  assert.deepEqual([out.chip, out.say], ['', '']);
-  assert.equal(st.episodeAt, 0); assert.equal(st.spoken, 0); assert.equal(st.cond, '');
-  const o2 = run(t, st, { cond: 'T7', ok: true }, 5200, 8300, said);
-  assert.equal(o2.chip, 'T7');
-  assert.equal(said.length, 1, 'same sentence stays quiet inside its 15 second gap');
+  // the game no longer passes a camera condition on
+  const live = html.slice(html.indexOf('function trackPromptLiveInput('), html.indexOf('/* v148-track-chip-place'));
+  assert.ok(live.includes("return { cond:'', ok:true, suppressed, canSpeak:speechCanSay('track') };"));
+  assert.equal(live.includes('publicCameraStall'), false);
 });
 
 test('step repeat: after 10 idle seconds, at most twice, never over a pause or speech', () => {
@@ -606,7 +573,7 @@ test('browser: in the chopsticks order game the pause names the dim sum on the o
   assert.ok(r.said.includes(sentence), 'spoken = shown');
 });
 
-test('browser (v154): a hand the camera cannot see for 36 seconds shows no chip and says nothing; the reconnecting chip covers no button', async t => {
+test('browser (v154): a hand the camera cannot see for 36 seconds shows no chip and says nothing; a stopped picture shows no chip either', async t => {
   if(!browser){ t.skip('Playwright is not available'); return; }
   const { context, page, errors } = await openPage();
   const r = await page.evaluate(async () => {
@@ -633,16 +600,15 @@ test('browser (v154): a hand the camera cannot see for 36 seconds shows no chip 
     const mid = q.state();
     s = await feed({ gesture: 'open', nx: .5, ny: .6 }, 20); out.back = [s.chip, s.code]; out.said4 = window.__said.slice();
     out.unchanged = [before.score === mid.score, before.wrongCount === mid.wrongCount, mid.running === true, mid.paused === false];
-    // chip geometry against the HUD buttons
+    // a stopped camera picture, forced through the test hook: still nothing
     q.trackPrompt('manual', { cond: 'T7', ok: true });
+    window.__said.length = 0;
     for(let i = 0; i < 35; i++){ window.advanceTime(100, 1); q.trackPromptTick(); }
-    out.chipText = document.getElementById('trackChip').textContent;
-    const chip = document.getElementById('trackChip').getBoundingClientRect();
-    const boxes = Array.from(document.querySelectorAll('#screen-game button'))
-      .map(b => b.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
-    out.chipBox = { w: chip.width, h: chip.height, top: chip.top, left: chip.left, right: chip.right, vw: innerWidth };
-    out.overlaps = boxes.filter(b => !(b.right <= chip.left || b.left >= chip.right || b.bottom <= chip.top || b.top >= chip.bottom)).length;
-    out.buttons = boxes.length;
+    const chipEl = document.getElementById('trackChip');
+    const cb = chipEl.getBoundingClientRect();
+    out.chipText = chipEl.textContent;
+    out.chipShown = !chipEl.hidden && cb.width > 1 && cb.height > 1 && getComputedStyle(chipEl).display !== 'none';
+    out.said5 = window.__said.slice();
     q.trackPrompt('off');
     out.offHidden = document.getElementById('trackChip').hidden;
     return out;
@@ -659,13 +625,10 @@ test('browser (v154): a hand the camera cannot see for 36 seconds shows no chip 
   assert.deepEqual(r.said3.filter(x => blame.test(x)), [], 'nothing about the hand not being seen is read');
   assert.deepEqual(r.back, ['', '']);
   assert.equal(r.said4.includes('見到喇，繼續。'), false, 'nothing was said, so no "I can see you now" either');
-  assert.equal(r.chipText, '重新連接緊');
-  assert.deepEqual(r.unchanged, [true, true, true, true], 'a prompt never scores, counts a mistake or pauses');
-  assert.ok(r.chipBox.w > 40 && r.chipBox.h > 20, 'chip is visible');
-  assert.ok(r.chipBox.left >= 0 && r.chipBox.right <= r.chipBox.vw, 'chip stays on screen');
-  assert.ok(r.buttons >= 5, 'the game buttons were found');
-  assert.equal(r.overlaps, 0, 'chip does not cover a button (' + r.buttons + ' checked)');
-  assert.ok(r.chipBox.top < 90, 'chip sits in the top row, not at the bottom');
+  assert.equal(r.chipText, '', 'no chip text for a stopped picture');
+  assert.equal(r.chipShown, false, 'no chip on screen for a stopped picture');
+  assert.deepEqual(r.said5.filter(x => /鏡頭|連接|見到喇/.test(x)), [], 'nothing about the camera is read');
+  assert.deepEqual(r.unchanged, [true, true, true, true], 'a lost hand never scores, counts a mistake or pauses');
   assert.equal(r.offHidden, true);
 });
 
@@ -689,7 +652,7 @@ test('tracking chip: finds the free place nearest the middle of the top row', ()
   assert.equal(r.centre, 750);
 });
 
-test('browser: the tracking chip sits in the top row and covers nothing (buttons, numbers, step label, picture strip)', async t => {
+test('browser (v154): no chip is ever on screen, in any game or screen size, even with the camera condition forced', async t => {
   if(!browser){ t.skip('Playwright is not available'); return; }
   const games = [
     ['L3 supermarket', { level: '3', theme: 'supermarket', shoulderTargetDeg: 40 }, 'T7'],
@@ -710,25 +673,15 @@ test('browser: the tracking chip sits in the top row and covers nothing (buttons
         q.trackPrompt('manual', { cond: code, ok: true });
         for(let i = 0; i < 35; i++){ window.advanceTime(100, 1); q.trackPromptTick(); }
         await new Promise(res => setTimeout(res, 120));
-        q.trackChipPlace();
-        const o = q.trackChipObstacles();
         const el = document.getElementById('trackChip');
-        return { ...o, text: el.textContent, clipped: el.scrollWidth > el.clientWidth + 1 };
+        const box = el.getBoundingClientRect();
+        return { text: el.textContent, shown: !el.hidden && box.width > 1 && box.height > 1 && getComputedStyle(el).display !== 'none' };
       }, [start, code, pre || '']);
       await context.close();
       const where = name + ' ' + viewport.width + '×' + viewport.height;
       assert.deepEqual(errors, [], where);
-      assert.ok(r.text.length >= 2, where + ': chip shown');
-      const c = r.chip;
-      const hit = o => !(o.right <= c.left || o.left >= c.right || o.bottom <= c.top || o.top >= c.bottom);
-      assert.equal(r.dom.filter(hit).length, 0, where + ': covers no button, number or panel');
-      assert.equal(r.canvas.filter(hit).length, 0, where + ': covers no step label or picture strip');
-      assert.ok(c.left >= 0 && c.right <= r.stage.width && c.top >= 0, where + ': on screen');
-      assert.ok(c.bottom <= r.stage.height * 0.2, where + ': in the top part of the screen (bottom ' + Math.round(c.bottom) + ')');
-      assert.ok(r.font >= 18, where + ': text not smaller than 18px (' + r.font + ')');
-      assert.equal(r.clipped, false, where + ': the whole text is visible');
-      if(name === 'L6 dim sum order') assert.equal(r.canvas.length, 1, where + ': the picture strip was taken into account');
-      if(name === 'L6 cooking') assert.equal(r.canvas.length, 1, where + ': the step label was taken into account');
+      assert.equal(r.text, '', where + ': no chip text');
+      assert.equal(r.shown, false, where + ': no chip on screen');
     }
   }
 });
@@ -798,7 +751,7 @@ test('browser: praise and prompts never cut a step; a correction waits and is re
     q.stepSay('舉高隻手');
     out.busy = q.speech().busy;
     out.praise = q.say('做得好！', 'praise');
-    out.track = q.say('見到喇，繼續。', 'track');
+    out.track = q.say('慢慢嚟。', 'track');
     out.correct = q.say('要揀恤衫。', 'correct');
     out.waiting = q.speech().waiting;
     out.during = window.__said.slice();

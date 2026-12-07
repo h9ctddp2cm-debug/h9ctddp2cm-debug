@@ -12081,21 +12081,13 @@ function enName(zh, n){
 }
 /* v148-speech-core:end */
 /* v148-tracking-prompts:start */
-/* 鏡頭提示。只係提示：唔扣分、唔計錯、唔停遊戲、唔改任何偵測門檻。
+/* 鏡頭提示。
    v154（治療師決定）：鏡頭一時跟唔到，係鏡頭嘅問題，唔係病人嘅問題。所以
    「睇唔到隻手／膊頭」「太近」「太遠」「用返邊隻手」「隻手定住」「請叫姑娘」
-   呢幾句全部刪走，畫面唔再出細牌，亦唔再讀出嚟。
-   只留低一句：鏡頭畫面真係停咗、重新連接緊（T7），連返之後讀「見到喇，繼續。」（T9）。
+   連埋鏡頭畫面停咗、同埋鏡頭返嚟嗰兩句，全部刪走：畫面唔再出細牌，亦唔再讀出嚟。
+   鏡頭畫面停咗嗰陣，程式照舊自己重新連接，只係唔再話畀病人知。
    呢段係純計算（冇用畫面、冇用聲），方便自動測試。 */
-const TRACK_PROMPTS = {
-  T7:{ say:'鏡頭重新連接緊，等一等。', chip:'重新連接緊',
-       en:'The camera is reconnecting. Please wait a moment.', chipEn:'Reconnecting' },
-  T9:{ say:'見到喇，繼續。', chip:'',
-       en:'I can see you now. Carry on.', chipEn:'' },
-};
-const TRACK_COOLDOWN_MS = 15000;   // 同一句最少隔幾耐先再讀
-const TRACK_MAX_SPOKEN = 2;        // 同一次最多讀幾句
-const TRACK_CLEAR_MS = 1200;       // 回復正常幾耐先收起提示
+const TRACK_PROMPTS = {};
 function trackPromptText(code, side){
   const p = TRACK_PROMPTS[code];
   if(!p) return { say:'', chip:'', en:'', chipEn:'' };
@@ -12106,46 +12098,11 @@ function trackPromptText(code, side){
 function trackPromptNewState(){
   return { cond:'', condSince:0, active:'', episodeAt:0, spoken:0, clearSince:0, lastSaid:{}, drops:[], wasOk:true };
 }
-/* input：{ cond:'T7' 或 ''（鏡頭畫面有冇停咗）, ok:訊號有冇, suppressed:而家唔應該出提示, canSpeak:而家可唔可以讀 }
-   其他情況（例如一時跟唔到隻手）一律當冇事：唔出細牌、唔讀。
-   回傳：{ chip:畫面短字用邊句（'' 即係收起）, say:而家要讀邊句（'' 即係唔讀） } */
-function trackPromptStep(st, input, now){
-  const out = { chip:'', say:'' };
-  const inp = input || {};
-  if(inp.suppressed){
-    st.cond = ''; st.condSince = 0; st.active = ''; st.episodeAt = 0; st.spoken = 0; st.clearSince = 0;
-    st.drops.length = 0; st.wasOk = true;
-    return out;
-  }
-  const canSpeak = inp.canSpeak !== false;
-  const cond = inp.cond === 'T7' ? 'T7' : '';
-  if(cond !== st.cond){ st.cond = cond; st.condSince = now; }
-  const active = cond;                                               // 畫面停頓：即刻出
-  if(active){
-    if(!st.episodeAt){ st.episodeAt = Math.max(1, now); st.spoken = 0; }
-    st.active = active; st.clearSince = 0;
-  }else if(st.episodeAt){
-    if(!cond){
-      if(!st.clearSince) st.clearSince = now;
-      if(now - st.clearSince >= TRACK_CLEAR_MS){
-        const spoke = st.spoken > 0;
-        st.episodeAt = 0; st.active = ''; st.clearSince = 0; st.spoken = 0;
-        const last = st.lastSaid.T9;
-        if(spoke && canSpeak && (last == null || now - last >= TRACK_COOLDOWN_MS)){ st.lastSaid.T9 = now; out.say = 'T9'; }
-        return out;
-      }
-    }else{
-      st.clearSince = 0;
-    }
-  }
-  if(!st.episodeAt) return out;
-  const target = st.active;
-  out.chip = target;
-  const lastSaid = st.lastSaid[target];
-  if(active && canSpeak && st.spoken < TRACK_MAX_SPOKEN && (lastSaid == null || now - lastSaid >= TRACK_COOLDOWN_MS)){
-    st.lastSaid[target] = now; st.spoken++; out.say = target;
-  }
-  return out;
+/* 回傳：{ chip:畫面短字用邊句, say:而家要讀邊句 }。v154 起冇任何一句，所以兩樣永遠係 ''。 */
+function trackPromptStep(st, _input, _now){
+  st.cond = ''; st.condSince = 0; st.active = ''; st.episodeAt = 0; st.spoken = 0; st.clearSince = 0;
+  st.drops.length = 0; st.wasOk = true;
+  return { chip:'', say:'' };
 }
 /* 步驟指示重讀：10 秒冇動作先再讀一次，最多兩次。呢段都係純計算。 */
 const STEP_REPEAT_IDLE_MS = 10000, STEP_REPEAT_MAX = 2;
@@ -12190,14 +12147,8 @@ function trackPromptSuppressed(now){
 }
 function trackPromptLiveInput(now){
   const suppressed = trackPromptSuppressed(now);
-  let c = { cond:'', ok:true };
-  if(!suppressed){
-    const stalled = !state.qaMode && publicCameraStall.lastFreshAt
-      && (publicCameraStall.busy || performance.now() - publicCameraStall.lastFreshAt >= PUBLIC_CAMERA_STALL_PLAY_MS);
-    // v154: only a camera picture that has really stopped is mentioned.
-    if(stalled) c = { cond:'T7', ok:true };
-  }
-  return { cond:c.cond, ok:c.ok, suppressed, canSpeak:speechCanSay('track') };
+  // v154: nothing about the camera is shown or said to the patient any more.
+  return { cond:'', ok:true, suppressed, canSpeak:speechCanSay('track') };
 }
 /* v148-track-chip-place：細牌擺喺最頂嗰行（同按鈕同一行；直向就喺按鈕上面嗰行），
    盡量靠中間，但唔可以遮住按鈕、左上角數字、煮蛋炒飯步驟牌同點心圖示。 */
