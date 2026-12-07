@@ -2001,11 +2001,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <span class="selected-preview" id="preview-laundry5-play">衣物分類</span></h2>
       <div class="card-body">
         <div class="option-row" id="laundry5PlayOptions">
-          <button class="option-btn selected" type="button" data-laundry5-play="colour">
-            衣物分類
-          </button>
           <button class="option-btn" type="button" data-laundry5-play="story">
             晾衫
+          </button>
+          <button class="option-btn selected" type="button" data-laundry5-play="colour">
+            衣物分類
           </button>
         </div>
       </div>
@@ -2015,11 +2015,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <span class="selected-preview" id="preview-dimsum-serve">點心分類</span></h2>
       <div class="card-body">
         <div class="option-row" id="dimsumServeOptions">
-          <button class="option-btn selected" type="button" data-dimsum-serve="classic">
-            <span id="dimsumServeClassicName">點心分類</span>
-          </button>
           <button class="option-btn" type="button" data-dimsum-serve="teahouse">
             <span id="dimsumServeTeahouseName">飲茶</span>
+          </button>
+          <button class="option-btn selected" type="button" data-dimsum-serve="classic">
+            <span id="dimsumServeClassicName">點心分類</span>
           </button>
         </div>
       </div>
@@ -10725,8 +10725,8 @@ function renderDimsumServeSettings(){   // v153 Level 5／6 點心：原本玩�
   if(!enabled)return;
   const key=state.dimsumServe===true?'teahouse':'classic';
   const six=state.level==='67';
-  // v154 治療師定嘅名：Level 5 叫「點心分類」「飲茶」；Level 6 筷子版叫「夾點心」「茶樓」
-  const names=six?{classic:'夾點心',teahouse:'茶樓'}:{classic:'點心分類',teahouse:'飲茶'};
+  // v154 治療師定嘅名同次序：Level 5「飲茶／點心分類」；Level 6 筷子版「飲茶／夾點心」
+  const names=six?{classic:'夾點心',teahouse:'飲茶'}:{classic:'點心分類',teahouse:'飲茶'};
   document.getElementById('preview-dimsum-serve').textContent=names[key];
   // v154：卡上面只留個名，冇細字說明，亦冇「（預設）」；開頭揀邊個照舊（state.dimsumServe:false）
   document.getElementById('dimsumServeClassicName').textContent=names.classic;

@@ -541,7 +541,7 @@ test('browser v154 Level 5 dim sum: six items put on the wrong plate — "繼續
 });
 
 // ------------------------------------------------------------ names chosen by the therapist
-test('browser v154 settings: Level 5 dim sum is 點心分類 / 飲茶, Level 5 laundry is 衣物分類 / 晾衫; Level 6 chopsticks is 夾點心 / 茶樓; names only, same starting choice', async t => {
+test('browser v154 settings: Level 5 dim sum is 飲茶 / 點心分類, Level 5 laundry is 晾衫 / 衣物分類; Level 6 chopsticks is 飲茶 / 夾點心; names only, same starting choice', async t => {
   if(!browser) return t.skip('playwright unavailable');
   const { context, page, errors } = await openPage();
   const r = await page.evaluate(async () => {
@@ -564,6 +564,12 @@ test('browser v154 settings: Level 5 dim sum is 點心分類 / 飲茶, Level 5 l
     q.selectLevel('67'); await wait(150); q.selectActivity('chopstick_dimsum'); await wait(150);
     out.dimsum6 = names('#dimsumServeOptions [data-dimsum-serve]');
     out.dimsum6Preview = document.getElementById('preview-dimsum-serve').textContent;
+    document.querySelector('#dimsumServeOptions [data-dimsum-serve="teahouse"]').click(); await wait(100);
+    out.dimsum6PreviewTea = document.getElementById('preview-dimsum-serve').textContent;
+    document.querySelector('#dimsumServeOptions [data-dimsum-serve="classic"]').click(); await wait(100);
+    out.selectedAtStart = [document.querySelector('#dimsumServeOptions .selected').dataset.dimsumServe];
+    q.selectLevel('5'); await wait(150); q.selectActivity('laundry'); await wait(150);
+    out.selectedAtStart.push(document.querySelector('#laundry5PlayOptions .selected').dataset.laundry5Play);
     // the cards carry the names only: no small print, no "（預設）"
     out.smallPrint = document.querySelectorAll('#dimsumServeCard small, #laundry5PlayCard small').length;
     out.cardText = document.getElementById('dimsumServeCard').textContent + document.getElementById('laundry5PlayCard').textContent;
@@ -574,14 +580,16 @@ test('browser v154 settings: Level 5 dim sum is 點心分類 / 飲茶, Level 5 l
   });
   await context.close();
   assert.deepEqual(errors, []);
-  assert.deepEqual(r.dimsum5, ['點心分類', '飲茶']);
+  assert.deepEqual(r.dimsum5, ['飲茶', '點心分類']);   // the order the therapist listed
   assert.equal(r.dimsum5Preview, '點心分類');
   assert.equal(r.dimsum5PreviewTea, '飲茶');
-  assert.deepEqual(r.laundry5, ['衣物分類', '晾衫']);
+  assert.deepEqual(r.laundry5, ['晾衫', '衣物分類']);
   assert.equal(r.laundry5Preview, '衣物分類');
   assert.equal(r.laundry5PreviewStory, '晾衫');
-  assert.deepEqual(r.dimsum6, ['夾點心', '茶樓']);
+  assert.deepEqual(r.dimsum6, ['飲茶', '夾點心']);
   assert.equal(r.dimsum6Preview, '夾點心');
+  assert.equal(r.dimsum6PreviewTea, '飲茶');
+  assert.deepEqual(r.selectedAtStart, ['classic', 'colour']);
   assert.equal(r.smallPrint, 0);
   assert.ok(!r.cardText.includes('（預設）'));
   assert.deepEqual(r.headings, ['點心', '洗衫']);   // the card headings carry no "玩法"

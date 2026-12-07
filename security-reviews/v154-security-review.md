@@ -178,6 +178,12 @@ Patient play only; the other flow is unchanged.
 - The three affected test files were rerun (63 pass) with the usual checks and guards. The whole
   suite was last run after the fifth batch and is to be run once more before release.
 
+## Eighth batch — final names and order from the therapist
+- Text and button order only. Level 5 dim sum: "飲茶" / "點心分類". Level 5 laundry: "晾衫" /
+  "衣物分類". Level 6 chopsticks: "飲茶" / "夾點心". The starting choice is unchanged.
+- The three affected test files were rerun (63 pass) with the usual checks and guards. The whole
+  suite is to be run once more before release.
+
 ## Not verified
 - Simulated camera input only. No real camera, no real patient, no ward tablet, no department
   computer or TV.
