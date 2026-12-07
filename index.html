@@ -2002,12 +2002,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       <div class="card-body">
         <div class="option-row" id="laundry5PlayOptions">
           <button class="option-btn selected" type="button" data-laundry5-play="colour">
-            衣物分類（預設）
-            <small>攞起件衫，放入同色嘅籃</small>
+            衣物分類
           </button>
           <button class="option-btn" type="button" data-laundry5-play="story">
-            洗衫
-            <small>入洗衣機 → 晾衫 → 收衫 → 摺衫 → 入衣櫃；揸拳頭攞起，打開隻手放低</small>
+            晾衫
           </button>
         </div>
       </div>
@@ -2018,12 +2016,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       <div class="card-body">
         <div class="option-row" id="dimsumServeOptions">
           <button class="option-btn selected" type="button" data-dimsum-serve="classic">
-            <span id="dimsumServeClassicName">點心分類（預設）</span>
-            <small id="dimsumServeClassicHint">攞起點心，放去同款蒸籠</small>
+            <span id="dimsumServeClassicName">點心分類</span>
           </button>
           <button class="option-btn" type="button" data-dimsum-serve="teahouse">
             <span id="dimsumServeTeahouseName">飲茶</span>
-            <small id="dimsumServeTeahouseHint">同屋企人飲茶：邊個想食，就攞畀邊個</small>
           </button>
         </div>
       </div>
@@ -10686,7 +10682,7 @@ function renderLaundry5PlaySettings(){   // v152 Level 5 洗衫：同色衫籃�
   card.hidden=!enabled;
   if(!enabled)return;
   const key=state.laundry5Story===true?'story':'colour';
-  document.getElementById('preview-laundry5-play').textContent=key==='story'?'洗衫':'衣物分類';   // v154 治療師定嘅名
+  document.getElementById('preview-laundry5-play').textContent=key==='story'?'晾衫':'衣物分類';   // v154 治療師定嘅名（大標題係「洗衫」，靚版叫「晾衫」）
   document.querySelectorAll('#laundry5PlayOptions [data-laundry5-play]').forEach(button=>{
     const selected=button.dataset.laundry5Play===key;
     button.classList.toggle('selected',selected);
@@ -10729,15 +10725,12 @@ function renderDimsumServeSettings(){   // v153 Level 5／6 點心：原本玩�
   if(!enabled)return;
   const key=state.dimsumServe===true?'teahouse':'classic';
   const six=state.level==='67';
-  // v154 治療師定嘅名：Level 5 叫「點心分類」「飲茶」；Level 6 筷子版照舊叫「原本玩法」「茶樓」
-  const names=six?{classic:'原本玩法',teahouse:'茶樓'}:{classic:'點心分類',teahouse:'飲茶'};
+  // v154 治療師定嘅名：Level 5 叫「點心分類」「飲茶」；Level 6 筷子版叫「夾點心」「茶樓」
+  const names=six?{classic:'夾點心',teahouse:'茶樓'}:{classic:'點心分類',teahouse:'飲茶'};
   document.getElementById('preview-dimsum-serve').textContent=names[key];
-  document.getElementById('dimsumServeClassicName').textContent=names.classic+'（預設）';
+  // v154：卡上面只留個名，冇細字說明，亦冇「（預設）」；開頭揀邊個照舊（state.dimsumServe:false）
+  document.getElementById('dimsumServeClassicName').textContent=names.classic;
   document.getElementById('dimsumServeTeahouseName').textContent=names.teahouse;
-  document.getElementById('dimsumServeClassicHint').textContent=six?'用筷子夾點心，放去隻碟':'攞起點心，放去同款蒸籠';
-  document.getElementById('dimsumServeTeahouseHint').textContent=six
-    ?'同屋企人飲茶：邊個想食，就用筷子夾畀邊個'
-    :'同屋企人飲茶：邊個想食，就攞畀邊個；揸拳頭攞起，打開隻手放低';
   document.querySelectorAll('#dimsumServeOptions [data-dimsum-serve]').forEach(button=>{
     const selected=button.dataset.dimsumServe===key;
     button.classList.toggle('selected',selected);

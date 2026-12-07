@@ -159,6 +159,20 @@ Patient play only; the other flow is unchanged.
   skips, 0 fail); group two 776, all pass. `tools/checkjs.sh`, `node --check`, `git diff --check`
   and the two dist guards pass.
 
+## Fifth batch — names only on the two play cards
+- Text only. The small description lines and the "（預設）" tag are removed from the Level 5 dim sum,
+  Level 5 laundry and Level 6 chopsticks cards. Level 6 chopsticks: "原本玩法" → "夾點心".
+- The starting choice is unchanged (`dimsumServe:false`, `laundry5Story:false`). No new input,
+  storage, network request, permission or third-party code.
+- Checked in a browser at 1413×653, no page error. QA sheet (retaken):
+  `ych_rehab_qa_artifacts/v154/v154-qa-level5-names.jpg`.
+- After this batch dist was rebuilt and the whole suite rerun: group one 297 (294 pass, 3
+  long-standing skips, 0 fail); group two 776, all pass.
+- Sixth batch, one word: on the Level 5 laundry card the second choice is named "晾衫" (the card
+  heading is "洗衫"), so the card reads "衣物分類" / "晾衫". After this word change the three
+  affected test files were rerun (63 pass) with the usual checks and guards; the whole suite was
+  not rerun again.
+
 ## Not verified
 - Simulated camera input only. No real camera, no real patient, no ward tablet, no department
   computer or TV.

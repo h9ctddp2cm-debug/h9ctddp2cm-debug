@@ -87,7 +87,7 @@ test('the tea house play is a choice: off at the start, only for Level 5 dim sum
   // card lives in the advanced (therapist) section
   const adv = html.indexOf('進階設定（治療師用）'), card = html.indexOf('id="dimsumServeCard"');
   assert.ok(adv > 0 && card > adv, 'card is inside the advanced section');
-  assert.match(html, /data-dimsum-serve="classic"[\s\S]{0,120}點心分類（預設）/);   // v154: Level 5 names from the therapist (Level 6 keeps 原本玩法 / 茶樓)
+  assert.match(html, /data-dimsum-serve="classic"[\s\S]{0,120}>點心分類</);   // v154: names from the therapist (Level 6: 夾點心 / 茶樓)
   assert.match(html, /data-dimsum-serve="teahouse"[\s\S]{0,120}飲茶/);
 });
 

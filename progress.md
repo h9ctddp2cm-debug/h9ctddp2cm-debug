@@ -2500,3 +2500,13 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
   - 測試：`tests/v154-instant-ready-no-blame.test.mjs` 加一條瀏覽器測試（Level 5 四個名、右上角預覽字、Level 6 兩個名），共 22 條；`tests/v152-laundry5-story-flowers-baskets.test.mjs`、`tests/v153-dimsum-teahouse-serve.test.mjs` 各有兩句搵舊名嘅斷言改為新名。
   - 對照表：`ych_rehab_qa_artifacts/v154/v154-qa-level5-names.jpg`（部門電腦 1413×653，設定頁三張卡，冇頁面錯誤）。
   - 驗證：改名之後重建 dist，成套重跑：第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 776 條全過。`tools/checkjs.sh`、`node --check`、`git diff --check`、dist 兩項守衛（`__qa` 0、用字只有 `localization.js`）都過。只喺模擬畫面睇過，冇喺部門電腦或者病房平板睇。
+- 第五批（7/12 晚，治療師再簡化）：兩張玩法卡只留個名。
+  - 刪走卡入面嘅細字說明（Level 5 點心、Level 5 洗衫、Level 6 筷子點心都刪）。
+  - 刪走「（預設）」兩個字。開頭揀邊個冇變：`dimsumServe:false`（點心分類／夾點心）、`laundry5Story:false`（衣物分類）。治療師講明唔使將「飲茶」「洗衫」設為預設。
+  - Level 6 筷子點心：「原本玩法」→「夾點心」，「茶樓」照舊。
+  - 測試：v154 嗰條瀏覽器測試加埋「兩張卡冇 small、冇『（預設）』、開頭揀邊個冇變」同 Level 6 新名；v152、v153 各一句斷言跟住改。
+  - 對照表（重影）：`ych_rehab_qa_artifacts/v154/v154-qa-level5-names.jpg`，冇頁面錯誤。
+  - 驗證：第五批改好之後重建 dist，成套重跑：第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 776 條全過。
+- 第六批（7/12 晚，治療師更正）：Level 5 洗衫卡，大標題係「洗衫」，靚版個掣由「洗衫」改叫「晾衫」。所以而家係「衣物分類」／「晾衫」。規則頁標題仍然係「洗衫晾衫」。
+  - 只改一個字眼同三句測試斷言（v152 兩句、v154 一條）。對照表重影。
+  - 驗證：重建 dist，`tools/checkjs.sh`、`node --check`、`git diff --check`、dist 兩項守衛都過；重跑 v154、v152、v153 點心三個檔 63 條全過。呢一個字眼改動之後冇再成套重跑（成套結果係第五批嗰次）。只喺模擬畫面睇過，冇喺部門電腦或者病房平板睇。

@@ -541,7 +541,7 @@ test('browser v154 Level 5 dim sum: six items put on the wrong plate — "繼續
 });
 
 // ------------------------------------------------------------ names chosen by the therapist
-test('browser v154 settings: Level 5 dim sum is 點心分類 / 飲茶, Level 5 laundry is 衣物分類 / 洗衫; Level 6 chopsticks keeps 原本玩法 / 茶樓', async t => {
+test('browser v154 settings: Level 5 dim sum is 點心分類 / 飲茶, Level 5 laundry is 衣物分類 / 晾衫; Level 6 chopsticks is 夾點心 / 茶樓; names only, same starting choice', async t => {
   if(!browser) return t.skip('playwright unavailable');
   const { context, page, errors } = await openPage();
   const r = await page.evaluate(async () => {
@@ -564,16 +564,25 @@ test('browser v154 settings: Level 5 dim sum is 點心分類 / 飲茶, Level 5 l
     q.selectLevel('67'); await wait(150); q.selectActivity('chopstick_dimsum'); await wait(150);
     out.dimsum6 = names('#dimsumServeOptions [data-dimsum-serve]');
     out.dimsum6Preview = document.getElementById('preview-dimsum-serve').textContent;
+    // the cards carry the names only: no small print, no "（預設）"
+    out.smallPrint = document.querySelectorAll('#dimsumServeCard small, #laundry5PlayCard small').length;
+    out.cardText = document.getElementById('dimsumServeCard').textContent + document.getElementById('laundry5PlayCard').textContent;
+    // what is chosen at the start is unchanged
+    q.showScreen('start');
     return out;
   });
   await context.close();
   assert.deepEqual(errors, []);
-  assert.deepEqual(r.dimsum5, ['點心分類（預設）', '飲茶']);
+  assert.deepEqual(r.dimsum5, ['點心分類', '飲茶']);
   assert.equal(r.dimsum5Preview, '點心分類');
   assert.equal(r.dimsum5PreviewTea, '飲茶');
-  assert.deepEqual(r.laundry5, ['衣物分類（預設）', '洗衫']);
+  assert.deepEqual(r.laundry5, ['衣物分類', '晾衫']);
   assert.equal(r.laundry5Preview, '衣物分類');
-  assert.equal(r.laundry5PreviewStory, '洗衫');
-  assert.deepEqual(r.dimsum6, ['原本玩法（預設）', '茶樓']);
-  assert.equal(r.dimsum6Preview, '原本玩法');
+  assert.equal(r.laundry5PreviewStory, '晾衫');
+  assert.deepEqual(r.dimsum6, ['夾點心', '茶樓']);
+  assert.equal(r.dimsum6Preview, '夾點心');
+  assert.equal(r.smallPrint, 0);
+  assert.ok(!r.cardText.includes('（預設）'));
+  assert.match(html, /\n  dimsumServe: false, \/\/ v153/);
+  assert.match(html, /laundry5Story:\s*false/);
 });

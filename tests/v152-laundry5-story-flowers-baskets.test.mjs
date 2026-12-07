@@ -246,8 +246,8 @@ test('A: the choice is a therapist setting, defaults to colour baskets, and exis
   // card lives in the advanced (therapist) section
   const adv = html.indexOf('進階設定（治療師用）'), card = html.indexOf('id="laundry5PlayCard"');
   assert.ok(adv > 0 && card > adv, 'card is inside the advanced section');
-  assert.match(html, /data-laundry5-play="colour"[\s\S]{0,200}衣物分類（預設）/);   // v154: renamed by the therapist
-  assert.match(html, /data-laundry5-play="story"[\s\S]{0,200}>\s*洗衫\s*</);   // v154: renamed by the therapist
+  assert.match(html, /data-laundry5-play="colour"[\s\S]{0,200}>\s*衣物分類\s*</);   // v154: renamed by the therapist
+  assert.match(html, /data-laundry5-play="story"[\s\S]{0,200}>\s*晾衫\s*</);   // v154: renamed by the therapist
 });
 
 test('A: settings card shows only for Level 5 laundry and switches the rules page', { timeout: 120000 }, async (t) => {
@@ -276,7 +276,7 @@ test('A: settings card shows only for Level 5 laundry and switches the rules pag
   assert.deepEqual(errors, []);
   assert.equal(r.level5Laundry, true);
   assert.equal(r.defaultText, '衣物分類');
-  assert.equal(r.storyText, '洗衫');
+  assert.equal(r.storyText, '晾衫');
   assert.equal(r.storyState, true);
   for (const line of ['洗衫晾衫', '揸拳頭，攞起件衫', '擺去着燈嗰度', '打開隻手，放低']) assert.ok(r.rules.includes(line), 'rules page shows: ' + line);
   assert.equal(r.backState, false);
