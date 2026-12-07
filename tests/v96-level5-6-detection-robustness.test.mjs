@@ -91,14 +91,18 @@ test('public Level 5 keeps the same hand through a handedness dip; a confident o
     // confident opposite elsewhere -> nothing is admitted.
     out.confidentOpposite=window.__qa.interpretHand(two(hand(.52,.61,'Left',.95),hand(.15,.20,'Left',.95)),false).detected;
     window.advanceTime(40);
-    // Two hands: ambiguous hand far from the track + confident opposite -> rejected.
-    out.farAmbiguous=window.__qa.interpretHand(two(hand(.15,.20,'Right',.40),hand(.85,.20,'Left',.95)),false).detected;
+    // Two hands, both with an unclear label, far from the track -> rejected.
+    out.farAmbiguous=window.__qa.interpretHand(two(hand(.15,.20,'Right',.40),hand(.85,.20,'Left',.60)),false).detected;
     // Continuity now lasts 1500 ms: still kept ~1400 ms after the last admitted
     // frame (which renews the track), expired 1600 ms after that.
     window.advanceTime(1200);
-    out.lateAmbiguous=window.__qa.interpretHand(two(hand(.52,.61,'Right',.40),hand(.85,.20,'Left',.95)),false).detected;
+    out.lateAmbiguous=window.__qa.interpretHand(two(hand(.52,.61,'Right',.40),hand(.85,.20,'Left',.60)),false).detected;
     window.advanceTime(1600);
-    out.expiredAmbiguous=window.__qa.interpretHand(two(hand(.52,.61,'Right',.40),hand(.85,.20,'Left',.95)),false).detected;
+    out.expiredAmbiguous=window.__qa.interpretHand(two(hand(.52,.61,'Right',.40),hand(.85,.20,'Left',.60)),false).detected;
+    // v154: when the only other hand is clearly the other side, the unclear
+    // hand is followed even after the continuity window.
+    window.advanceTime(1600);
+    out.pairAmbiguous=window.__qa.interpretHand(two(hand(.52,.61,'Right',.40),hand(.85,.20,'Left',.95)),false).detected;
     return out;
   `));
   assert.equal(value.coldAmbiguous,true,'lone ambiguous label is admitted (v98)');
@@ -112,6 +116,7 @@ test('public Level 5 keeps the same hand through a handedness dip; a confident o
   assert.equal(value.farAmbiguous,false,'ambiguous hand elsewhere is rejected when another hand is in view');
   assert.equal(value.lateAmbiguous,true,'continuity still holds inside 1500 ms');
   assert.equal(value.expiredAmbiguous,false,'continuity expires after 1500 ms');
+  assert.equal(value.pairAmbiguous,true,'v154: an unclear hand is followed when the only other hand is clearly the other side');
 });
 
 test('Level 6 shares the public continuity rescue (v98); research isolation is asserted at source level',async()=>{

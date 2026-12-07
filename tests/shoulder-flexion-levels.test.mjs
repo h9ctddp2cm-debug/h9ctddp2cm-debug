@@ -283,13 +283,21 @@ test('public patient hold tolerates two fresh below-target frames but resets on 
   assert.equal(snap.holdRemainingSec,null);
 });
 
-test('stale input bypasses public hold grace and returnReady uses the active gate',()=>{
+test('stale input keeps a patient hold (v154), interrupts the strict flow, and returnReady uses the active gate',()=>{
   const {c,start}=calibrate('4',70,{smoothAlpha:1});
   c.setHoldDuration(2);
   feed(c,rawForEstimated(start),20,2,{patientAssist:true});
   let snap=feed(c,rawForEstimated(70),30,2,{patientAssist:true,nowMs:1000,stepMs:20});
   assert.equal(snap.phase,'target-hold');
+  // v154: a camera frame that arrives late is the camera's problem. In patient
+  // mode the hold in progress is kept; it is not started again.
   snap=feed(c,rawForEstimated(70),32,1,{patientAssist:true,fresh:false,nowMs:1050});
+  assert.equal(snap.phase,'target-hold');
+  assert.equal(snap.holdInterrupted,false);
+  assert.equal(snap.holdAtTarget,true);
+  assert.notEqual(snap.holdRemainingSec,null);
+  // The strict (non-patient) flow still fails closed on a stale frame.
+  snap=feed(c,rawForEstimated(70),33,1,{fresh:false,nowMs:1100});
   assert.equal(snap.holdInterrupted,true);
   assert.equal(snap.holdRemainingSec,null);
 
@@ -418,9 +426,9 @@ test('setup exposes distinct exact target-hold choices and aligns v51 source ide
   assert.match(html,/id="targetHoldOverlay"[\s\S]*id="targetHoldNumber"/);
   assert.match(html,/holdCountdownActive/);
   assert.match(html,/SHOULDER_HOLD_COUNT_CANTONESE/);
-  assert.match(html,/v153-20261204-dimsum-teahouse-serve/);
-  assert.match(manifest,/v153-20261204-dimsum-teahouse-serve/);
-  assert.match(worker,/v153-20261204-dimsum-teahouse-serve/);
+  assert.match(html,/v154-20261207-instant-ready-no-blame/);
+  assert.match(manifest,/v154-20261207-instant-ready-no-blame/);
+  assert.match(worker,/v154-20261207-instant-ready-no-blame/);
   assert.doesNotMatch(html,/v46-20260825-shoulder-detection-repair/);
   assert.doesNotMatch(manifest,/v46-20260825-shoulder-detection-repair/);
   assert.doesNotMatch(worker,/v46-20260825-shoulder-detection-repair/);

@@ -35,7 +35,7 @@ function functionSource(name){
 test('v107 constants: lone-hand window, lone forget time, grace and grasp confirmation', () => {
   assert.match(html, /const HAND_LOCK_SIZE_LONE_MIN_RATIO = 0\.40;/);
   assert.match(html, /const HAND_LOCK_SIZE_LONE_MAX_RATIO = 2\.50;/);
-  assert.match(html, /const HAND_LOCK_SIZE_FORGET_LONE_MS = 1000;/);
+  assert.match(html, /const HAND_LOCK_SIZE_FORGET_LONE_MS = 300;/);   // v154: 1 s → 0.3 s
   assert.match(html, /const PUBLIC_LEVEL56_DETECTION_LOST_GRACE_MS = 1500;/);
   assert.match(html, /const DETECTION_LOST_GRACE_MS = 750;/);
   assert.match(html, /const PUBLIC_LEVEL5_GRASP_CONFIRM_MS = 180;/);
@@ -43,7 +43,7 @@ test('v107 constants: lone-hand window, lone forget time, grace and grasp confir
   // The crowded-frame (>= 2 hands) window is unchanged from v99.
   assert.match(html, /const HAND_LOCK_SIZE_MIN_RATIO = 0\.55;/);
   assert.match(html, /const HAND_LOCK_SIZE_MAX_RATIO = 1\.90;/);
-  assert.match(html, /const HAND_LOCK_REACQUIRE_MS = 400;/);
+  assert.match(html, /const HAND_LOCK_REACQUIRE_MS = 200;/);   // v154: 0.4 s → 0.2 s
   assert.match(html, /const HAND_LOCK_SIZE_FORGET_MS = 3000;/);
 });
 

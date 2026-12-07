@@ -2196,7 +2196,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <h1 style="font-size:20px;">相機校準</h1>
       </div>
       <div class="calib-info">
-        <span class="pixel-count" id="pixelCount" aria-live="polite">尚未偵測</span>
+        <span class="pixel-count" id="pixelCount" aria-live="polite">鏡頭對緊…</span>
       </div>
       <div class="calib-hint" id="calibHint">
         鏡頭對準
@@ -3177,7 +3177,7 @@ function level6ReleaseAnywhere(){ return isLevel6() && !isLevel6Chopsticks() && 
 /* 要見到隻手真係向目標嗰邊郁過，中途鬆手先當放低（治療師 12 月 5 日）。
    由攞起嗰刻開始記：隻手離目標最近去到幾近。行近咗夠多就算「有向嗰邊郁」。
    夠多＝畫面短邊嘅 6%，或者起點到目標距離嘅三成（邊個少就用邊個）。
-   鏡頭睇唔到隻手嗰陣唔記。冇向目標郁過就鬆手：同以前一樣（唔計分，亦唔當錯）。 */
+   鏡頭一時跟唔到隻手嗰陣唔記。冇向目標郁過就鬆手：同以前一樣（唔計分，亦唔當錯）。 */
 const LEVEL6_TOWARD_FRAC = 0.06, LEVEL6_TOWARD_SHARE = 0.30;
 const level6Toward = { key:null, d0:-1, best:-1 };
 function level6TowardReset(){ level6Toward.key=null; level6Toward.d0=-1; level6Toward.best=-1; }
@@ -11067,7 +11067,7 @@ document.getElementById('btnResearchBegin').addEventListener('click', async ()=>
   resetSessionSafety();
   resetSafetyRuntime();
   document.getElementById('btnStartGame').disabled = true;
-  document.getElementById('pixelCount').textContent = '尚未偵測';
+  document.getElementById('pixelCount').textContent = calibIdleText();
   cameraErrorContext = {
     retry: ()=> document.getElementById('btnResearchBegin').click(),
     back: ()=>{ stopCalibLoop(); stopCamera(); showScreen('research'); },
@@ -11489,7 +11489,7 @@ async function enterCalibrationFlow(){
   showScreen('calib');
   renderCalibLevelBrief();
   document.getElementById('btnStartGame').disabled = true;
-  document.getElementById('pixelCount').textContent = '尚未偵測';
+  document.getElementById('pixelCount').textContent = calibIdleText();
   cameraErrorContext = {
     retry: ()=> enterCalibrationFlow(),
     back: ()=>{ stopCalibLoop(); stopCamera(); renderActivityLibrary(); showScreen('library'); },
@@ -12007,7 +12007,7 @@ function recalibrateFromCalibrationScreen(){
   const startBtn = document.getElementById('btnStartGame');
   if(startBtn) startBtn.disabled = true;
   const status = document.getElementById('pixelCount');
-  if(status) status.textContent = '已重設 · 請患手再次入鏡';
+  if(status) status.textContent = research.active ? '已重設 · 請患手再次入鏡' : '已重設 · ' + CALIB_WAIT_TEXT;
   updateCalibrationCopy();
   return true;
 }
@@ -12081,35 +12081,20 @@ function enName(zh, n){
 }
 /* v148-speech-core:end */
 /* v148-tracking-prompts:start */
-/* 鏡頭追蹤異常提示（T1–T9）。只係提示：唔扣分、唔計錯、唔停遊戲、唔改任何偵測門檻。
-   規則：情況連續 3 秒先出；同一句最少隔 15 秒先再讀；同一次最多讀兩次，之後只留畫面短字；
-   回復正常讀一句「見到喇，繼續。」。呢段係純計算（冇用畫面、冇用聲），方便自動測試。 */
+/* 鏡頭提示。只係提示：唔扣分、唔計錯、唔停遊戲、唔改任何偵測門檻。
+   v154（治療師決定）：鏡頭一時跟唔到，係鏡頭嘅問題，唔係病人嘅問題。所以
+   「睇唔到隻手／膊頭」「太近」「太遠」「用返邊隻手」「隻手定住」「請叫姑娘」
+   呢幾句全部刪走，畫面唔再出細牌，亦唔再讀出嚟。
+   只留低一句：鏡頭畫面真係停咗、重新連接緊（T7），連返之後讀「見到喇，繼續。」（T9）。
+   呢段係純計算（冇用畫面、冇用聲），方便自動測試。 */
 const TRACK_PROMPTS = {
-  T1:{ say:'鏡頭睇唔到隻手，放返入畫面中間。', chip:'睇唔到隻手',
-       en:'The camera cannot see your hand. Bring it back to the middle of the screen.', chipEn:'Hand not seen' },
-  T2:{ say:'鏡頭睇唔到膊頭，坐返正中間。', chip:'睇唔到膊頭',
-       en:'The camera cannot see your shoulder. Sit back in the middle.', chipEn:'Shoulder not seen' },
-  T3:{ say:'太近鏡頭喇，坐後少少。', chip:'太近',
-       en:'You are too close to the camera. Move back a little.', chipEn:'Too close' },
-  T4:{ say:'太遠喇，坐近少少。', chip:'太遠',
-       en:'You are too far from the camera. Move a little closer.', chipEn:'Too far' },
-  T5:{ say:'試吓用返{side}手。', chip:'用{side}手',
-       en:'Try using your {side} hand.', chipEn:'Use {side} hand' },
-  T6:{ say:'鏡頭睇得唔清楚，隻手定住，等一等。', chip:'鏡頭對緊',
-       en:'The camera is not seeing clearly. Keep your hand still and wait a moment.', chipEn:'Camera adjusting' },
   T7:{ say:'鏡頭重新連接緊，等一等。', chip:'重新連接緊',
        en:'The camera is reconnecting. Please wait a moment.', chipEn:'Reconnecting' },
-  T8:{ say:'請姑娘幫手校返個鏡頭。', chip:'請叫姑娘',
-       en:'Please ask your therapist to adjust the camera.', chipEn:'Ask your therapist' },
   T9:{ say:'見到喇，繼續。', chip:'',
        en:'I can see you now. Carry on.', chipEn:'' },
 };
-const TRACK_HOLD_MS = 3000;        // 情況連續幾耐先出提示
 const TRACK_COOLDOWN_MS = 15000;   // 同一句最少隔幾耐先再讀
-const TRACK_ESCALATE_MS = 15000;   // 持續幾耐就請姑娘幫手（T8）
 const TRACK_MAX_SPOKEN = 2;        // 同一次最多讀幾句
-const TRACK_DROP_WINDOW_MS = 3000; // 「斷續」嘅觀察時間
-const TRACK_DROP_COUNT = 3;        // 觀察時間內斷幾多次當係唔穩定（T6）
 const TRACK_CLEAR_MS = 1200;       // 回復正常幾耐先收起提示
 function trackPromptText(code, side){
   const p = TRACK_PROMPTS[code];
@@ -12121,7 +12106,8 @@ function trackPromptText(code, side){
 function trackPromptNewState(){
   return { cond:'', condSince:0, active:'', episodeAt:0, spoken:0, clearSince:0, lastSaid:{}, drops:[], wasOk:true };
 }
-/* input：{ cond:'T1'…'T7' 或 ''（而家見到嘅情況）, ok:訊號有冇, suppressed:而家唔應該出提示, canSpeak:而家可唔可以讀 }
+/* input：{ cond:'T7' 或 ''（鏡頭畫面有冇停咗）, ok:訊號有冇, suppressed:而家唔應該出提示, canSpeak:而家可唔可以讀 }
+   其他情況（例如一時跟唔到隻手）一律當冇事：唔出細牌、唔讀。
    回傳：{ chip:畫面短字用邊句（'' 即係收起）, say:而家要讀邊句（'' 即係唔讀） } */
 function trackPromptStep(st, input, now){
   const out = { chip:'', say:'' };
@@ -12131,21 +12117,15 @@ function trackPromptStep(st, input, now){
     st.drops.length = 0; st.wasOk = true;
     return out;
   }
-  const ok = inp.ok !== false, canSpeak = inp.canSpeak !== false;
-  if(st.wasOk && !ok) st.drops.push(now);
-  st.wasOk = ok;
-  while(st.drops.length && now - st.drops[0] > TRACK_DROP_WINDOW_MS) st.drops.shift();
-  const cond = TRACK_PROMPTS[inp.cond] ? inp.cond : '';
+  const canSpeak = inp.canSpeak !== false;
+  const cond = inp.cond === 'T7' ? 'T7' : '';
   if(cond !== st.cond){ st.cond = cond; st.condSince = now; }
-  let active = '';
-  if(cond === 'T7') active = 'T7';                                   // 畫面停頓：即刻出
-  else if(cond && now - st.condSince >= TRACK_HOLD_MS) active = cond; // 其他：連續 3 秒先出
-  else if(st.drops.length >= TRACK_DROP_COUNT) active = 'T6';        // 3 秒內斷續三次
+  const active = cond;                                               // 畫面停頓：即刻出
   if(active){
-    if(!st.episodeAt){ st.episodeAt = Math.max(1, (active === cond && active !== 'T7') ? st.condSince : now); st.spoken = 0; }
+    if(!st.episodeAt){ st.episodeAt = Math.max(1, now); st.spoken = 0; }
     st.active = active; st.clearSince = 0;
   }else if(st.episodeAt){
-    if(!cond && ok){
+    if(!cond){
       if(!st.clearSince) st.clearSince = now;
       if(now - st.clearSince >= TRACK_CLEAR_MS){
         const spoke = st.spoken > 0;
@@ -12159,7 +12139,7 @@ function trackPromptStep(st, input, now){
     }
   }
   if(!st.episodeAt) return out;
-  const target = (st.active !== 'T7' && now - st.episodeAt >= TRACK_ESCALATE_MS) ? 'T8' : st.active;
+  const target = st.active;
   out.chip = target;
   const lastSaid = st.lastSaid[target];
   if(active && canSpeak && st.spoken < TRACK_MAX_SPOKEN && (lastSaid == null || now - lastSaid >= TRACK_COOLDOWN_MS)){
@@ -12182,89 +12162,17 @@ function stepRepeatStep(st, input, now){
 /* v148-tracking-runtime:start */
 /* 將上面嘅計算接駁落遊戲：每個畫面更新睇一次鏡頭情況，出畫面短字同讀出。 */
 const TRACK_GRACE_MS = 5000;              // 開局頭 5 秒唔出提示
-const TRACK_SNAP_STALE_MS = 1500;         // 手部資料太舊就當冇資料
-const TRACK_REF_SAMPLES = 12;             // 開局攞幾多個樣本做「正常大細」
-const TRACK_HAND_NEAR_RATIO = 2.2;        // 隻手比開局大幾多倍當太近（初始值，真機再調）
-const TRACK_HAND_FAR_RATIO = 0.40;        // 隻手比開局細到幾多當太遠（初始值，真機再調）
-const TRACK_SHOULDER_NEAR_RATIO = 1.5;    // 兩邊膊頭距離比開局闊幾多倍當太近
-const TRACK_SHOULDER_FAR_RATIO = 0.6;     // 兩邊膊頭距離比開局窄到幾多當太遠
-const TRACK_OPPOSITE_SCORE = 0.80;        // 另一邊手：左右標籤要幾肯定先提
-const TRACK_OPPOSITE_LONE_SCORE = 0.90;   // 另一邊手已經玩得到嗰陣，要更加肯定先提
 let trackPromptState = trackPromptNewState();
-let trackHandSnap = { at:0, hands:0, present:false, span:NaN, opposite:false, sizeDir:0 };
-let trackRef = { hand:[], handRef:NaN, handAt:0, shoulder:[], shoulderRef:NaN };
+let trackHandSnap = { at:0, hands:0, present:false };
 let trackGameStartedAt = 0;
 let trackQa = { mode:'off', input:null };
 let trackPromptLog = [];
 let stepRepeat = stepRepeatNewState();
 let stepRepeatRef = null;
-// 每次手部偵測完記低結果（只係記錄，唔影響揀邊隻手）
+// 每次手部偵測完記低結果（只係記錄，唔影響揀邊隻手；v154 起唔再用嚟出提示）
 function trackNoteHandFrame(results, selectedIndex){
   const lms = Array.isArray(results && results.landmarks) ? results.landmarks : [];
-  const snap = { at:nowMs(), hands:lms.length, present:selectedIndex >= 0, span:NaN, opposite:false, sizeDir:0 };
-  if(lms.length){
-    const d = handAdmitDiag, affected = activeAffectedSide();
-    snap.span = handSpanOf(lms[selectedIndex >= 0 ? selectedIndex : 0]);
-    const otherSide = (d.label === 'left' || d.label === 'right') && d.label !== affected && d.check === 'on';
-    snap.opposite = otherSide && ((d.path === 'rejected' && d.score >= TRACK_OPPOSITE_SCORE)
-      || (d.path === 'lone' && d.score >= TRACK_OPPOSITE_LONE_SCORE));
-    if(selectedIndex < 0 && d.path === 'size' && Number.isFinite(snap.span) && d.lockSize > 0){
-      snap.sizeDir = snap.span > d.lockSize ? 1 : -1;
-    }
-  }
-  trackHandSnap = snap;
-}
-function trackHandCondition(now){
-  const s = trackHandSnap;
-  if(!s.at || now - s.at > TRACK_SNAP_STALE_MS) return { cond:'', ok:true };
-  if(!s.hands) return { cond:'T1', ok:false };
-  if(s.opposite) return { cond:'T5', ok:s.present };
-  if(s.present && Number.isFinite(s.span)){
-    if(!Number.isFinite(trackRef.handRef)){
-      if(s.at !== trackRef.handAt){
-        trackRef.handAt = s.at; trackRef.hand.push(s.span);
-        if(trackRef.hand.length >= TRACK_REF_SAMPLES) trackRef.handRef = level4Median(trackRef.hand);
-      }
-    }else{
-      const ratio = s.span / trackRef.handRef;
-      if(ratio >= TRACK_HAND_NEAR_RATIO) return { cond:'T3', ok:true };
-      if(ratio <= TRACK_HAND_FAR_RATIO) return { cond:'T4', ok:true };
-    }
-  }
-  if(s.sizeDir) return { cond:s.sizeDir > 0 ? 'T3' : 'T4', ok:false };
-  return { cond:s.present ? '' : 'T6', ok:s.present };
-}
-// 上臂離開「垂直向下」幾多度（0＝垂低，90＝平舉）
-function trackArmRaiseDeg(shoulder, elbow, aspect){
-  if(!level4PosePointUsable(shoulder) || !level4PosePointUsable(elbow)) return NaN;
-  const dx = (elbow.x - shoulder.x) * (aspect || 1), dy = elbow.y - shoulder.y;
-  return Math.atan2(Math.abs(dx), dy) * 180 / Math.PI;
-}
-function trackPoseCondition(lm, opts){
-  const o = opts || {};
-  if(!Array.isArray(lm) || !affectedPoseArm(lm)) return { cond:'T2', ok:false };
-  const aspect = o.aspect || 1, left = activeAffectedSide() === 'left';
-  const a = lm[11], b = lm[12];
-  if(level4PosePointUsable(a) && level4PosePointUsable(b)){
-    const width = Math.hypot((a.x - b.x) * aspect, a.y - b.y);
-    if(!Number.isFinite(trackRef.shoulderRef)){
-      trackRef.shoulder.push(width);
-      if(trackRef.shoulder.length >= TRACK_REF_SAMPLES) trackRef.shoulderRef = level4Median(trackRef.shoulder);
-    }else if(trackRef.shoulderRef > 0){
-      const ratio = width / trackRef.shoulderRef;
-      if(ratio > TRACK_SHOULDER_NEAR_RATIO) return { cond:'T3', ok:true };
-      if(ratio < TRACK_SHOULDER_FAR_RATIO) return { cond:'T4', ok:true };
-    }
-  }
-  const target = Number(o.targetDeg);
-  if(!o.bothHands && Number.isFinite(target) && target > 0){
-    const mine = trackArmRaiseDeg(lm[left ? 11 : 12], lm[left ? 13 : 14], aspect);
-    const other = trackArmRaiseDeg(lm[left ? 12 : 11], lm[left ? 14 : 13], aspect);
-    if(Number.isFinite(mine) && Number.isFinite(other) && other >= target && mine < target / 2){
-      return { cond:'T5', ok:true };
-    }
-  }
-  return { cond:'', ok:true };
+  trackHandSnap = { at:nowMs(), hands:lms.length, present:selectedIndex >= 0 };
 }
 function trackRestSceneActive(){
   try{
@@ -12286,14 +12194,8 @@ function trackPromptLiveInput(now){
   if(!suppressed){
     const stalled = !state.qaMode && publicCameraStall.lastFreshAt
       && (publicCameraStall.busy || performance.now() - publicCameraStall.lastFreshAt >= PUBLIC_CAMERA_STALL_PLAY_MS);
+    // v154: only a camera picture that has really stopped is mentioned.
     if(stalled) c = { cond:'T7', ok:true };
-    else if(isShoulderFlexionLevel()){
-      c = trackPoseCondition(level4SelectedOverlayPose, {
-        aspect:level4VideoAspect(gameVideo),
-        targetDeg:shoulderFlexionState && shoulderFlexionState.selectedTargetDeg,
-        bothHands:state.shoulderExerciseMode === 'assisted-stick',
-      });
-    }else if(state.level === '5' || state.level === '67') c = trackHandCondition(now);
   }
   return { cond:c.cond, ok:c.ok, suppressed, canSpeak:speechCanSay('track') };
 }
@@ -12432,9 +12334,8 @@ function trackPromptTick(){
 }
 function trackPromptReset(startGame){
   trackPromptState = trackPromptNewState();
-  trackHandSnap = { at:0, hands:0, present:false, span:NaN, opposite:false, sizeDir:0 };
+  trackHandSnap = { at:0, hands:0, present:false };
   if(startGame){
-    trackRef = { hand:[], handRef:NaN, handAt:0, shoulder:[], shoulderRef:NaN };
     trackGameStartedAt = nowMs(); trackPromptLog = [];
     stepRepeat = stepRepeatNewState(); stepRepeatRef = null;
   }
@@ -13624,16 +13525,28 @@ const HAND_LOCK_SIZE_MAX_RATIO = 1.90;
 const HAND_LOCK_SIZE_LONE_MIN_RATIO = 0.40;
 const HAND_LOCK_SIZE_LONE_MAX_RATIO = 2.50;
 const HAND_LOCK_FAR_DIST = 0.30;
-const HAND_LOCK_REACQUIRE_MS = 400;
+/* v154 (therapist bedside, 7 Dec): the camera was slow to pick the patient's
+   hand up again and the patient lost heart. Every wait below is shorter; no
+   rule is stricter and nothing is added:
+   - a hand that comes back somewhere else is followed after 0.2 s (was 0.4 s);
+   - the only hand in view at an unexpected size is accepted after 0.3 s (was 1 s);
+   - the only hand in view is followed at once when it comes back where the
+     followed hand was last seen, whatever the left/right label says (the label
+     is often wrong for a fist, a tool or the back of the hand). Elsewhere the
+     one-second wait stays, so the cursor does not jump to the other hand
+     resting on the table while the camera misses the affected hand for a moment;
+   - with two or more hands in view, when the label rule finds nobody and all
+     hands but one are clearly the other side, that one hand is followed. */
+const HAND_LOCK_REACQUIRE_MS = 200;
 const HAND_LOCK_SIZE_FORGET_MS = 3000;
-const HAND_LOCK_SIZE_FORGET_LONE_MS = 1000;
+const HAND_LOCK_SIZE_FORGET_LONE_MS = 300;
 const HAND_LOCK_SIZE_EMA = 0.15;
 let affectedHandTrack = { x:NaN, y:NaN, at:0 };
 let handLock = { x:NaN, y:NaN, size:NaN, at:0 };
 let loneOppositeSince = 0;   // start of the current lone + confidently-opposite streak
 let farHandSince = 0;        // start of the current "hand far from the lock" streak
 let sizeRejectSince = 0;     // start of the current "every hand fails the size gate" streak
-const handAdmitDiag = { hands:0, label:'', score:0, path:'', rejected:0, strict:0, continuity:0, lone:0,
+const handAdmitDiag = { hands:0, label:'', score:0, path:'', rejected:0, strict:0, continuity:0, lone:0, pair:0,
   sizeRejected:0, farRejected:0, lockSize:0, check:'on' };
 function resetAffectedHandTrack(){ affectedHandTrack = { x:NaN, y:NaN, at:0 }; loneOppositeSince = 0; }
 function resetHandLock(){
@@ -14046,12 +13959,21 @@ function selectedAffectedHandIndex(results, inputMirrored=false){
       if(!confidentOpposite(only, 0.55)){
         loneOppositeSince = 0;
         selected = only; admitPath = 'lone';
+      }else if(Number.isFinite(handLock.x) && distTo(only, handLock) <= AFFECTED_HAND_TRACK_DIST){
+        // v154: back where the followed hand was last seen — the same hand
+        loneOppositeSince = 0;
+        selected = only; admitPath = 'lone';
       }else{
         if(!loneOppositeSince) loneOppositeSince = now;
         if(now - loneOppositeSince >= LONE_HAND_ADMIT_MS){ selected = only; admitPath = 'lone'; }
       }
     }else if(eligible.length === 1){
       loneOppositeSince = 0;   // admitted by the strict or continuity rule
+    }
+    if(selected < 0 && loneHandAdmissionEnabled() && eligible.length > 1){
+      // v154: every other hand in view is clearly the other side
+      const open = eligible.filter(index=>!confidentOpposite(index, AFFECTED_HAND_OPPOSITE_REJECT));
+      if(open.length === 1){ selected = open[0]; admitPath = 'pair'; }
     }
   }
   // v99 re-acquisition: after the tracked hand was lost, a hand appearing far
@@ -14720,7 +14642,7 @@ function level6BareReopenEnabled(){
    LEVEL6_ARRIVE_ARM_MS now prepares the pick-up by itself (the item's orange
    halo shows); the next observed squeeze picks it up. A genuinely opened hand
    still arms at once as before. Release rules and research mode are untouched. */
-const LEVEL6_ARRIVE_ARM_MS = 700;
+const LEVEL6_ARRIVE_ARM_MS = 100;   // v154: 0.7 s → 0.1 s, ready as soon as the hand is on the item
 /* v140: therapist bedside (25 Nov) — public Level 6 playing cards / mahjong.
    "有紅色圈先至係真係準備俾佢夾" and "照俾佢夾…佢攰就會鬆手…我哋係鼓勵佢夾，因為夾出力":
    the red ring around the hand picture is the patient's "ready" signal, and a
@@ -14734,7 +14656,7 @@ const LEVEL6_ARRIVE_ARM_MS = 700;
    - the stay-on-the-item preparation for a relaxed hand is shorter.
    Everything that worked before still works (open → squeeze, relax → squeeze);
    nothing is stricter. Release rules while holding are untouched. */
-const LEVEL6_QUICK_READY_ARRIVE_MS = 300;
+const LEVEL6_QUICK_READY_ARRIVE_MS = 100;   // v154: 0.3 s → 0.1 s
 const LEVEL6_QUICK_READY_THEMES = ['cards','mahjong'];
 const LEVEL6_SQUEEZED_PICK_MS = 300;
 const LEVEL6_SQUEEZED_PICK_SLOW_MS = 900;
@@ -15962,7 +15884,9 @@ function startCalibLoop(){
             // participant to move back instead of failing silently.
             if(isLevel6RealToolTask() && Number.isFinite(res.pinchScale) &&
                 res.pinchScale >= TOOL_HAND_TOO_CLOSE_SCALE){
-              hint.textContent = '手太貼近鏡頭，請後移少少，俾成隻手入鏡。';
+              hint.textContent = research.active
+                ? '手太貼近鏡頭，請後移少少，俾成隻手入鏡。'
+                : '鏡頭要影到成隻手：部機可以擺遠少少。';
             }
             const openQualifies = isLevel6RealToolTask()
               ? toolCalibOpenQualifies(c.toolVals, value)
@@ -16273,7 +16197,7 @@ let calibStall = { lastFreshAt:0, attempts:0, busy:false };
 function resetCalibStall(){ calibStall = { lastFreshAt:0, attempts:0, busy:false }; }
 const CALIB_STALL_REACQUIRE_MS = 2500;
 const CALIB_STALL_MAX_ATTEMPTS = 2;
-const CALIB_FORCE_START_AFTER_MS = 10000;
+const CALIB_FORCE_START_AFTER_MS = 3000;   // v154: 10 s → 3 s, the therapist can start without waiting
 function calibCameraStallWatchdog(frame, now){
   if(!screens.calib.classList.contains('active')) return;
   if(frame && frame.fresh){ calibStall.lastFreshAt = now; return; }
@@ -16290,7 +16214,22 @@ function calibCameraStallWatchdog(frame, now){
     .catch(()=>null)
     .finally(()=>{ calibStall.busy = false; });
 }
+/* v154: wording on the camera page. While the camera is still finding the hand
+   the page only says that the camera is getting ready. It no longer tells the
+   patient to keep a distance, to go back to a place or to put the hand in
+   view: a camera that is slow to find the hand is the camera's problem. */
+const CALIB_WAIT_TEXT = '鏡頭對緊…';
+function calibIdleText(){ return research.active ? '尚未偵測' : CALIB_WAIT_TEXT; }
 function calibNotDetectedText(res, frame){
+  if(!research.active){
+    if(frame && !frame.fresh) return '鏡頭重新連接緊…';
+    const d = handAdmitDiag;
+    const sideUnsure = (isLevel6() || state.level === '5')
+      && ((res && res.reason) || '') === 'affected-hand-not-detected'
+      && d.hands > 0 && d.path !== 'size' && d.path !== 'far' && d.check === 'on';
+    // a note for the therapist only: the setting that lets the camera follow the hand it sees
+    return sideUnsure ? CALIB_WAIT_TEXT + '（可將「左右手檢查」設為「關」）' : CALIB_WAIT_TEXT;
+  }
   if(frame && !frame.fresh){
     return calibStall.busy ? '鏡頭畫面停頓，重新連接中…' : '尚未偵測 · 鏡頭畫面停頓';
   }
@@ -19646,7 +19585,7 @@ const framePerf = {
   lastAt:0, handDelegate:null, overlayAt:0, overlayEl:null,
 };
 function resetFramePerf(){
-  handAdmitDiag.rejected = 0; handAdmitDiag.strict = 0; handAdmitDiag.continuity = 0; handAdmitDiag.lone = 0;
+  handAdmitDiag.rejected = 0; handAdmitDiag.strict = 0; handAdmitDiag.continuity = 0; handAdmitDiag.lone = 0; handAdmitDiag.pair = 0;
   handAdmitDiag.sizeRejected = 0; handAdmitDiag.farRejected = 0;
   framePerf.trackMs = 0; framePerf.renderMs = 0; framePerf.frameMs = 0;
   framePerf.fps = 0; framePerf.samples = 0; framePerf.longFrames = 0; framePerf.lastAt = 0;
@@ -19761,7 +19700,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v153  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v154  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -20434,8 +20373,13 @@ function level4UpdateCalibrationBar(){
     const readouts=document.querySelector('.level4-live-readouts');
     if(readouts) readouts.hidden=false;
     bar.classList.toggle('public-compact',!research.active);
+    // v154: in public patient mode the figure never falls back to a dash. It
+    // reads 0° before the first camera frame and keeps the last figure while
+    // the camera catches up, so the screen never looks stuck to the patient.
+    const patientAngleText=(Number.isFinite(shoulder.estimatedAngle)
+      ? Math.round(shoulder.estimatedAngle) : 0)+'°';
     document.getElementById('level4FlexedEndpoint').textContent=liveAngleReady
-      ? Math.round(shoulder.estimatedAngle)+'°' : '—';
+      ? Math.round(shoulder.estimatedAngle)+'°' : (research.active ? '—' : patientAngleText);
     document.getElementById('level4ExtendedEndpoint').textContent=Number.isFinite(shoulder.selectedTargetDeg)?shoulder.selectedTargetDeg+'°':'—';
     document.getElementById('level4ShoulderAbductionReading').hidden=true;
     document.getElementById('level4AutoAction').hidden=true;
@@ -20443,7 +20387,7 @@ function level4UpdateCalibrationBar(){
     document.getElementById('btnLevel4AutoCancel').hidden=true;
     const progress=document.getElementById('level4AutoProgress');
     if(progress){
-      progress.hidden=shoulder.calibrated;
+      progress.hidden=shoulder.calibrated||!research.active;
       progress.textContent='找起點 '+(shoulder.stableFrames||0)+'/'+(shoulder.requiredStableFrames||8);
     }
     const diag=document.getElementById('level4CalibDiag');
@@ -25615,8 +25559,9 @@ function cookDetect(){
 function cookDigiflexDetect(st, now, bumpRep){
   const d = cook.digi;
   if(!handDetected || !Number.isFinite(lastGraspScore)){
-    cook.metric = TRACK_PROMPTS.T1.say;   // v148：同其他遊戲用同一句
-    setActionPrompt(TRACK_PROMPTS.T1.chip, '');
+    // v154：鏡頭一時跟唔到隻手，係鏡頭嘅問題。畫面照舊顯示而家呢一步，唔出「睇唔到隻手」。
+    cook.metric = d.squeezing ? '揸緊 ✊ — 而家放鬆' : '放鬆 🖐 — 而家揸一下握力器';
+    setActionPrompt(d.squeezing ? '放鬆' : '揸一下', '');
     d.level = 0;
     return;
   }
@@ -26509,7 +26454,7 @@ function drawCookDigiflexBanner(ctx, cw, g, text, sub){
 }
 function drawCookDigiflexBadge(ctx, g, now){
   // 握力器相：揸實時縮細少少＋橙色光暈，放鬆時原大；冇手時半透明。
-  // 字牌：揸實 ✊／放鬆 🖐／請將手入鏡（公開版狀態列喺病人模式係空嘅）。
+  // 字牌：揸實 ✊／放鬆 🖐（公開版狀態列喺病人模式係空嘅）。
   const sq = cook.digi.squeezing;
   const sz = g.badgeS * (sq ? 0.9 : 1);
   ctx.save();
@@ -26537,7 +26482,7 @@ function drawCookDigiflexBadge(ctx, g, now){
   }
   const f = Math.round(g.badgeS * 0.17);
   ctx.font = '900 ' + f + 'px "PingFang TC","Noto Sans TC",sans-serif';
-  const txt = !handDetected ? '請將手入鏡' : (sq ? '揸緊 ✊' : '放鬆 🖐');
+  const txt = sq ? '揸緊 ✊' : '放鬆 🖐';   // v154：鏡頭一時跟唔到隻手都照舊顯示，唔出「請將手入鏡」
   const tw = ctx.measureText(txt).width;
   const pw = tw + f*1.2, ph = f*1.6, px = g.badgeX, py = g.badgeY + g.badgeS*0.5 + 8 * g.cssScale + ph/2;
   rrPath(ctx, px - pw/2, py - ph/2, pw, ph, ph/2);
@@ -29595,7 +29540,8 @@ window.__qa = {
       const other=qaHand.results.landmarks[0].map(pt=>({x:pt.x+.35,y:pt.y,z:pt.z}));
       qaHand.results.landmarks.push(other);
       qaHand.results.handednesses.push([{
-        categoryName:spec.secondHand==='left'?'Left':'Right', score:.98 }]);
+        categoryName:spec.secondHand==='left'?'Left':'Right',
+        score:Number.isFinite(Number(spec.secondHandConfidence))?Number(spec.secondHandConfidence):.98 }]);
     }
     if(Number.isFinite(Number(spec.stepMs))) timeOffsetMs+=Number(spec.stepMs);
     return this.setLevel4Pose(pose);
@@ -29838,8 +29784,6 @@ window.__qa = {
       step:{ text:stepRepeat.text, count:stepRepeat.count } };
   },
   trackPromptSkipGrace(){ trackGameStartedAt = nowMs() - TRACK_GRACE_MS - 1; return true; },
-  trackPoseCondition(lm, opts){ return trackPoseCondition(lm, opts); },
-  trackHandCondition(){ return trackHandCondition(nowMs()); },
   // v148 連續做錯暫停畫面測試：可以指定「啱啱放錯」邊一款
   recoveryPause(wrongType){
     if(wrongType != null) lastWrongItemType = String(wrongType);
@@ -31472,7 +31416,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v153-20261204-dimsum-teahouse-serve";
+  const LEVEL_APP_BUILD = "v154-20261207-instant-ready-no-blame";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

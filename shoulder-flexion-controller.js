@@ -46,6 +46,24 @@
     // at a floor. The next lift is credited as soon as it is at the target again.
     // Non-patient sessions (patientAssist=false) keep the strict return gates.
     patientRearmDropDeg: 10,
+    // v154 patient instant start (therapist decision: no waiting, and the
+    // screen must never look as if the patient did something wrong).
+    // In public patient mode the first usable frame is taken as 0° straight
+    // away: no six-frame posture anchor and no "hold still" window. If the arm
+    // was not fully down at that moment, 0° simply follows the arm down to the
+    // lowest steady position seen (patientZeroFollowFrames frames in a row at
+    // least patientZeroFollowDropDeg below the present zero). The zero only
+    // ever moves down, so a lift can only become easier to credit, never harder.
+    // A changed sitting posture is adopted as the new posture instead of
+    // pausing play, and a dropped camera frame keeps the lift in progress.
+    // Non-patient sessions (patientAssist=false) keep every strict gate.
+    patientInstantStart: true,
+    // The selected shoulder, elbow and the other shoulder are accepted at a
+    // lower camera confidence in patient mode (0.35 → 0.20), so a sleeve, a
+    // table edge or an elbow near the picture border no longer drops the arm.
+    patientArmVisibility: 0.20,
+    patientZeroFollowFrames: 5,
+    patientZeroFollowDropDeg: 2,
   };
 
   function clamp01(value) {
@@ -57,9 +75,10 @@
     const middle = Math.floor(sorted.length / 2);
     return sorted.length % 2 ? sorted[middle] : (sorted[middle-1] + sorted[middle]) / 2;
   }
-  function pointUsable(point) {
+  function pointUsable(point, minVisibility) {
+    const floor=Number.isFinite(minVisibility) ? minVisibility : 0.35;
     return !!point && Number.isFinite(point.x) && Number.isFinite(point.y)
-      && (point.visibility == null || point.visibility >= 0.35);
+      && (point.visibility == null || point.visibility >= floor);
   }
   function exerciseModeAvailable(level) {
     return String(level)==='3'||String(level)==='4';
@@ -71,7 +90,7 @@
   function shoulderFlexionLevel(level) {
     return String(level)==='3'||String(level)==='4'||String(level)==='67';
   }
-  function selectedArm(lm, side) {
+  function selectedArm(lm, side, minVisibility) {
     if (!Array.isArray(lm)) return null;
     const left = side === 'left';
     const arm = {
@@ -82,7 +101,8 @@
       hip:lm[left ? 23 : 24],
       otherHip:lm[left ? 24 : 23],
     };
-    return [arm.shoulder,arm.elbow,arm.otherShoulder].every(pointUsable) ? arm : null;
+    arm.minVisibility=Number.isFinite(minVisibility) ? minVisibility : 0.35;
+    return [arm.shoulder,arm.elbow,arm.otherShoulder].every(p=>pointUsable(p,arm.minVisibility)) ? arm : null;
   }
   function angleBetween(ax, ay, bx, by, bLenOverride) {
     const an=Math.hypot(ax,ay);
@@ -116,7 +136,7 @@
   // (not yet calibrated, or too small to trust) this falls back to the
   // original live-magnitude normalization unchanged.
   function shoulderFlexion2D(arm, aspect, refArmLen) {
-    if (!arm || !pointUsable(arm.elbow)) return null;
+    if (!arm || !pointUsable(arm.elbow,arm.minVisibility)) return null;
     const a=Number.isFinite(aspect) && aspect>.25 && aspect<4 ? aspect : 1;
     const hip=pointUsable(arm.hip) ? arm.hip : null;
     const tx=hip ? (hip.x-arm.shoulder.x)*a : 0;
@@ -234,13 +254,17 @@
         observedTargetAngle:null,prescribedExcursionDeg:null,
         signalSource:'image-2d-relative',progress:0,newFrame:false,compensation:null,
         anchorJumpFrames:0,shoulderHikeFrames:0,trunkLeanFrames:0,
+        zeroWindow:[],zeroFollowCount:0,postureAdoptCount:0,
         frame:{fresh:false,generation:null,ageMs:null,reason:'awaiting-decoded-frame'}});
       state.selectedStartDeg=0;
       return snapshot();
     }
     reset(options && options.level);
-    function failClosed(reason) {
+    function failClosed(reason, keepProgress) {
       state.gameReady=false; state.newFrame=false; state.reason=reason;
+      // v154 patient mode: a dropped or unusable camera frame is the camera's
+      // problem, so the lift in progress is kept exactly as it was.
+      if(keepProgress===true) return;
       state.startStableFrames=0; state.targetStableFrames=0; state.returnStableFrames=0;
       state.holdBelowTargetFrames=0;
       if(state.phase==='target-hold'){
@@ -258,13 +282,14 @@
         ? config.patientGateStableFrames : config.gateStableFrames;
       const targetFeedback=patientAssist
         ? config.patientTargetFeedbackMs : config.targetFeedbackMs;
+      const instant=patientAssist && config.patientInstantStart===true;
       const fresh=input.frameFresh===true || input.frame?.fresh===true;
       const generation=input.frameGeneration ?? input.frame?.generation;
       const currentTime=Number.isFinite(input.nowMs)?input.nowMs:generation*(1000/30);
       state.activeGateStableFrames=gateFrames;
       state.frame={fresh,generation,ageMs:input.frame?.ageMs??null,
         reason:input.frame?.reason||(fresh?'fresh-decoded-frame':'frame-stale')};
-      if (!fresh) { failClosed('frame-stale'); state.framingReady=false; return snapshot(); }
+      if (!fresh) { failClosed('frame-stale',instant); state.framingReady=false; return snapshot(); }
       if (!Number.isFinite(generation)
         || (Number.isFinite(state.lastGeneration) && generation<=state.lastGeneration)) {
         state.newFrame=false; return snapshot();
@@ -278,8 +303,8 @@
       // Never accept an arbitrary arm override here. In active-assisted stick
       // mode the opposite hand can be close to the affected wrist, but it is
       // assistance only and must never become a tracking fallback or target.
-      const arm=selectedArm(input.lm,state.side);
-      if (!arm) { state.framingReady=false; failClosed('selected-arm-lost'); return snapshot(); }
+      const arm=selectedArm(input.lm,state.side,instant?config.patientArmVisibility:undefined);
+      if (!arm) { state.framingReady=false; failClosed('selected-arm-lost',instant); return snapshot(); }
       const armVecNow=armVector2D(arm,input.imageAspect);
       const armLenNow=Math.hypot(armVecNow.ux,armVecNow.uy);
       const imageAngle=shoulderFlexion2D(arm,input.imageAspect,state.refArmLen);
@@ -289,10 +314,15 @@
       // consistently for control and retain world 3D only as a diagnostic.
       const angle=imageAngle;
       const signature=torsoSignature(arm,input.imageAspect);
-      if (!Number.isFinite(angle)||!signature) { state.framingReady=false; failClosed('selected-arm-lost'); return snapshot(); }
+      if (!Number.isFinite(angle)||!signature) { state.framingReady=false; failClosed('selected-arm-lost',instant); return snapshot(); }
       state.framingReady=true; state.rawAngle=angle;state.worldAngle=worldAngle;
       state.lastUpdateMs=currentTime;
       state.signalSource='image-2d-relative';
+      if (!state.anchor && instant) {
+        // v154: the very first usable frame is the posture reference.
+        state.anchor=signature;
+        state.phase='capture-baseline'; state.reason='hold-comfortable-start';
+      }
       if (!state.anchor) {
         state.preSamples.push(signature);
         while(state.preSamples.length>config.preAnchorFrames) state.preSamples.shift();
@@ -302,9 +332,17 @@
         }
       }
       if (!state.anchor) return snapshot();
-      const rel=relation(state.anchor,signature);
+      let rel=relation(state.anchor,signature);
       state.anchorJumpFrames=rel&&rel.anchorJump>config.anchorJumpScale
         ? state.anchorJumpFrames+1 : 0;
+      if (instant && (!rel || state.anchorJumpFrames>=config.safeguardStableFrames)) {
+        // v154: the patient has settled into a different sitting posture.
+        // Take it as the new posture and carry on; the 0° already found stays.
+        state.anchor=signature; state.anchorJumpFrames=0;
+        state.shoulderHikeFrames=0; state.trunkLeanFrames=0;
+        state.postureAdoptCount+=1;
+        rel=relation(state.anchor,signature);
+      }
       if (!rel || state.anchorJumpFrames>=config.safeguardStableFrames) {
         failClosed('torso-moved/person-changed'); return snapshot();
       }
@@ -318,11 +356,58 @@
       state.compensation=state.shoulderHikeFrames>=config.safeguardStableFrames
         ? 'shoulder-hike-observed' : null;
       if (state.trunkLeanFrames>=config.safeguardStableFrames) {
-        state.compensation='trunk-lean'; failClosed('movement-safeguard-trunk-lean'); return snapshot();
+        state.compensation='trunk-lean';
+        // v154 patient mode: noted for the therapist, play is not paused. The
+        // angle is already taken against the trunk line whenever the hips are
+        // in view, so leaning does not make the lift read any higher.
+        if(!instant){ failClosed('movement-safeguard-trunk-lean'); return snapshot(); }
       }
       state.samples.push({angle,generation,armLen:armLenNow});
       while(state.samples.length>config.windowFrames) state.samples.shift();
       const stable=stability(state.samples,config);
+      if(instant) {
+        state.zeroWindow.push({arm,armLen:armLenNow,angle});
+        while(state.zeroWindow.length>config.patientZeroFollowFrames) state.zeroWindow.shift();
+      }
+      if(instant && state.phase==='capture-baseline') {
+        // v154: this frame is 0°. Nobody has to hold still first.
+        state.baseline=angle;
+        state.refArmLen=armLenNow>1e-5 ? armLenNow : null;
+        state.samples=[]; state.phase='outward';
+        state.trainingMin=state.selectedStartDeg;
+        state.trainingMax=state.selectedTargetDeg;
+        state.prescribedExcursionDeg=state.selectedTargetDeg-state.selectedStartDeg;
+        state.observedTargetAngle=state.baseline+state.selectedTargetDeg;
+        state.calibrated=true;state.gameReady=true;state.reason='ready';
+        state.filteredAngle=angle;state.estimatedAngle=0;state.peakEstimatedAngle=0;
+        state.progress=0;
+        state.startStableFrames=0; state.returnStableFrames=0; state.targetStableFrames=0;
+        state.cyclePeakDeg=null; state.startFloorDeg=null; state.startPeakDeg=null;
+        return snapshot();
+      }
+      if(instant && state.calibrated && state.zeroWindow.length>=config.patientZeroFollowFrames) {
+        // v154: 0° follows the arm down to the lowest steady position seen.
+        const lowAngle=median(state.zeroWindow.map(s=>s.angle));
+        const highest=Math.max.apply(null,state.zeroWindow.map(s=>s.angle));
+        if(Number.isFinite(lowAngle) && highest<state.baseline
+            && lowAngle<=state.baseline-config.patientZeroFollowDropDeg) {
+          // A lower arm is the less foreshortened one, so its on-screen length
+          // is the better reference; it may only grow here.
+          const lens=state.zeroWindow.map(s=>s.armLen).filter(v=>Number.isFinite(v)&&v>1e-5);
+          const len=lens.length ? median(lens) : null;
+          let nextBaseline=lowAngle;
+          if(Number.isFinite(len) && (!Number.isFinite(state.refArmLen) || len>state.refArmLen)) {
+            state.refArmLen=len;
+            const again=median(state.zeroWindow
+              .map(s=>shoulderFlexion2D(s.arm,input.imageAspect,state.refArmLen)));
+            if(Number.isFinite(again)) nextBaseline=Math.min(state.baseline,again);
+          }
+          state.baseline=nextBaseline;
+          state.observedTargetAngle=state.baseline+state.selectedTargetDeg;
+          state.filteredAngle=state.baseline;
+          state.zeroWindow=[]; state.zeroFollowCount+=1;
+        }
+      }
       if(state.phase==='capture-baseline' && stable.stable) {
         // This is an observed camera zero, not a claim that the camera has
         // measured an anatomical 0°. A stable arm-by-side pose may appear as
@@ -507,6 +592,7 @@
         targetReady:state.cycleArmed,
         compensation:state.compensation,stableFrames:state.samples.length,requiredStableFrames:config.stableFrames,
         anchorJumpFrames:state.anchorJumpFrames,
+        zeroFollowCount:state.zeroFollowCount,postureAdoptCount:state.postureAdoptCount,
         frame:Object.assign({},state.frame)};
     }
     function guidance() {

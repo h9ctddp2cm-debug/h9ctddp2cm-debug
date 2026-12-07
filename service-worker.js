@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v153-20261204-dimsum-teahouse-serve";
+const CACHE_VERSION = "fthue-rehab-v154-20261207-instant-ready-no-blame";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

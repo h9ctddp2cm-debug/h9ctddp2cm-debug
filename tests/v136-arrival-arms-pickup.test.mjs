@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 // relaxed. A real peg only lets the fingers reopen a little, so the posture
 // often stays below the calibrated re-arm point. Fix (public Level 6 flowers /
 // cards / mahjong and the clothes-peg laundry task, NOTHING held): staying
-// over the next item for LEVEL6_ARRIVE_ARM_MS (700 ms) prepares the pick-up by
+// over the next item for LEVEL6_ARRIVE_ARM_MS (700 ms; 100 ms since v154) prepares the pick-up by
 // itself (while the hand is not squeezing) — the item shows its orange halo —
 // and the next squeeze picks it up. A hand parked CLOSED on an item still never
 // picks it up by itself (the v78 static-grasp rule is kept). A genuinely opened
@@ -20,7 +20,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = readFileSync(path.join(root, 'index.html'), 'utf8');
 
 test('v136 source wiring: arrival-arm constant, gate, pollers, peg task, halo', () => {
-  assert.match(src, /const LEVEL6_ARRIVE_ARM_MS = 700;/);
+  assert.match(src, /const LEVEL6_ARRIVE_ARM_MS = 100;/);   // v154: 0.7 s → 0.1 s
   assert.match(src, /function level6ArriveArmEnabled\(\)\{\n\s*return !research\.active && isLevel6\(\) && isGraspStyleMode\(\)\n\s*&& \(level6AutoPlaceEnabled\(\) \|\| isLevel6RealToolTask\(\)\) && !level6AnyItemHeld\(\);/);
   // shared poller used by picker (cards / mahjong) and carrier (flowers)
   assert.match(src, /function level6ArriveArmPoll\(ctl, best, now, canArm\)\{\n\s*if\(!best \|\| best\.placed \|\| !level6ArriveArmEnabled\(\)\)\{/);
@@ -144,7 +144,7 @@ for(const start of [
   });
 }
 
-test('Level 6 clothes-peg laundry e2e: a peg relaxed only a little (not separated) over the garment is prepared by arrival (0.7 s); the squeeze then picks it up; squeezing before the dwell or arriving already squeezed does not', async t => {
+test('Level 6 clothes-peg laundry e2e: a peg relaxed only a little (not separated) over the garment is prepared by arrival (0.1 s since v154); the squeeze then picks it up; arriving already squeezed does not', async t => {
   if(!browser) return t.skip('playwright unavailable');
   const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
   const page = await context.newPage();
@@ -160,6 +160,12 @@ test('Level 6 clothes-peg laundry e2e: a peg relaxed only a little (not separate
       const W = l.canvas.width, H = l.canvas.height;
       const pos = { item: { nx: item.x / W, ny: item.y / H },
         between: { nx: (item.x + target.x) / 2 / W, ny: (item.y + target.y) / 2 / H } };
+      // the corner farthest from every garment (outside the generous pick-up area)
+      let bestD = -1;
+      for(const [nx, ny] of [[0.04, 0.06], [0.96, 0.06], [0.04, 0.94], [0.96, 0.94]]){
+        const d = Math.min(...l.items.map(v => Math.hypot(v.x - nx * W, v.y - ny * H)));
+        if(d > bestD){ bestD = d; pos.away = { nx, ny }; }
+      }
       const out = {};
       for(const [tag, near, far, n, where] of steps){
         let st;
@@ -176,21 +182,24 @@ test('Level 6 clothes-peg laundry e2e: a peg relaxed only a little (not separate
     // .33/.36 = above the entry threshold (.31) but below the re-arm points (.344/.374):
     // "relaxed a little, not separated" — the posture the therapist described.
     const slow = await run([
-      ['halfOpenBrief', 0.33, 0.36, 12, 'item'],     // ~400 ms: not prepared yet
-      ['halfOpenHeld', 0.33, 0.36, 15, 'item'],      // ~900 ms total: prepared by arrival
+      ['halfOpenBrief', 0.33, 0.36, 2, 'item'],      // ~66 ms: not prepared yet
+      ['halfOpenHeld', 0.33, 0.36, 6, 'item'],       // ~260 ms total: prepared by arrival (v154: 0.1 s)
       ['squeeze', 0.26, 0.29, 15, 'item'],           // squeeze → picked up
     ]);
     assert.equal(slow.halfOpenBrief.openPrep, false, 'the small reopen is not a separated hand');
-    assert.equal(slow.halfOpenBrief.armed, false, '400 ms is below the arrival dwell');
+    assert.equal(slow.halfOpenBrief.armed, false, 'two frames are below the arrival dwell');
     assert.equal(slow.halfOpenHeld.armed, true, 'staying over the garment prepares the pick-up');
     assert.equal(slow.halfOpenHeld.held, null, 'preparation alone never picks up');
     assert.ok(slow.squeeze.held, 'the squeeze then picks the garment up');
+    // v154: the patient no longer waits 0.7 s. A short stay (~0.4 s) followed by a squeeze picks up.
     const quick = await run([
       ['halfOpenBrief', 0.33, 0.36, 12, 'item'],
-      ['squeezeEarly', 0.26, 0.29, 6, 'item'],       // ~600 ms over the garment in total: under the dwell
+      ['squeezeEarly', 0.26, 0.29, 15, 'item'],
     ]);
-    assert.equal(quick.squeezeEarly.held, null, 'squeezing before the dwell (and without a separated hand) does not pick up');
+    assert.equal(quick.halfOpenBrief.armed, true, '0.4 s over the garment is prepared (was not before v154)');
+    assert.ok(quick.squeezeEarly.held, 'the squeeze after a short stay picks the garment up');
     const parked = await run([
+      ['squeezedAway', 0.26, 0.29, 12, 'away'],      // v154: the squeeze is seen before the hand reaches the garment
       ['squeezedParked', 0.26, 0.29, 45, 'item'],    // ~1.5 s arriving and staying squeezed: never picks up by itself
     ]);
     assert.equal(parked.squeezedParked.armed, false, 'a squeezed hand is not prepared by arrival');

@@ -163,7 +163,8 @@ test('public gameplay hides technical prose and sentence panels', () => {
   assert.match(html, /\.game-stage\.public-clean-hud:not\(\.patient-simple-hud\) \.status-bar\{ display:none !important; \}/);
   assert.match(html, /\.game-stage\.public-clean-hud\.patient-simple-hud \.action-copy\{ display:none !important; \}/);
   assert.match(html, /\.game-stage\.public-clean-hud\.patient-simple-hud \.status-bar\{[\s\S]*?background:transparent/);
-  assert.match(html, /Math\.round\(shoulder\.estimatedAngle\)\+'\u00b0' : '\u2014'/);
+  // v154: the dash stays for the other flow only; patient play shows a figure
+  assert.match(html, /Math\.round\(shoulder\.estimatedAngle\)\+'\u00b0' : \(research\.active \? '\u2014' : patientAngleText\)/);
   // v148: the dim sum order is always shown as a small picture strip (picture + number + boxes, no sentence)
   const strip = html.slice(html.indexOf('function drawDimsumOrderBanner'), html.indexOf('function drawDimsumOrderBanner') + 2600);
   assert.doesNotMatch(strip.slice(0, 420), /if\(!research\.active\)\{/);

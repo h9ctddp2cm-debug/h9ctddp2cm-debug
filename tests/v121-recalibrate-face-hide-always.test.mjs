@@ -29,10 +29,10 @@ function functionSource(name){
 /* ---------- release markers ---------- */
 
 test('v121 release markers', () => {
-  assert.match(html, /const LEVEL_APP_BUILD = "v153-20261204-dimsum-teahouse-serve";/);
-  assert.match(html, /perf v153/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v153-20261204-dimsum-teahouse-serve";/);
-  assert.match(manifest, /v153-20261204-dimsum-teahouse-serve/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v154-20261207-instant-ready-no-blame";/);
+  assert.match(html, /perf v154/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v154-20261207-instant-ready-no-blame";/);
+  assert.match(manifest, /v154-20261207-instant-ready-no-blame/);
 });
 
 /* ---------- 重新校準 button ---------- */
@@ -49,7 +49,7 @@ test('v121 calibration screen has a 重新校準 button that fully resets the ha
   assert.match(fn, /resetCalibStall\(\);/);
   assert.match(fn, /hideCalibForceStart\(\);/);
   assert.match(fn, /startBtn\.disabled = true;/);
-  assert.match(fn, /status\.textContent = '已重設 · 請患手再次入鏡';/);
+  assert.ok(fn.includes("'已重設 · ' + CALIB_WAIT_TEXT"));   // v154 wording
   assert.match(fn, /updateCalibrationCopy\(\);/);
   assert.match(html, /document\.getElementById\('btnRecalibrate'\)\.addEventListener\('click', \(\)=>\{\s*recalibrateFromCalibrationScreen\(\);/);
 });
@@ -69,7 +69,7 @@ test('v117 backport: startCamera can force a fresh stream a bounded number of ti
 test('v117 backport: calibration stall watchdog and 10 s force-start escape hatch', () => {
   assert.match(html, /const CALIB_STALL_REACQUIRE_MS = 2500;/);
   assert.match(html, /const CALIB_STALL_MAX_ATTEMPTS = 2;/);
-  assert.match(html, /const CALIB_FORCE_START_AFTER_MS = 10000;/);
+  assert.match(html, /const CALIB_FORCE_START_AFTER_MS = 3000;/);   // v154: 10 s → 3 s
   assert.match(html, /<button class="btn-secondary" id="btnCalibForceStart" type="button" hidden/);
   assert.match(html, /校準未完成？直接開始 ▶/);
   const loop = functionSource('startCalibLoop');
@@ -173,7 +173,7 @@ test('v121 clicking 重新校準 clears the personal tool calibration and disabl
     assert.equal(r.btnText, '重新校準');
     assert.equal(r.pinchAfter, null);
     assert.equal(r.startDisabled, true);
-    assert.equal(r.status, '已重設 · 請患手再次入鏡');
+    assert.equal(r.status, '已重設 · 鏡頭對緊…');   // v154 wording
     assert.equal(r.forceStartHidden, true);
   });
 });

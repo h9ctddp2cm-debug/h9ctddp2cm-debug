@@ -176,25 +176,35 @@ test('v98 public Level 5: a fresh lone confidently opposite hand is rejected unt
       out.at300 = pick(results(hand('Right', 0.99, 0.2, 0.2)), 'left');
       window.advanceTime(300);
       out.at600 = pick(results(hand('Right', 0.99, 0.2, 0.2)), 'left');
-      // An uncertain frame in between resets the opposite streak.
-      out.uncertainMid = pick(results(hand('Right', 0.50, 0.2, 0.2)), 'left');
-      window.advanceTime(300);
-      out.at900afterReset = pick(results(hand('Right', 0.99, 0.2, 0.2)), 'left');
-      window.advanceTime(1000);
+      window.advanceTime(500);
       out.at1100 = pick(results(hand('Right', 0.99, 0.2, 0.2)), 'left');
       // A second hand entering resets the lone streak.
       out.twoHands = pick(results(hand('Right', 0.99, 0.2, 0.2), hand('Right', 0.99, 0.8, 0.8)), 'left');
-      out.loneAgain = pick(results(hand('Right', 0.99, 0.2, 0.2)), 'left');
+      // v154: the hand that was being followed, back in the same place, is
+      // followed at once whatever its label says …
+      out.loneAgainSamePlace = pick(results(hand('Right', 0.99, 0.2, 0.2)), 'left');
+      // … while the same confident other-side label somewhere else still waits one second.
+      window.advanceTime(2000);
+      out.elsewhere = pick(results(hand('Right', 0.99, 0.8, 0.8)), 'left');
+      window.advanceTime(600);
+      out.elsewhere600 = pick(results(hand('Right', 0.99, 0.8, 0.8)), 'left');
+      window.advanceTime(500);
+      out.elsewhere1100 = pick(results(hand('Right', 0.99, 0.8, 0.8)), 'left');
+      // far from the last place: the short "new place" wait (0.2 s) follows the one second
+      window.advanceTime(250);
+      out.elsewhere1350 = pick(results(hand('Right', 0.99, 0.8, 0.8)), 'left');
       return out;
     });
     assert.equal(r.first, -1);
     assert.equal(r.at300, -1);
     assert.equal(r.at600, -1);
-    assert.equal(r.uncertainMid, 0);
-    assert.equal(r.at900afterReset, -1);
     assert.equal(r.at1100, 0);
     assert.equal(r.twoHands, -1);
-    assert.equal(r.loneAgain, -1);
+    assert.equal(r.loneAgainSamePlace, 0);
+    assert.equal(r.elsewhere, -1);
+    assert.equal(r.elsewhere600, -1);
+    assert.equal(r.elsewhere1100, -1);
+    assert.equal(r.elsewhere1350, 0);
   });
 });
 

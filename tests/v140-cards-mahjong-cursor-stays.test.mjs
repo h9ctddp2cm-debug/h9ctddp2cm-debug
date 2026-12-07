@@ -42,7 +42,7 @@ test('v140 source wiring: always-shown hand picture is limited to Level 6 cards 
   assert.match(src, /cursorX = -1; cursorY = -1;\n\s*dotEmaX = -1; dotEmaY = -1;/);
   assert.match(src, /poll\(items, releaseZone\)\{\n\s*this\.pct = 0;\n\s*if\(cursorX < 0 \|\| !handDetected\)\{/);
   assert.match(src, /const LEVEL6_AUTO_PLACE_MS = 400;/);
-  assert.match(src, /const LEVEL6_ARRIVE_ARM_MS = 700;/);
+  assert.match(src, /const LEVEL6_ARRIVE_ARM_MS = 100;/);   // v154: 0.7 s → 0.1 s
 });
 
 const SCALE = 0.2597;
@@ -234,7 +234,7 @@ test('Level 5 cards e2e (unchanged): the always-shown hand picture is not used',
 });
 
 test('v140 source wiring: ready ring always with the seen hand, squeezing hand resting on an item picks it up (Level 6 cards / mahjong only)', () => {
-  assert.match(src, /const LEVEL6_QUICK_READY_ARRIVE_MS = 300;/);
+  assert.match(src, /const LEVEL6_QUICK_READY_ARRIVE_MS = 100;/);   // v154: 0.3 s → 0.1 s
   assert.match(src, /const LEVEL6_QUICK_READY_THEMES = \['cards','mahjong'\];/);
   assert.match(src, /const LEVEL6_SQUEEZED_PICK_MS = 300;/);
   assert.match(src, /const LEVEL6_SQUEEZED_PICK_SLOW_MS = 900;/);
@@ -272,7 +272,7 @@ for(const task of ['cards', 'mahjong']){
         ['back', 'item', 'open', 8],
         ['squeeze', 'item', 'closed', 8],
       ]);
-      assert.equal(out.betweenRelaxed.arriveMs, 300);
+      assert.equal(out.betweenRelaxed.arriveMs, 100);   // v154
       assert.equal(out.betweenRelaxed.readyRing, true, 'ring shown between items');
       assert.equal(out.betweenSqueezed.grasping, true);
       assert.equal(out.betweenSqueezed.readyRing, true, 'ring shown for a squeezing hand too');
@@ -335,12 +335,12 @@ test('Level 6 flowers e2e (unchanged): a hand parked squeezed on a flower picks 
   }
 });
 
-test('Level 6 flowers e2e (unchanged): the stay-on-the-item preparation keeps its 700 ms', async t => {
+test('Level 6 flowers e2e: the stay-on-the-item preparation is 100 ms since v154 (was 700 ms)', async t => {
   const env = await open(t); if(!env) return;
   const { context, page, errors } = env;
   try{
     const out = await walk(page, { level: '67', level6Task: 'flowers' }, [['seen', 'far', 'open', 4]]);
-    assert.equal(out.seen.arriveMs, 700);
+    assert.equal(out.seen.arriveMs, 100);
     assert.deepEqual(errors, []);
   }finally{
     await context.close();

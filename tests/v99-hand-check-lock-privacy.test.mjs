@@ -27,12 +27,12 @@ test('v99 hand lock constants and public-only scope', () => {
   assert.match(html, /const HAND_LOCK_SIZE_MIN_RATIO = 0\.55;/);
   assert.match(html, /const HAND_LOCK_SIZE_MAX_RATIO = 1\.90;/);
   assert.match(html, /const HAND_LOCK_FAR_DIST = 0\.30;/);
-  assert.match(html, /const HAND_LOCK_REACQUIRE_MS = 400;/);
+  assert.match(html, /const HAND_LOCK_REACQUIRE_MS = 200;/);   // v154: 0.4 s → 0.2 s
   assert.match(html, /const HAND_LOCK_SIZE_FORGET_MS = 3000;/);
   // v107: the only visible hand uses a wide window and a 1 s forget time.
   assert.match(html, /const HAND_LOCK_SIZE_LONE_MIN_RATIO = 0\.40;/);
   assert.match(html, /const HAND_LOCK_SIZE_LONE_MAX_RATIO = 2\.50;/);
-  assert.match(html, /const HAND_LOCK_SIZE_FORGET_LONE_MS = 1000;/);
+  assert.match(html, /const HAND_LOCK_SIZE_FORGET_LONE_MS = 300;/);   // v154: 1 s → 0.3 s
   assert.match(functionSource('handLockEnabled'), /affectedHandContinuityEnabled\(\)/);
   assert.match(functionSource('handednessCheckOff'), /handLockEnabled\(\) && state\.handednessCheck === false/);
   // Default ON on every page load.
@@ -263,15 +263,16 @@ test('v99 size gate rejects a much smaller background hand and forgets the size 
     assert.equal(r.tinyAlone, -1);
     assert.equal(r.tinyPath, 'size');
     assert.equal(r.normalBack, 0);
-    assert.deepEqual(r.tinyLone.slice(0, 3).map(x => x.idx), [-1, -1, -1], JSON.stringify(r.tinyLone));
-    assert.deepEqual(r.tinyLone.slice(0, 3).map(x => x.path), ['size', 'size', 'size']);
-    assert.equal(r.tinyLone[3].idx, 0, JSON.stringify(r.tinyLone));
-    assert.equal(r.tinyLone[3].path, 'strict');
+    // v154: the only hand in view at an unexpected size is accepted after 0.3 s (was 1 s).
+    assert.equal(r.tinyLone[0].idx, -1, JSON.stringify(r.tinyLone));
+    assert.equal(r.tinyLone[0].path, 'size');
+    assert.equal(r.tinyLone[1].idx, 0, JSON.stringify(r.tinyLone));
+    assert.equal(r.tinyLone[1].path, 'strict');
     assert.ok(r.tinyCrowded.every(x => x.idx === -1 && x.path === 'size'), JSON.stringify(r.tinyCrowded));
   });
 });
 
-test('v99 re-acquisition: after the tracked hand is lost, a hand far from the lock must persist 400 ms; near the lock it is immediate', async t => {
+test('v99 re-acquisition: after the tracked hand is lost, a hand far from the lock must persist 200 ms (v154; was 400 ms); near the lock it is immediate', async t => {
   if(!browser) return t.skip('playwright unavailable');
   await withPage(async page => {
     await page.evaluate(() => window.__qa.startGame({ level: '5', theme: 'dimsum', duration: 60, affectedSide: 'left' }));
@@ -289,10 +290,10 @@ test('v99 re-acquisition: after the tracked hand is lost, a hand far from the lo
       window.advanceTime(2000);
       out.farFirst = pick(results(hand('Left', 0.40, 0.1, 0.1)), 'left');
       out.farPath = diag().diag.path;
-      window.advanceTime(200);
-      out.farAt200 = pick(results(hand('Left', 0.40, 0.1, 0.1)), 'left');
-      window.advanceTime(250);
-      out.farAt450 = pick(results(hand('Left', 0.40, 0.1, 0.1)), 'left');
+      window.advanceTime(100);
+      out.farAt100 = pick(results(hand('Left', 0.40, 0.1, 0.1)), 'left');
+      window.advanceTime(150);
+      out.farAt250 = pick(results(hand('Left', 0.40, 0.1, 0.1)), 'left');
       // Two hands in view: the confident far hand is debounced as in v99.
       window.advanceTime(2000);
       out.crowdedFar = pick(results(hand('Left', 0.95, 0.9, 0.9), hand('Right', 0.95, 0.5, 0.9)), 'left');
@@ -308,8 +309,8 @@ test('v99 re-acquisition: after the tracked hand is lost, a hand far from the lo
     assert.equal(r.loneStrictPath, 'strict');
     assert.equal(r.farFirst, -1);
     assert.equal(r.farPath, 'far');
-    assert.equal(r.farAt200, -1);
-    assert.equal(r.farAt450, 0);
+    assert.equal(r.farAt100, -1);
+    assert.equal(r.farAt250, 0);
     assert.equal(r.crowdedFar, -1);
     assert.equal(r.crowdedPath, 'far');
     assert.equal(r.crowdedAt450, 0);
