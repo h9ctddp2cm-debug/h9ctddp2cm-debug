@@ -605,6 +605,8 @@
     '提提姑娘：呢部機搵唔到廣東話語音，指示可能會用其他語音讀出。':'Note for therapist: no Cantonese voice was found on this device. Instructions may be read in another voice.',
     '放手比較困難，先休息一陣':'Releasing is difficult. Rest for a moment',
     '做得好！':'Well done!',
+    '繼續加油！':'Keep going!',
+    '繼續努力！':'Keep it up!',
     '手勢好準！':'Great aim!',
     '好穩陣！':'Nice and steady!',
     '好叻呀！':'Great job!',

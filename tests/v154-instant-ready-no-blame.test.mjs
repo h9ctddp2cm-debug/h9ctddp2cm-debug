@@ -404,3 +404,138 @@ test('browser v154 Level 6: a hand with an unclear left/right label is followed 
   assert.equal(r.bothUnclear, false);
   assert.equal(r.bothOther, false);
 });
+
+// ------------------------------------------------------------ a let-go that lands nowhere
+test('v154 source: flowers and laundry baskets — a let-go outside the target is quiet (no "try again", no mark, no voice)', () => {
+  assert.match(html, /function flowersQuietMiss\(\)\{ return !research\.active; \}/);
+  const fu = fnSource('flowersUpdate');
+  const at = fu.indexOf('} else if(p){');
+  assert.ok(at > 0);
+  const miss = fu.slice(at, fu.indexOf('if(p){', at + 14));
+  const quiet = miss.slice(miss.indexOf('if(flowersQuietMiss())'), miss.indexOf('else{'));
+  assert.match(quiet, /flowers\.msg = '';/);
+  assert.doesNotMatch(quiet, /totalWrong|speakCantonese|再試/);
+  const moved = fu.slice(fu.indexOf('} else if(existing && flowers.moveOrigin){'), at);
+  assert.match(moved, /if\(flowersQuietMiss\(\)\) flowers\.msg = '';/);
+  const lu = fnSource('laundryUpdate');
+  const q0 = lu.indexOf('} else if(!b && !research.active){');
+  assert.ok(q0 > 0, 'laundry: outside every basket has its own quiet branch');
+  const lq = lu.slice(q0, lu.indexOf('} else {', q0));
+  assert.match(lq, /g\.x = g\.baseX; g\.y = g\.baseY;/);
+  assert.match(lq, /laundry\.msg = '';/);
+  assert.doesNotMatch(lq, /score|totalWrong|laundry\.wrong|triggerFeedback|speakCantonese/);
+  // a garment put into a basket of another colour is still told where it goes
+  assert.match(lu.slice(lu.indexOf('} else {', q0)), /放去' \+ LAUNDRY_COLORS\[g\.color\]\.name \+ '籃。'/);
+});
+
+test('browser v154 Level 6 flowers: a flower let go away from the planter goes back quietly — nothing counted, nothing said', async t => {
+  if(!browser) return t.skip('playwright unavailable');
+  const { context, page, errors } = await openPage({ width: 1180, height: 820 });
+  const r = await page.evaluate(() => {
+    const q = window.__qa, SCALE = 0.2597;
+    q.startGame({ level: '67', level6Task: 'flowers', duration: 900, affectedSide: 'right' });
+    const l = q.level67Layout(), W = l.canvas.width, H = l.canvas.height;
+    const gap = { closed: 0.42 * SCALE, open: 0.85 * SCALE };
+    const walk = (p, posture, frames) => {
+      for(let i = 0; i < frames; i++) q.setLevel6ToolFrame({ stepMs: 33, poseMissing: ['shoulder', 'elbow', 'wrist'],
+        nx: p.x / W, ny: p.y / H, gesture: posture, apertures: { index: gap[posture], middle: gap[posture] } });
+    };
+    const from = q.flowers.state().palette[1], away = { x: from.x - 90, y: from.y + 45 };
+    walk(from, 'open', 16); walk(from, 'closed', 18);
+    const held = !!q.level6ToolState().held;
+    window.__said.length = 0;
+    walk({ x: (from.x + away.x) / 2, y: (from.y + away.y) / 2 }, 'closed', 5);
+    walk(away, 'closed', 8);
+    walk(away, 'open', 36);
+    const st = q.state();
+    return { held, heldAfter: !!q.level6ToolState().held, placed: q.flowers.state().placed, totalWrong: st.totalWrong, wrong: st.wrongCount,
+      text: document.body.innerText, said: window.__said.slice() };
+  });
+  await context.close();
+  assert.deepEqual(errors, []);
+  assert.equal(r.held, true, 'the flower was picked up');
+  assert.equal(r.heldAfter, false);
+  assert.equal(r.placed, 0);
+  assert.ok(!r.totalWrong, 'not counted as a mistake (' + r.totalWrong + ')');
+  assert.ok(!r.wrong);
+  assert.doesNotMatch(r.text, /再試一次|未放到/);
+  assert.deepEqual(r.said, []);
+});
+
+// ------------------------------------------------------------ an item put in the wrong place
+test('v154 source: in patient play a wrong placement has no buzzer, no big cross, no points taken away and no pause', () => {
+  assert.match(html, /function gentleWrongFeedback\(\)\{ return !research\.active; \}/);
+  assert.match(fnSource('playWrongSound'), /^function playWrongSound\(\)\{\n  if\(gentleWrongFeedback\(\)\) return;/);
+  assert.match(fnSource('triggerFeedback'), /else if\(gentleWrongFeedback\(\)\) showKeepGoing\(\);\n  else \{ playWrongSound\(\); showFeedback\(false\); \}/);
+  // instead: one cheering line in the middle of the screen, also read aloud
+  assert.match(html, /const KEEP_GOING_LINES = \['繼續加油！','繼續努力！'\];/);
+  assert.match(html, /<div id="keepGoingOverlay" aria-hidden="true"><span><\/span><\/div>/);
+  assert.match(fnSource('showKeepGoing'), /speakCantonese\(line, \{priority:'correct'\}\);/);
+  assert.match(localization, /'繼續加油！':'Keep going!',/);
+  assert.match(localization, /'繼續努力！':'Keep it up!',/);
+  // the "where it goes" line stays on the screen; in patient play only the cheer is read
+  assert.match(fnSource('laundryUpdate'), /if\(!gentleWrongFeedback\(\)\) speakCantonese\(laundry\.msg, \{priority:'correct'\}\);/);
+  assert.equal(html.split('if(!gentleWrongFeedback()) score = Math.max(0, score - 3);').length - 1, 4);
+  assert.doesNotMatch(html.replace(/if\(!gentleWrongFeedback\(\)\) score = Math\.max\(0, score - 3\);/g, ''), /score = Math\.max\(0, score - 3\)/);
+  assert.equal(html.split('if(wrongStreak >= 5 && !gentleWrongFeedback()){ triggerRecoveryPause(); }').length - 1, 2);
+  assert.doesNotMatch(html, /if\(wrongStreak >= 5\)\{ triggerRecoveryPause\(\); \}/);
+  // the right answer is still celebrated exactly as before
+  assert.match(fnSource('triggerFeedback'), /if\(correct\)\{ if\(!isXmasAnyGame\(\)\) playCorrectSound\(\); if\(!isDealTableTheme\(\)\) showFeedback\(true\); \}/);
+});
+
+test('browser v154 Level 5 dim sum: six items put on the wrong plate — "繼續加油／繼續努力" instead of a cross, no points lost, no pause, and the next right one still scores', async t => {
+  if(!browser) return t.skip('playwright unavailable');
+  const { context, page, errors } = await openPage();
+  const r = await page.evaluate(async () => {
+    const q = window.__qa;
+    q.startGame({ level: '5', theme: 'dimsum', duration: 900, affectedSide: 'right' });
+    await new Promise(res => setTimeout(res, 500));
+    window.requestAnimationFrame = () => 0;
+    const step = (x, y, fist, n) => { for(let i = 0; i < n; i++){ q.setHandAt(x, y, fist, !fist); window.advanceTime(33, 1); } };
+    const cross = () => { const el = document.getElementById('feedbackOverlay'); return el.style.display === 'flex' && el.textContent === '✕'; };
+    const out = { crossSeen: false, wrongDrops: 0, cheers: [] };
+    const cheer = () => { const el = document.getElementById('keepGoingOverlay'); return getComputedStyle(el).display === 'flex' ? el.textContent : ''; };
+    // one right placement first, so there are points that could be taken away
+    const carry = right => {
+      const st = q.state(), it = st.items[0];
+      const tg = st.targets.find(g => right ? g.type === it.type : g.type !== it.type);
+      if(!tg) return false;
+      step(it.x, it.y, false, 14); step(it.x, it.y, true, 14);
+      step(tg.x, tg.y, true, 10); step(tg.x, tg.y, false, 24);
+      if(cross()) out.crossSeen = true;
+      out.cheers.push(cheer());
+      return true;
+    };
+    carry(true);
+    out.cheerOnRight = out.cheers.pop(); window.__said.length = 0;
+    out.scoreAfterRight = q.state().score; out.correctAfterRight = q.state().correctCount;
+    const wrong0 = q.state().wrongCount;
+    for(let i = 0; i < 6; i++){
+      if(carry(false)) out.wrongDrops++;
+      await new Promise(res => setTimeout(res, 1700));   // real time: the line waits for the sentence being read, then is read
+      window.advanceTime(900, 30);
+    }
+    const s = q.state();
+    out.wrongCounted = s.wrongCount - wrong0; out.scoreAfterWrong = s.score; out.running = s.running; out.paused = s.paused;
+    out.pauseScreen = /慢慢來/.test(document.body.innerText);
+    out.said = window.__said.slice();
+    carry(true);
+    out.correctAtEnd = q.state().correctCount; out.scoreAtEnd = q.state().score;
+    return out;
+  });
+  await context.close();
+  assert.deepEqual(errors, []);
+  assert.equal(r.correctAfterRight, 1);
+  assert.equal(r.wrongDrops, 6);
+  assert.ok(r.wrongCounted >= 5, 'the wrong placements really happened (' + r.wrongCounted + ')');
+  assert.equal(r.scoreAfterWrong, r.scoreAfterRight, 'no points taken away');
+  assert.equal(r.crossSeen, false);
+  assert.equal(r.cheerOnRight, '', 'a right placement keeps its own praise');
+  assert.deepEqual(r.cheers.slice(0, 6), ['繼續加油！', '繼續努力！', '繼續加油！', '繼續努力！', '繼續加油！', '繼續努力！']);
+  assert.equal(r.said.filter(x => /^繼續(加油|努力)！$/.test(x)).length, 6, 'each one is read aloud: ' + r.said.join(' | '));
+  assert.equal(r.running, true);
+  assert.equal(r.paused, false);
+  assert.equal(r.pauseScreen, false);
+  assert.equal(r.correctAtEnd, 2);
+  assert.ok(r.scoreAtEnd > r.scoreAfterWrong);
+});

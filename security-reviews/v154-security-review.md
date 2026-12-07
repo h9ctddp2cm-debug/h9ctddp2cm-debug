@@ -60,6 +60,30 @@ Date: 2026-12-07 · Marker `v154-20261207-instant-ready-no-blame`
 - The other flow keeps its measured start, its pauses, the 0.35 floor, the "—"
   reading and its calibration wording. Tests assert each of these.
 
+## Third batch (same day): a wrong placement is answered with encouragement
+Therapist: "do not let the patient feel the game is hard", "change it to 繼續加油 / 繼續努力",
+"smooth and positive for ataxic, slow-response and fair eye-hand-coordination stroke patients".
+Patient play only; the other flow is unchanged.
+- Wrong placement: no low buzzer, no big "✕". One cheering line in the middle of the screen
+  (`#keepGoingOverlay`, "繼續加油！" / "繼續努力！" in turn, about 1.2 s), also read aloud.
+- No 3 points taken away (four places). The count of wrong placements is still kept in the
+  background, so the therapist's numbers do not change.
+- Five wrong placements in a row no longer pause the game with the "慢慢來" screen.
+- Fridge collision / out of bounds and a wrong rack (already without a points loss): the buzzer
+  and cross are replaced by the cheering line as well.
+- Wrong colour basket, wrong card suit: the voice reads only the cheering line (one sentence at
+  a time); "背心放去藍色籃。" / "要揀紅心。" are no longer read. The patient screen never showed
+  that line (the instruction panel is hidden there), so after a wrong placement the game no
+  longer says where the item goes. The big suit label and the basket colours are unchanged.
+- A let-go outside the planter (flowers) or outside every basket (basket sorting) is treated as
+  the camera losing the hand, not as a mistake: the item goes back quietly — no "try again", no
+  count, no points, no voice.
+- Reviewed and left as they are: the 30 s carrying safety pause (`MAX_HOLD_MS`), the session
+  countdown, and no cursor smoothing in Level 5 / 6.
+- Nothing is stricter: pick-up, put-down, areas and time thresholds are untouched.
+- Safety note: with no pause after five wrong placements the game no longer re-explains the
+  rule by itself; the therapist has to notice a patient who does not understand the rule.
+
 ## Safety and clinical trade-offs (for the therapist to decide)
 - Compensation is no longer stopped in Level 3 / 4 patient play. Leaning the trunk or shifting in
   the chair does not pause the game. The angle is still taken against the trunk line when the hips
@@ -101,13 +125,26 @@ Date: 2026-12-07 · Marker `v154-20261207-instant-ready-no-blame`
   `dist/public/localization.js`.
 - After T7 / T9 were removed: the two affected test files (43 tests) pass and the checks and
   build were repeated.
-- New: `tests/v154-instant-ready-no-blame.test.mjs` (17). Updated: v77, v96, v98, v99, v107, v121,
+  The whole suite was then run again: group 1 — 297 (294 pass, 3 skips, 0 fail); group 2 — 771,
+  all pass (the v148 file has 2 tests fewer).
+- New: `tests/v154-instant-ready-no-blame.test.mjs` (17, now 21 with the third batch). Updated: v77, v96, v98, v99, v107, v121,
   v136, v140, v148, `level67-interactions`, `shoulder-flexion-levels`.
 - Side-by-side with v153 on simulated input (1413×653): Level 3 start "—" → 0°; first arm frame
   "—" (phase `anchor`) → 0° (ready, phase `outward`); elbow hidden after a 52° lift "—" → 52°;
   Level 6 flowers and cooking, 9 s without a hand: chip and spoken sentence → nothing; cooking label
   "請將手入鏡" → step label; calibration reset line. No page error in either version.
 - QA sheet: `ych_rehab_qa_artifacts/v154/v154-qa-instant-ready-no-blame.jpg`.
+
+- Third batch, whole suite again: group 1 — 297 (294 pass, 3 long-standing skips, 0 fail);
+  group 2 — 775: 774 pass, 1 fail (`tests/v146-plain-instructions.test.mjs`, the cards test still
+  required the spoken reminder). That test was changed to the new rule and its file rerun: 11 of
+  11 pass. After that only two code comments and the documents changed; the v154 and v146 files
+  and the checks were rerun, not the whole suite.
+- Third batch, side by side with v153 on simulated input: Level 5 dim sum wrong plate — cross and
+  10 → 7 points → "繼續加油！" (read aloud), still 10 points; Level 5 baskets wrong colour — cross
+  and a spoken correction → "繼續加油！"; Level 6 flowers let go away from the planter — 1 wrong
+  counted and a spoken sentence → nothing counted, nothing said. No page error.
+  QA sheet: `ych_rehab_qa_artifacts/v154/v154-qa-keep-going.jpg`.
 
 ## Not verified
 - Simulated camera input only. No real camera, no real patient, no ward tablet, no department

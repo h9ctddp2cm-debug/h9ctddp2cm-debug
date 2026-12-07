@@ -289,7 +289,9 @@ test('cards (Level 5 and Level 6): a wrong card disappears, the round can still 
       assert.equal(r.rightAfter, r.rightBefore, label + ': wanted cards are untouched');
       assert.ok(r.rightAfter >= r.need, label + ': enough wanted cards remain');
       assert.equal(r.got, 0, label + ': a wrong card is not counted');
-      assert.ok(r.said.some(x => /^要揀.+。$/.test(x)), label + ': the short reminder is spoken ' + JSON.stringify(r.said));
+      // v154: the voice cheers ("繼續加油！" / "繼續努力！"); the short reminder stays on the screen only
+      assert.ok(r.said.some(x => /^繼續(加油|努力)！$/.test(x)), label + ': the cheering line is spoken ' + JSON.stringify(r.said));
+      assert.ok(!r.said.some(x => /^要揀.+。$/.test(x)), label + ': the reminder is not read on top of it ' + JSON.stringify(r.said));
       assert.equal(r.rounds1, r.rounds0 + 1, label + ': the round can still be finished');
       assert.deepEqual(errors, []);
     } finally { await context.close(); }

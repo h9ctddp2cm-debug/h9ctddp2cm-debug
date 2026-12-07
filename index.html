@@ -452,6 +452,9 @@ html[data-screen="game"] .language-switcher{ top:max(68px,calc(env(safe-area-ins
   text-shadow:0 3px 0 rgba(255,255,255,.75);
 }
 #feedbackOverlay.correct-feedback{ color:#18864b; text-shadow:0 7px 18px rgba(0,0,0,.28); }
+/* v154 放錯：唔出交叉，改為一句打氣 */
+#keepGoingOverlay{ display:none; position:absolute; inset:0; z-index:40; align-items:center; justify-content:center; pointer-events:none; opacity:0; transition:opacity .15s; }
+#keepGoingOverlay span{ padding:.25em .7em; border-radius:999px; background:rgba(255,255,255,.94); color:#18864b; font-weight:800; font-size:clamp(40px,7vw,92px); line-height:1.2; box-shadow:0 8px 24px rgba(0,0,0,.22); white-space:nowrap; }
 @media (max-width:600px) and (orientation:portrait){
   .game-stage.shoulder-flexion-game .prompt-zone{ padding-left:276px; }
 }
@@ -2264,6 +2267,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
   <div id="screen-game" class="screen">
     <div class="game-stage">
       <div id="feedbackOverlay" style="display:none;position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:180px;opacity:0;transition:opacity 0.15s;"></div>
+      <div id="keepGoingOverlay" aria-hidden="true"><span></span></div>
       <div id="targetHoldOverlay" class="target-hold-overlay" role="status" aria-live="assertive" aria-hidden="true">
         <span id="targetHoldNumber" class="target-hold-number">5</span>
       </div>
@@ -18410,7 +18414,32 @@ function drawLevel4CameraBackdrop(ctx, cw, ch, dim){
     return true;
   }catch(e){ return false; }
 }
+/* v154：病人玩嗰陣，放錯唔出錯誤聲、唔出大交叉、唔扣分、唔會暫停成個遊戲。
+   件嘢返原位，畫面中間出一句打氣，同時讀出嚟。另一條流程照舊。 */
+function gentleWrongFeedback(){ return !research.active; }
+/* v154 放錯嗰陣：畫面中間出一句打氣（「繼續加油！」「繼續努力！」輪流），同時讀出嚟。 */
+const KEEP_GOING_LINES = ['繼續加油！','繼續努力！'];
+const KEEP_GOING_LINES_EN = ['Keep going!','Keep it up!'];
+const KEEP_GOING_SHOW_MS = 1200;
+let keepGoingIdx = 0, keepGoingTimers = [];
+function showKeepGoing(){
+  const i = keepGoingIdx++ % KEEP_GOING_LINES.length;
+  const line = KEEP_GOING_LINES[i];
+  const el = document.getElementById('keepGoingOverlay');
+  if(el){
+    el.firstElementChild.textContent = dealText(line, KEEP_GOING_LINES_EN[i]);
+    el.style.display = 'flex'; el.style.opacity = '1';
+    keepGoingTimers.forEach(clearTimeout);
+    keepGoingTimers = [
+      setTimeout(()=>{ el.style.opacity = '0'; }, KEEP_GOING_SHOW_MS),
+      setTimeout(()=>{ el.style.display = 'none'; }, KEEP_GOING_SHOW_MS + 200),
+    ];
+  }
+  try{ speakCantonese(line, {priority:'correct'}); }catch(_e){}
+  return line;
+}
 function playWrongSound(){
+  if(gentleWrongFeedback()) return;
   try{
     const ctx = getAudioCtx();
     // Low buzz: error tone
@@ -18485,6 +18514,7 @@ function triggerFeedback(correct){
   if(research.active && research.visitKind === 'assess') return;
   // v138 牌局：翻牌本身就係即時回饋；中央大剔號會遮住牌面，所以只保留「叮」聲
   if(correct){ if(!isXmasAnyGame()) playCorrectSound(); if(!isDealTableTheme()) showFeedback(true); } // v149 聖誕樹：只用聖誕鐘聲（每下高一個音）
+  else if(gentleWrongFeedback()) showKeepGoing();
   else { playWrongSound(); showFeedback(false); }
 }
 const SHOULDER_HOLD_COUNT_CANTONESE={1:'一',2:'二',3:'三',4:'四',5:'五'};
@@ -21159,13 +21189,13 @@ function updateGameLogic(){
             triggerFeedback(false);
             researchLog('drop_laundry_rack_reject', {item:heldItem.label});
           } else {
-            score = Math.max(0, score - 3);
+            if(!gentleWrongFeedback()) score = Math.max(0, score - 3);
             wrongStreak++; totalWrong++;
             lastWrongItemType = heldItem.targetType || '';
             triggerFeedback(false);
             researchLog('drop_wrong', {item:heldItem.label, target:onPlate.label});
             adaptiveNoteTrial('transport_place', 'failure', {reason:'wrong_target'});
-            if(wrongStreak >= 5){ triggerRecoveryPause(); }
+            if(wrongStreak >= 5 && !gentleWrongFeedback()){ triggerRecoveryPause(); }
           }
           updateHUD();
           heldItem.removed = true;
@@ -21920,14 +21950,14 @@ function updateGraspLogic(){
             triggerFeedback(false);
             researchLog('drop_laundry_rack_reject', {item:heldItem.label});
           } else {
-            score = Math.max(0, score - 3);
+            if(!gentleWrongFeedback()) score = Math.max(0, score - 3);
             wrongStreak++; totalWrong++;
             lastWrongItemType = heldItem.targetType || '';
             pilotBump('wrong');
             triggerFeedback(false);
             researchLog('drop_wrong', {item:heldItem.label, target:onPlate.label});
             adaptiveNoteTrial('grasp_release', 'failure', {reason:'wrong_target'});
-            if(wrongStreak >= 5){ triggerRecoveryPause(); }
+            if(wrongStreak >= 5 && !gentleWrongFeedback()){ triggerRecoveryPause(); }
           }
           updateHUD();
           heldItem.removed = true;
@@ -27256,7 +27286,7 @@ function cardsUpdate(){
     }
   } else {
     cards.combo = 0;
-    score = Math.max(0, score - 3);
+    if(!gentleWrongFeedback()) score = Math.max(0, score - 3);
     grabCount++; totalWrong++;
     updateHUD();
     triggerFeedback(false);
@@ -27266,7 +27296,7 @@ function cardsUpdate(){
     // v148：只講要做咩（一個糾正步驟）
     const pickEn = 'Pick ' + (enName(CARD_SUIT_NAME[cards.suit]) || 'the suit shown at the top') + '.';
     cards.msg = plainSay(dealText('要揀' + CARD_SUIT_NAME[cards.suit] + '。', pickEn), '呢張係' + CARD_SUIT_NAME[c.suit] + '，要揀' + CARD_SUIT_NAME[cards.suit] + '。');
-    speakCantonese(plainSay(dealText('要揀' + CARD_SUIT_NAME[cards.suit] + '。', pickEn), '呢張係' + CARD_SUIT_NAME[c.suit] + '。要揀' + CARD_SUIT_NAME[cards.suit] + '。'), {priority:'correct'});
+    if(!gentleWrongFeedback()) speakCantonese(plainSay(dealText('要揀' + CARD_SUIT_NAME[cards.suit] + '。', pickEn), '呢張係' + CARD_SUIT_NAME[c.suit] + '。要揀' + CARD_SUIT_NAME[cards.suit] + '。'), {priority:'correct'});   // v154：病人玩只讀打氣嗰句（一次只讀一句）
   }
   cardsPanel();
 }
@@ -27637,10 +27667,15 @@ function laundryUpdate(){
         laundryRefill();
       }
       laundry.msg = '';
+    } else if(!b && !research.active){
+      // v154：喺衫籃外面放手（多數係鏡頭一時跟甩隻手）：件衫靜靜返原位。
+      // 唔扣分、唔計錯、唔出聲、冇交叉。放入唔同色嘅籃先至會提（下面）。
+      g.x = g.baseX; g.y = g.baseY;
+      laundry.msg = '';
     } else {
       g.x = g.baseX; g.y = g.baseY;
       laundry.wrong++;
-      score = Math.max(0, score - 3);
+      if(!gentleWrongFeedback()) score = Math.max(0, score - 3);
       grabCount++; totalWrong++;
       updateHUD();
       triggerFeedback(false);
@@ -27651,7 +27686,7 @@ function laundryUpdate(){
           (gEn && cEn) ? 'The ' + gEn[0] + (gEn[1] ? ' go' : ' goes') + ' in the ' + cEn + ' basket.' : 'Put it in the basket of the same colour.'),
         '呢個係' + LAUNDRY_COLORS[b.color].name + '籃，' + g.name + '要放' + LAUNDRY_COLORS[g.color].name + '籃。')
         : plainSay('未放入籃，再試過。', '未放入衫籃，衣物返回原位。');
-      speakCantonese(laundry.msg, {priority:'correct'});
+      if(!gentleWrongFeedback()) speakCantonese(laundry.msg, {priority:'correct'});   // v154：病人玩只讀打氣嗰句（一次只讀一句）
     }
     laundryPanel();
   }
@@ -27934,6 +27969,8 @@ function flowerSnapToVase(p, vase){
   p.rot = Math.max(-0.42, Math.min(0.42, p.rot == null ? dx*0.30 : p.rot));
 }
 
+/* v154：喺花瓶外面鬆手唔當係病人做錯。另一條流程照舊。 */
+function flowersQuietMiss(){ return !research.active; }
 function flowersUpdate(){
   const L = flowers.layout || (flowersSetup(), flowers.layout);
   const items = flowers.palette.map(p=>carrier.heldId===p.id
@@ -28005,16 +28042,24 @@ function flowersUpdate(){
       existing.x = flowers.moveOrigin.x;
       existing.y = flowers.moveOrigin.y;
       existing.rot = flowers.moveOrigin.rot;
-      flowers.msg = '請把花材放回花瓶口。';
-      totalWrong++;
-      if(!isLevel6()) grabCount++;
-      updateHUD();
+      if(flowersQuietMiss()) flowers.msg = '';   // v154：枝花靜靜返原位
+      else{
+        flowers.msg = '請把花材放回花瓶口。';
+        totalWrong++;
+        if(!isLevel6()) grabCount++;
+        updateHUD();
+      }
     } else if(p){
-      flowers.msg = '未放到花瓶口，請再試一次。';
-      totalWrong++;
-      if(!isLevel6()) grabCount++;
-      updateHUD();
-      speakCantonese(plainSay('將枝花插入花瓶。', '請將花材放到花瓶口。'));
+      // v154：喺花瓶外面鬆手（多數係鏡頭一時跟甩隻手）：枝花靜靜返花盤。
+      // 唔出「再試一次」、唔計錯、唔讀任何嘢，畫面照舊顯示平時嗰句指示。
+      if(flowersQuietMiss()) flowers.msg = '';
+      else{
+        flowers.msg = '未放到花瓶口，請再試一次。';
+        totalWrong++;
+        if(!isLevel6()) grabCount++;
+        updateHUD();
+        speakCantonese(plainSay('將枝花插入花瓶。', '請將花材放到花瓶口。'));
+      }
     }
     if(p){
       flowers.movingId = '';
