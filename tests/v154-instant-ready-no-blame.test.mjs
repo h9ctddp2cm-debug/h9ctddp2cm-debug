@@ -567,6 +567,7 @@ test('browser v154 settings: Level 5 dim sum is 點心分類 / 飲茶, Level 5 l
     // the cards carry the names only: no small print, no "（預設）"
     out.smallPrint = document.querySelectorAll('#dimsumServeCard small, #laundry5PlayCard small').length;
     out.cardText = document.getElementById('dimsumServeCard').textContent + document.getElementById('laundry5PlayCard').textContent;
+    out.headings = ['dimsumServeCard', 'laundry5PlayCard'].map(id => document.querySelector('#' + id + ' h2 span').textContent);
     // what is chosen at the start is unchanged
     q.showScreen('start');
     return out;
@@ -583,6 +584,8 @@ test('browser v154 settings: Level 5 dim sum is 點心分類 / 飲茶, Level 5 l
   assert.equal(r.dimsum6Preview, '夾點心');
   assert.equal(r.smallPrint, 0);
   assert.ok(!r.cardText.includes('（預設）'));
+  assert.deepEqual(r.headings, ['點心', '洗衫']);   // the card headings carry no "玩法"
+  assert.ok(!r.cardText.includes('玩法'));
   assert.match(html, /\n  dimsumServe: false, \/\/ v153/);
   assert.match(html, /laundry5Story:\s*false/);
 });

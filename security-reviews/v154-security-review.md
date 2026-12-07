@@ -173,6 +173,11 @@ Patient play only; the other flow is unchanged.
   affected test files were rerun (63 pass) with the usual checks and guards; the whole suite was
   not rerun again.
 
+## Seventh batch — card headings
+- Text only: the two card headings read "點心" and "洗衫" (the word "玩法" is removed).
+- The three affected test files were rerun (63 pass) with the usual checks and guards. The whole
+  suite was last run after the fifth batch and is to be run once more before release.
+
 ## Not verified
 - Simulated camera input only. No real camera, no real patient, no ward tablet, no department
   computer or TV.
