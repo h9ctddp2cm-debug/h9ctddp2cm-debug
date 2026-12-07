@@ -184,6 +184,10 @@ Patient play only; the other flow is unchanged.
 - The three affected test files were rerun (63 pass) with the usual checks and guards. The whole
   suite is to be run once more before release.
 
+## Before release
+- On the final tree dist was rebuilt and the whole suite rerun: group one 297 (294 pass, 3
+  long-standing skips, 0 fail); group two 776, all pass. Both dist guards pass.
+
 ## Not verified
 - Simulated camera input only. No real camera, no real patient, no ward tablet, no department
   computer or TV.
