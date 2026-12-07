@@ -146,6 +146,19 @@ Patient play only; the other flow is unchanged.
   counted and a spoken sentence → nothing counted, nothing said. No page error.
   QA sheet: `ych_rehab_qa_artifacts/v154/v154-qa-keep-going.jpg`.
 
+## Fourth batch — names on two settings cards
+- Text only. Level 5 dim sum card: "原本玩法" → "點心分類" (still the default), "茶樓" → "飲茶".
+  Level 5 laundry card: "同色衫籃" → "衣物分類" (still the default), "洗衫晾衫" → "洗衫".
+  Level 6 chopsticks uses the same dim sum card and keeps "原本玩法" / "茶樓";
+  `renderDimsumServeSettings` writes the names with `textContent` from two fixed tables.
+- No new input, storage, network request, permission or third-party code. Defaults, detection
+  and scoring are untouched. The rules-page titles ("洗衫晾衫", "茶樓飲茶") are unchanged.
+- Checked in a browser at 1413×653: the three cards, the preview text after each choice, no page
+  error. QA sheet: `ych_rehab_qa_artifacts/v154/v154-qa-level5-names.jpg`.
+- After the rename dist was rebuilt and the whole suite rerun: group one 297 (294 pass, 3 long-standing
+  skips, 0 fail); group two 776, all pass. `tools/checkjs.sh`, `node --check`, `git diff --check`
+  and the two dist guards pass.
+
 ## Not verified
 - Simulated camera input only. No real camera, no real patient, no ward tablet, no department
   computer or TV.

@@ -539,3 +539,41 @@ test('browser v154 Level 5 dim sum: six items put on the wrong plate — "繼續
   assert.equal(r.correctAtEnd, 2);
   assert.ok(r.scoreAtEnd > r.scoreAfterWrong);
 });
+
+// ------------------------------------------------------------ names chosen by the therapist
+test('browser v154 settings: Level 5 dim sum is 點心分類 / 飲茶, Level 5 laundry is 衣物分類 / 洗衫; Level 6 chopsticks keeps 原本玩法 / 茶樓', async t => {
+  if(!browser) return t.skip('playwright unavailable');
+  const { context, page, errors } = await openPage();
+  const r = await page.evaluate(async () => {
+    const q = window.__qa, wait = ms => new Promise(res => setTimeout(res, ms));
+    const names = sel => [...document.querySelectorAll(sel)].map(b => b.childNodes[0].nodeType === 3 && b.childNodes[0].textContent.trim()
+      ? b.childNodes[0].textContent.trim() : b.querySelector('span').textContent.trim());
+    const out = {};
+    q.selectLevel('5'); await wait(150); q.selectActivity('dimsum'); await wait(150);
+    out.dimsum5 = names('#dimsumServeOptions [data-dimsum-serve]');
+    out.dimsum5Preview = document.getElementById('preview-dimsum-serve').textContent;
+    document.querySelector('#dimsumServeOptions [data-dimsum-serve="teahouse"]').click(); await wait(100);
+    out.dimsum5PreviewTea = document.getElementById('preview-dimsum-serve').textContent;
+    document.querySelector('#dimsumServeOptions [data-dimsum-serve="classic"]').click(); await wait(100);
+    q.selectActivity('laundry'); await wait(150);
+    out.laundry5 = names('#laundry5PlayOptions [data-laundry5-play]');
+    out.laundry5Preview = document.getElementById('preview-laundry5-play').textContent;
+    document.querySelector('#laundry5PlayOptions [data-laundry5-play="story"]').click(); await wait(100);
+    out.laundry5PreviewStory = document.getElementById('preview-laundry5-play').textContent;
+    document.querySelector('#laundry5PlayOptions [data-laundry5-play="colour"]').click(); await wait(100);
+    q.selectLevel('67'); await wait(150); q.selectActivity('chopstick_dimsum'); await wait(150);
+    out.dimsum6 = names('#dimsumServeOptions [data-dimsum-serve]');
+    out.dimsum6Preview = document.getElementById('preview-dimsum-serve').textContent;
+    return out;
+  });
+  await context.close();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(r.dimsum5, ['點心分類（預設）', '飲茶']);
+  assert.equal(r.dimsum5Preview, '點心分類');
+  assert.equal(r.dimsum5PreviewTea, '飲茶');
+  assert.deepEqual(r.laundry5, ['衣物分類（預設）', '洗衫']);
+  assert.equal(r.laundry5Preview, '衣物分類');
+  assert.equal(r.laundry5PreviewStory, '洗衫');
+  assert.deepEqual(r.dimsum6, ['原本玩法（預設）', '茶樓']);
+  assert.equal(r.dimsum6Preview, '原本玩法');
+});

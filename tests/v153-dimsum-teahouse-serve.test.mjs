@@ -87,8 +87,8 @@ test('the tea house play is a choice: off at the start, only for Level 5 dim sum
   // card lives in the advanced (therapist) section
   const adv = html.indexOf('進階設定（治療師用）'), card = html.indexOf('id="dimsumServeCard"');
   assert.ok(adv > 0 && card > adv, 'card is inside the advanced section');
-  assert.match(html, /data-dimsum-serve="classic"[\s\S]{0,120}原本玩法（預設）/);
-  assert.match(html, /data-dimsum-serve="teahouse"[\s\S]{0,120}茶樓/);
+  assert.match(html, /data-dimsum-serve="classic"[\s\S]{0,120}點心分類（預設）/);   // v154: Level 5 names from the therapist (Level 6 keeps 原本玩法 / 茶樓)
+  assert.match(html, /data-dimsum-serve="teahouse"[\s\S]{0,120}飲茶/);
 });
 
 test('picking up and putting down use the shared picker as it is; Level 6 chopsticks keeps its own way of working', () => {
@@ -264,10 +264,10 @@ test('settings card: shown for Level 5 dim sum and Level 6 chopsticks only; choo
   await context.close();
   assert.deepEqual(errors, []);
   assert.equal(r.level5Dimsum, true);
-  assert.equal(r.defaultText, '原本玩法');
+  assert.equal(r.defaultText, '點心分類');
   assert.equal(r.defaultState, false);
   assert.ok(r.rulesDefault5.includes('擺去同款嗰籠'), 'Level 5 rules page as before until the choice is made');
-  assert.equal(r.teaText, '茶樓');
+  assert.equal(r.teaText, '飲茶');
   assert.equal(r.teaState, true);
   for (const line of ['睇邊個想食乜', '揸拳頭，攞起點心', '擺去佢度，打開隻手']) assert.ok(r.rulesTea5.includes(line), 'Level 5 rules page shows: ' + line);
   assert.equal(r.level5Flowers, false, 'hidden for another Level 5 game');

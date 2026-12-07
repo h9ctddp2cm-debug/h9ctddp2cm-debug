@@ -2492,3 +2492,11 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
   - 以前（v153）同而家並排（部門電腦 1413×653，模擬手）：Level 5 點心放錯碟：交叉＋分數 10 → 7、冇讀嘢 → 「繼續加油！」（有讀出）、分數照舊 10。Level 5 衫籃放錯色：交叉＋讀「背心放去藍色籃。」→「繼續加油！」（有讀出）。Level 6 插花喺花瓶外面鬆手：計 1 次錯＋讀「將枝花插入花瓶。」→ 冇計錯、冇讀嘢。全部冇頁面錯誤。對照表：`ych_rehab_qa_artifacts/v154/v154-qa-keep-going.jpg`。
   - 驗證（第三批之後成套重跑）：第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 775 條，774 通過、1 條失敗——`tests/v146-plain-instructions.test.mjs` 啤牌嗰條仲係要求讀「要揀…。」，已改為新規則（讀打氣句、唔讀提醒），之後單獨重跑呢個檔 11 條全過。之後只改咗兩行註解同文件，重跑 v154、v146 兩個檔同各項檢查，冇再成套重跑。
   - 要留意：連續放錯唔再自動重新講規則；放錯之後遊戲唔會講「應該放去邊」。病人如果唔明規則，要靠治療師喺旁邊提。
+- 第四批（7/12 晚，治療師定名）：Level 5 設定頁兩張玩法卡改名，玩法、預設、偵測全部冇變。
+  - Level 5 點心：「原本玩法」→「點心分類」（仍然係預設），「茶樓」→「飲茶」。
+  - Level 5 洗衫：「同色衫籃」→「衣物分類」（仍然係預設），「洗衫晾衫」→「洗衫」。
+  - Level 6 筷子點心同一張卡照舊叫「原本玩法」「茶樓」（`renderDimsumServeSettings` 按 Level 換名）。
+  - 冇改：規則頁標題仍然係「洗衫晾衫」「茶樓飲茶」（同 Level 3／4 共用嘅名）；卡入面嘅細字說明；預設值 `dimsumServe:false`、`laundry5Story:false`。
+  - 測試：`tests/v154-instant-ready-no-blame.test.mjs` 加一條瀏覽器測試（Level 5 四個名、右上角預覽字、Level 6 兩個名），共 22 條；`tests/v152-laundry5-story-flowers-baskets.test.mjs`、`tests/v153-dimsum-teahouse-serve.test.mjs` 各有兩句搵舊名嘅斷言改為新名。
+  - 對照表：`ych_rehab_qa_artifacts/v154/v154-qa-level5-names.jpg`（部門電腦 1413×653，設定頁三張卡，冇頁面錯誤）。
+  - 驗證：改名之後重建 dist，成套重跑：第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 776 條全過。`tools/checkjs.sh`、`node --check`、`git diff --check`、dist 兩項守衛（`__qa` 0、用字只有 `localization.js`）都過。只喺模擬畫面睇過，冇喺部門電腦或者病房平板睇。
