@@ -1,0 +1,19 @@
+{
+  "note": "Background music chosen by the therapist. Downloaded from Pixabay under the Pixabay Content License (https://pixabay.com/service/license-summary/). Each piece was edited for this site: mixed to mono, loudness levelled, silence trimmed, fades added, long pieces cut into parts; one piece was slowed down.",
+  "tracks": [
+    { "files": ["xmas_piano.mp3"], "title": "Calm Christmas Piano", "by": "clavier-music", "pixabayId": 262888 },
+    { "files": ["xmas_bells.mp3"], "title": "Christmas", "by": "nastelbom", "pixabayId": 638551 },
+    { "files": ["xmas_jazz.mp3"], "title": "Christmas Jazz", "by": "99instrumentals", "pixabayId": 621050 },
+    { "files": ["shop_sale.mp3"], "title": "Savvy Supermarket Sale", "by": "aberrantrealities", "pixabayId": 261303 },
+    { "files": ["bossa.mp3"], "title": "Bossa Nova", "by": "music_for_videos", "pixabayId": 156936 },
+    { "files": ["tea_flute_1.mp3", "tea_flute_2.mp3"], "title": "Chinese Bamboo Flute & Guzheng Relaxing Zen Music", "by": "chinesezenmusic", "pixabayId": 618302 },
+    { "files": ["flower_scene.mp3"], "title": "Scene with Flowers", "by": "haletski", "pixabayId": 141050, "edit": "slowed to 0.9x, pitch kept" },
+    { "files": ["flower_rain_1.mp3", "flower_rain_2.mp3"], "title": "Flowers & Rain", "by": "starlight_music", "pixabayId": 557961, "edit": "first 196 seconds" },
+    { "files": ["spring.mp3"], "title": "Spring", "by": "nganh3210", "pixabayId": 460176 },
+    { "files": ["sport_rock.mp3"], "title": "Upbeat Energetic Positive Indie Rock", "by": "dimmysad", "pixabayId": 546820 },
+    { "files": ["sport_beat.mp3"], "title": "Fast Beat", "by": "jonasblakewood", "pixabayId": 305513, "edit": "first 120 seconds" },
+    { "files": ["sport_energy.mp3"], "title": "Pure Energy 3", "by": "zience88", "pixabayId": 131087 },
+    { "files": ["uke_smile.mp3"], "title": "Ukulele Smile", "by": "pinrecords", "pixabayId": 171288 },
+    { "files": ["uke_pacific.mp3"], "title": "Ukelele and Guitar Play Pacific Tune", "by": "moonpub", "pixabayId": 444719 }
+  ]
+}
