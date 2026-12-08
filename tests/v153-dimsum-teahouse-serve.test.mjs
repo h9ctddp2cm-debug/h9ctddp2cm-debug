@@ -316,14 +316,15 @@ test('without the choice both games start exactly as before', { timeout: 120000 
 test('the circles are bigger, and the whole of each circle really picks up and really puts down', () => {
   assert.ok(html.includes('const TEA_SERVE_PICK_K = 1.3;'));
   const geo = functionSource('teaServeGeometry');
-  assert.ok(geo.includes('g.ringRx=Math.min(slotW*0.62,fh*0.56); g.ringRy=fh*0.42; g.ringDy=fh*0.26;'));
+  // v159: the put-down circle is a full circle, as big as the laundry one; its top still sits under the chin
+  assert.ok(geo.includes('g.ringR=Math.max(Math.min(slotW*0.62,fh*0.56),Math.min(cw,ch)*0.18); g.ringTop=fh*0.202;'));
   assert.ok(geo.includes('pr:L.r*TEA_SERVE_PICK_K'));
   const zone = functionSource('teaServeZone');
   assert.ok(zone.includes('ring.y+ring.ry*1.10'), 'the place that accepts reaches the bottom of the drawn circle');
   assert.ok(zone.includes('ring.x-ring.rx*1.10') && zone.includes('ring.x+ring.rx*1.10'), 'and is as wide as the drawn circle');
   const update = functionSource('teaServeUpdate');
   assert.ok(update.includes('r:G.pr'), 'the pick-up reach is the drawn circle');
-  assert.ok(update.includes('picker.heldId&&teaServeOverTray(G,w)?TEA_SERVE_NO_ZONE:teaServeZone(G,w.member)'));
+  assert.ok(update.includes('picker.heldId&&(T.pickInRing||(teaServeOverTray(G,w)&&!teaServeInRing(G,w.member)))?TEA_SERVE_NO_ZONE:teaServeZone(G,w.member)'));
   const render = functionSource('teaServeRender');
   assert.ok(render.includes('drawTeaServeRing(ctx,x,y,G.pr,m0)'));
   assert.ok(render.includes('drawTeaServeRing(ctx,ring.x,ring.y,ring.rx,m0,ring.ry)'));
@@ -603,8 +604,8 @@ test('Level 6 counts pieces, not baskets', () => {
 test('v153 release markers', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v158-20261208-peg-relax-wording";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v158-20261208-peg-relax-wording";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v158-20261208-peg-relax-wording"/);
-  assert.match(html, /perf v158 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v159-20261208-teahouse-ring-size";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v159-20261208-teahouse-ring-size";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v159-20261208-teahouse-ring-size"/);
+  assert.match(html, /perf v159 {2}/);
 });

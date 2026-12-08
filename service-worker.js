@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v158-20261208-peg-relax-wording";
+const CACHE_VERSION = "fthue-rehab-v159-20261208-teahouse-ring-size";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

@@ -11727,6 +11727,7 @@ const PLAIN_TAIL = '慢慢嚟，唔使急';
 const PLAIN_VERB_PINCH_HOLD = '捏住';       // 三隻手指、衣夾：手到物件上面
 const PLAIN_VERB_PINCH_UP = '捏起';         // 三隻手指攞起
 const PLAIN_VERB_CHOPSTICK_HOLD = '夾住';   // 筷子：手到點心上面
+const PLAIN_VERB_CHOPSTICK_HOLD_TURNS = ['夾住','夾實'];   // v159 治療師指示：呢兩句輪流出（每次只講一句）
 // 公開版用口語短句（plain）；另一條流程保留原有標準字句（formal）
 function plainSay(plain, formal){ return research.active ? formal : plain; }
 // 故事步驟讀出嚟同開局指示用同一個講法：「舉高隻手，……」
@@ -12505,7 +12506,7 @@ function praiseVoicePlay(text, opts, rank){
 /* 指示短句人聲：裝置把聲讀唔啱音嘅短句，改用本地音檔（audio/cue/*.mp3，電腦合成人聲，唔係真人把聲）。
    治療師指示：「夾住」要讀 gep6（口語讀法）；裝置把聲揀唔到讀音，所以呢一句用音檔。
    同讚好人聲一樣，經已解鎖嘅 AudioContext 播放；未載入好、播唔到或者英文版，就照舊用裝置把聲讀。 */
-const CUE_VOICE_LINES = { '夾住':'audio/cue/gep6_zyu6.mp3' };
+const CUE_VOICE_LINES = { '夾住':'audio/cue/gep6_zyu6.mp3', '夾實':'audio/cue/gep6_sat6.mp3' };   // v159：加「夾實」（gep6 sat6）
 const CUE_VOICE_LOAD_TRIES = 2;
 let cueVoice = { buffers:{}, loading:false, tries:0 };
 function cueVoiceFile(text){
@@ -19844,7 +19845,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v158  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v159  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -21596,7 +21597,7 @@ function isPatientVisualCueMode(){
 const PUBLIC_PATIENT_VOICE_COOLDOWN_MS = 2800;
 const PUBLIC_PATIENT_VOICE_HOLD_GRACE_MS = 1600;
 const publicPatientVoiceGuide = {
-  cycle:0, spoken:new Set(), lastSpokenAt:-Infinity, lastPhrase:'',
+  cycle:0, spoken:new Set(), lastSpokenAt:-Infinity, lastPhrase:'', holdTurn:0,
   holdId:'', holdStartedAt:0, holdStartY:null, bestY:null, targetAbove:false,
 };
 function publicPatientVoiceEligible(){
@@ -21654,9 +21655,12 @@ function publicPatientVoiceSay(phase,itemId,silent=false){
        now-publicPatientVoiceGuide.lastSpokenAt<PUBLIC_PATIENT_VOICE_COOLDOWN_MS)) return '';
   publicPatientVoiceGuide.spoken.add(key);
   publicPatientVoiceGuide.lastSpokenAt=now;
-  publicPatientVoiceGuide.lastPhrase=phrase;
-  if(!silent) speakCantonese(phrase,{rate:.80});
-  return phrase;
+  // v159：筷子嗰句「夾住」同「夾實」輪流出——真係講出口先至轉下一句
+  const say=(phrase===PLAIN_VERB_CHOPSTICK_HOLD&&!silent)
+    ? PLAIN_VERB_CHOPSTICK_HOLD_TURNS[publicPatientVoiceGuide.holdTurn++%PLAIN_VERB_CHOPSTICK_HOLD_TURNS.length] : phrase;
+  publicPatientVoiceGuide.lastPhrase=say;
+  if(!silent) speakCantonese(say,{rate:.80});
+  return say;
 }
 function updatePublicPatientVoiceGuide(spec){
   if(!publicPatientVoiceEligible()) return '';
@@ -24198,7 +24202,7 @@ const TEA_SERVE_BUBBLE_FONT = 1.3;   // 說話泡泡入面嘅字（以前 0.98�
 const TEA_SERVE_PIECES = ['hargau','siumai','charsiu_bao','beef_balls','egg_tart','custard_bun','lava_bun','spring_roll','xiao_long_bao','layer_cake','charsiu_puff','sponge_cake'];
 const teaServePieceImgs = {};
 const teaServe = { phase:'play', phaseAt:0, tray:[], trayAt:[], next:0, carrying:false, lastAt:null, onDst:false, pct:0,
-  backs:0, placed:0, say:0, last:null, spokenKey:'', pieceBag:null, piecePos:0 };
+  backs:0, placed:0, pickInRing:false, pickAt:null, say:0, last:null, spokenKey:'', pieceBag:null, piecePos:0 };
 function teaServeBowls(){ return !isGraspStyleMode(); }   // Level 6 筷子先有碗；Level 5 係成籠擺去屋企人面前
 function teaServePieceImage(id){
   let im=teaServePieceImgs[id];
@@ -24290,8 +24294,9 @@ function teaServeGeometry(cw,ch){
     fh=Math.max(30,fh*(lowMax-headTop)/(y+r-headTop));
   }
   const gap=Math.min(sw*0.31,L.r*2.25);
-  // 放低嗰個圈：闊身橢圓，頂部啱啱喺下巴下面（唔遮面），中心喺枱邊對落少少
-  g.ringRx=Math.min(slotW*0.62,fh*0.56); g.ringRy=fh*0.42; g.ringDy=fh*0.26;
+  // 放低嗰個圈：v159 治療師要求同「洗衫晾衫」個圈一樣大——由扁圈改做正圓，半徑同洗衣機嗰個圈睇齊（短邊 18% 左右）；
+  // 頂部照舊啱啱喺下巴下面（唔遮面），所以圓心對落
+  g.ringR=Math.max(Math.min(slotW*0.62,fh*0.56),Math.min(cw,ch)*0.18); g.ringTop=fh*0.202;
   g.bubH=bubH; g.slotW=slotW; g.fh=fh; g.ds=fh*0.46; g.bowlW=fh*0.52;   // ds：Level 5 送到屋企人面前嗰籠幾大
   g.tableTop=L.tableTop; g.tableRx=L.tableRx; g.tableRy=L.tableRy; g.tableCy=L.tableCy; g.members=L.members;
   // 玻璃轉盤縮細，啱啱托住轉盤上面嘅點心
@@ -24322,9 +24327,16 @@ function teaServeOrderText(w){
 }
 /* 想食嗰位屋企人成個人連面前個位都收貨（闊啲、鬆啲；頂部連埋頭上面半行；下面包晒成個放低圈） */
 function teaServeRing(G,member){
-  const g=G.g, m=g.members[member], lim=g.ringRx*1.10+g.pad*0.3;
+  const g=G.g, m=g.members[member], R=g.ringR, lim=R*1.10+g.pad*0.3;
   // 最左／最右嗰位：個圈向入少少，唔好畫出界
-  return { x:Math.max(g.sx+lim,Math.min(g.sx+g.sw-lim,m.x)), y:m.edge+g.ringDy, rx:g.ringRx, ry:g.ringRy };
+  return { x:Math.max(g.sx+lim,Math.min(g.sx+g.sw-lim,m.x)), y:m.edge-g.ringTop+R*1.10, rx:R, ry:R };
+}
+/* v159：個圈大咗，中間兩位個圈會同轉盤嗰籠點心重疊。圈入面每一點都要真係放到：
+   攞起嗰刻隻手喺圈外面，之後入到圈就算送到（即使仲喺蒸籠上面）；攞起嗰刻已經喺圈入面，就要郁開少少
+   （同蒸籠差唔多闊嘅距離）先算，之後圈入面邊度都得——所以照舊冇得原地攞起又原地放低。 */
+function teaServeInRing(G,member){
+  const q=teaServeRing(G,member);
+  return cursorX>=0&&Math.hypot(cursorX-q.x,cursorY-q.y)<=q.rx;
 }
 function teaServeZone(G,member){
   const g=G.g, m=g.members[member], ring=teaServeRing(G,member);
@@ -24393,12 +24405,13 @@ function teaServeUpdate(){
     T.spokenKey=w.id;
     try{ stepSay(teaServeOrderText(w)+dealText('。','.')); }catch(e){}
   }
-  const zone=picker.heldId&&teaServeOverTray(G,w)?TEA_SERVE_NO_ZONE:teaServeZone(G,w.member);
+  if(picker.heldId&&T.pickInRing&&cursorX>=0&&(!T.pickAt||Math.hypot(cursorX-T.pickAt.x,cursorY-T.pickAt.y)>=G.r*0.95)) T.pickInRing=false;   // 郁開咗
+  const zone=picker.heldId&&(T.pickInRing||(teaServeOverTray(G,w)&&!teaServeInRing(G,w.member)))?TEA_SERVE_NO_ZONE:teaServeZone(G,w.member);
   if(!picker.heldId){
     T.carrying=false;
     picker.poll([{ id:w.id, x:w.x, y:w.y, r:G.pr, label:w.dish.zh }], zone);
     T.pct=picker.pct;
-    if(picker.heldId===w.id){ T.carrying=true; T.lastAt=null; }
+    if(picker.heldId===w.id){ T.carrying=true; T.lastAt=null; T.pickInRing=teaServeInRing(G,w.member)||pointInsideZone(cursorX,cursorY,teaServeZone(G,w.member)); T.pickAt={ x:cursorX, y:cursorY }; }
     return;
   }
   T.carrying=true;
@@ -30759,7 +30772,7 @@ window.__qa = {
       const kHave=yumCha.delivered.filter(d=>d.member===w.member).length;
       const z=teaServeZone(G,w.member), spot=teaServeSpot(G,w.member,kHave,kHave+1);
       return { id:w.id, dish:w.dish.zh, member:w.member, who:TEA_SERVE_NAMES[w.member][0], x:w.x, y:w.y, r:G.r, pr:G.pr, zone:z, spot,
-        ring:teaServeRing(G,w.member), text:teaServeOrderText(w),
+        ring:teaServeRing(G,w.member), rings:G.g.members.map((m,i)=>teaServeRing(G,i)), text:teaServeOrderText(w),
         tray:teaServe.tray.map((slot,i)=>slot==null?null:{ dish:yumCha.table[slot].zh, x:G.x(i), y:G.y }),
         others:G.g.members.map((m,i)=>({ member:i, x:m.x, y:m.spotY })) };
     },
@@ -31599,7 +31612,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v158-20261208-peg-relax-wording";
+  const LEVEL_APP_BUILD = "v159-20261208-teahouse-ring-size";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

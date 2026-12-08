@@ -177,10 +177,10 @@ test('the centre tick no longer covers the revealed tile; the chime stays', () =
 test('release markers are v138', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(html, /const LEVEL_APP_BUILD = "v158-20261208-peg-relax-wording";/);
-  assert.match(html, /perf v158/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v158-20261208-peg-relax-wording";/);
-  assert.match(manifest, /v158-20261208-peg-relax-wording/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v159-20261208-teahouse-ring-size";/);
+  assert.match(html, /perf v159/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v159-20261208-teahouse-ring-size";/);
+  assert.match(manifest, /v159-20261208-teahouse-ring-size/);
 });
 
 test('every new on-canvas and spoken string has an English counterpart', () => {

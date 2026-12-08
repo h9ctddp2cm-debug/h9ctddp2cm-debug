@@ -21,10 +21,10 @@ const has = s => src.includes(s);
 test('v157 markers', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v158-20261208-peg-relax-wording";'));
-  assert.ok(has('const LEVEL_APP_BUILD = "v158-20261208-peg-relax-wording";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v158-20261208-peg-relax-wording"'));
-  assert.ok(has('perf v158'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v159-20261208-teahouse-ring-size";'));
+  assert.ok(has('const LEVEL_APP_BUILD = "v159-20261208-teahouse-ring-size";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v159-20261208-teahouse-ring-size"'));
+  assert.ok(has('perf v159'));
 });
 
 test('v157 source: one setting, easy is the default and keeps every existing number', () => {

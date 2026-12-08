@@ -32,10 +32,10 @@ function fnSource(name){
 }
 
 test('v158 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v158-20261208-peg-relax-wording";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v158-20261208-peg-relax-wording";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v158-20261208-peg-relax-wording"'));
-  assert.ok(html.includes('perf v158'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v159-20261208-teahouse-ring-size";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v159-20261208-teahouse-ring-size";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v159-20261208-teahouse-ring-size"'));
+  assert.ok(html.includes('perf v159'));
 });
 
 test('no instruction on the page still reads 「鬆開衣夾」', () => {
@@ -135,11 +135,11 @@ function load(opts){
   return m;
 }
 
-test('the 「夾住」 clip ships with the site and is the only cue clip', () => {
+test('the 「夾住」 clip ships with the site (v159 adds 「夾實」 beside it)', () => {
   const { api } = load();
-  assert.deepEqual(JSON.parse(JSON.stringify(api.CUE_VOICE_LINES)), { '夾住': 'audio/cue/gep6_zyu6.mp3' });
+  assert.deepEqual(JSON.parse(JSON.stringify(api.CUE_VOICE_LINES)), { '夾住': 'audio/cue/gep6_zyu6.mp3', '夾實': 'audio/cue/gep6_sat6.mp3' });
   const dir = path.join(root, 'audio', 'cue');
-  assert.deepEqual(readdirSync(dir), ['gep6_zyu6.mp3']);
+  assert.deepEqual(readdirSync(dir).sort(), ['gep6_sat6.mp3', 'gep6_zyu6.mp3']);
   const size = statSync(path.join(dir, 'gep6_zyu6.mp3')).size;
   assert.ok(size > 3000 && size < 40000, 'a short clip (' + size + ' bytes)');
   assert.equal(api.cueVoiceFile('夾住'), 'audio/cue/gep6_zyu6.mp3');
@@ -157,7 +157,7 @@ test('the 「夾住」 clip ships with the site and is the only cue clip', () =>
 test('「夾住」 plays the clip; the device voice stays quiet', async () => {
   const m = load();
   await m.ready();
-  assert.deepEqual(m.fetched, ['audio/cue/gep6_zyu6.mp3']);
+  assert.deepEqual(m.fetched, ['audio/cue/gep6_zyu6.mp3', 'audio/cue/gep6_sat6.mp3']);
   let ended = 0;
   m.api.speakCantonese('夾住', { rate: .80, onend: () => { ended++; } });
   assert.equal(m.spoken.length, 0, 'the device voice is not used');
@@ -187,7 +187,7 @@ test('fallbacks: clip not loaded yet, sound locked, no audio, or English page �
   cold.api.speakCantonese('夾住', { rate: .80 });
   assert.equal(cold.spoken.length, 1, 'read by the device voice this time');
   assert.equal(cold.spoken[0].text, '夾住');
-  assert.deepEqual(cold.fetched, ['audio/cue/gep6_zyu6.mp3'], 'and the clip is asked for, ready for next time');
+  assert.deepEqual(cold.fetched, ['audio/cue/gep6_zyu6.mp3', 'audio/cue/gep6_sat6.mp3'], 'and the clips are asked for, ready for next time');
 
   const locked = load({ ctxState: 'suspended' });
   await locked.ready();
@@ -201,7 +201,7 @@ test('fallbacks: clip not loaded yet, sound locked, no audio, or English page �
 
   const offline = load({ fetchFails: true });
   await offline.ready(); await offline.ready(); await offline.ready();
-  assert.equal(offline.fetched.length, 2, 'gives up after two tries');
+  assert.equal(offline.fetched.length, 4, 'gives up after two tries (v159: two clips, so four requests)');
   offline.api.speakCantonese('夾住');
   assert.equal(offline.spoken.length, 1);
 

@@ -14,10 +14,10 @@ const manifest = fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'
 const pageUrl = pathToFileURL(path.join(root, 'index.html')).href;
 
 test('v122 release markers', () => {
-  assert.match(html, /const LEVEL_APP_BUILD = "v158-20261208-peg-relax-wording";/);
-  assert.match(html, /perf v158/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v158-20261208-peg-relax-wording";/);
-  assert.match(manifest, /v158-20261208-peg-relax-wording/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v159-20261208-teahouse-ring-size";/);
+  assert.match(html, /perf v159/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v159-20261208-teahouse-ring-size";/);
+  assert.match(manifest, /v159-20261208-teahouse-ring-size/);
 });
 
 test('v122 sharp window constants: 50% padding, minimum side 45% of the canvas short side', () => {
