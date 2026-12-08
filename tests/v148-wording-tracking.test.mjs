@@ -47,10 +47,10 @@ function block(name){
 }
 
 test('release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v156-20261208-level-names";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v156-20261208-level-names";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v156-20261208-level-names"/);
-  assert.match(html, /perf v156 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v157-20261208-level6-difficulty";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v157-20261208-level6-difficulty"/);
+  assert.match(html, /perf v157 {2}/);
 });
 
 // ---------------------------------------------------------------- start lines

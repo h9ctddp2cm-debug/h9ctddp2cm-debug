@@ -106,6 +106,7 @@ function loadModule(opts){
     endGame: () => { sandbox.ended++; },
     fxBurst: () => {},
     gameCanvas: { clientWidth: 0, width: o.cw || 1600, height: o.ch || 900 },
+    level6Strict: () => false,   // v157: the Level 6 difficulty helper lives outside this module (default = easy)
   };
   vm.createContext(sandbox);
   vm.runInContext(geometrySrc + '\n' + moduleSrc + '\n' + releaseSrc + '\nthis.api={' + API.concat(API5).join(',') + '};', sandbox);

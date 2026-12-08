@@ -34,10 +34,10 @@ const advanced = setup.slice(setup.indexOf('<details class="advanced-settings" i
 const beforeAdvanced = setup.slice(0, setup.indexOf('<details class="advanced-settings" id="advancedSettings"'));
 
 test('v143 release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v156-20261208-level-names";/);
-  assert.match(manifest, /index\.html\?build=v156-20261208-level-names/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v156-20261208-level-names";/);
-  assert.match(html, /perf v156 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v157-20261208-level6-difficulty";/);
+  assert.match(manifest, /index\.html\?build=v157-20261208-level6-difficulty/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty";/);
+  assert.match(html, /perf v157 {2}/);
 });
 
 test('game time defaults to the longest choice; the shorter ones stay available', () => {
@@ -55,7 +55,9 @@ test('setup page: the affected side, the target angle, the game time and (v155) 
   // v155: the play choice for Level 5 dim sum / laundry and Level 6 chopsticks is in view too (hidden for every other game)
   assert.match(beforeAdvanced, /<div class="card simple-card" id="laundry5PlayCard" data-accordion="laundry5-play" hidden>/);
   assert.match(beforeAdvanced, /<div class="card simple-card" id="dimsumServeCard" data-accordion="dimsum-serve" hidden>/);
-  assert.equal((beforeAdvanced.match(/<div class="card /g) || []).length, 5);
+  // v157: the Level 6 difficulty card is in view too (hidden outside Level 6 and for chopstick dim sum)
+  assert.match(beforeAdvanced, /<div class="card simple-card" id="level6GripCard" data-accordion="level6-grip" hidden>/);
+  assert.equal((beforeAdvanced.match(/<div class="card /g) || []).length, 6);
   assert.ok(beforeAdvanced.includes('id="durationOptions"'), 'game time is chosen on the page itself');
   assert.doesNotMatch(beforeAdvanced, /handCheckBlock/);
   for(const id of ['sceneOptionSlot', 'shoulderExerciseModeCard', 'handCheckBlock', 'laundryDifficultyCard', 'fridgeDifficultyCard',
@@ -268,7 +270,7 @@ test('Level 3 shows its four angles; Level 5 and 6 show the affected side and th
     assert.deepEqual(out['3'].angles, [30, 40, 50, 60]);
     assert.equal(out['3'].more, false);
     assert.deepEqual(out['5'].cards, ['患側方向', '遊戲時間']);
-    assert.deepEqual(out['67'].cards, ['患側方向', '遊戲時間']);
+    assert.deepEqual(out['67'].cards, ['難度', '患側方向', '遊戲時間']);   // v157
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

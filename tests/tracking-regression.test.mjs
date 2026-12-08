@@ -45,7 +45,7 @@ test("portrait phones keep the camera inline in a compact preview instead of ful
   assert.match(publicSource, /height:min\(25dvh,210px\)/);
   assert.ok(publicSource.includes("videoEl.setAttribute('webkit-playsinline', '')"));
   assert.ok(publicSource.includes("videoEl.controls = false"));
-  assert.match(serviceWorkerSource, /fthue-rehab-v156-20261208-level-names/);
+  assert.match(serviceWorkerSource, /fthue-rehab-v157-20261208-level6-difficulty/);
 });
 
 test("Levels 3 and 4 can use Pose when tabletop hands occlude the finger model", () => {
@@ -189,9 +189,9 @@ test("all items stay clear of targets and can be parked in blank space", () => {
 test("offline worker forces the current build instead of serving the stale game", () => {
   const manifest = JSON.parse(readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
   assert.ok(publicSource.includes('updateViaCache:"none"'));
-  assert.match(serviceWorkerSource, /fthue-rehab-v156-20261208-level-names/);
-  assert.ok(publicSource.includes('const LEVEL_APP_BUILD = "v156-20261208-level-names"'));
-  assert.equal(manifest.start_url, "./index.html?build=v156-20261208-level-names");
+  assert.match(serviceWorkerSource, /fthue-rehab-v157-20261208-level6-difficulty/);
+  assert.ok(publicSource.includes('const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty"'));
+  assert.equal(manifest.start_url, "./index.html?build=v157-20261208-level6-difficulty");
   assert.ok(publicSource.includes('const levelAppHadController = Boolean(navigator.serviceWorker.controller)'));
   assert.ok(publicSource.includes('if (!levelAppHadController || levelAppReloading) return'));
   assert.ok(publicSource.includes('navigator.serviceWorker.addEventListener("controllerchange"'));
@@ -289,8 +289,12 @@ test("normal Level 6 games use tripod pinch except simplified index-dwell chopst
   assert.match(publicSource, /const required = state\.gameType === 'pinch'\s*\?\s*\[0,4,5,8,9,12,17\]/);
   assert.match(publicSource, /const indexGap = distance\(lm\[4\], lm\[8\]\)/);
   assert.match(publicSource, /const middleGap = distance\(lm\[4\], lm\[12\]\)/);
-  assert.match(publicSource, /const asymmetricLightClose = nearRatio <= enter \* 0\.82/);
-  assert.match(publicSource, /farRatio <= Math\.max\(exit, enter \* 1\.28\)/);
+  // v157: the pinch point goes through the Level 6 difficulty helper (easy returns `enter` itself).
+  assert.match(publicSource, /const closeAt = level6BarePinchEnter\(enter, exit\);/);
+  assert.match(publicSource, /function level6BarePinchEnter\(enter, exit\)\{\s*const f = LEVEL6_GRIP_BARE_ENTER\[level6GripTier\(\)\];\s*if\(!f\) return enter;/);
+  assert.match(publicSource, /const LEVEL6_GRIP_BARE_ENTER = \{ medium:[0-9.]+, hard:[0-9.]+ \};/);
+  assert.match(publicSource, /const asymmetricLightClose = nearRatio <= closeAt \* 0\.82/);
+  assert.match(publicSource, /farRatio <= Math\.max\(exit, closeAt \* 1\.28\)/);
   assert.match(publicSource, /const pinchHeld = stabiliseDetectedGesture\(pinch\.isPinching, 'pinch'\)/);
   // v115 (backported): a sustained released pinch while a garment is held also arms the drop.
   assert.match(publicSource, /isOpenPrep:!pinchHeld && \(!research\.active && isLevel6\(\)[\s\S]{0,160}isLevel6RealToolTask\(\)[\s\S]{0,80}\? pinch\.valid && \(pinch\.isSeparated \|\| pegUnpinchedSustained\)/);

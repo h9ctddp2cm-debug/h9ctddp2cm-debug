@@ -172,8 +172,8 @@ test('index.html: public Level 3/4 prompts carry no degree figures; live readout
 test('v137 release markers', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(html, /const LEVEL_APP_BUILD = "v156-20261208-level-names";/);
-  assert.match(html, /perf v156/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v156-20261208-level-names";/);
-  assert.match(manifest, /v156-20261208-level-names/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty";/);
+  assert.match(html, /perf v157/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v157-20261208-level6-difficulty";/);
+  assert.match(manifest, /v157-20261208-level6-difficulty/);
 });

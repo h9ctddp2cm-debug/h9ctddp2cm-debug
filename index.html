@@ -1928,6 +1928,27 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         </div>
       </div>
     </div>
+    <!-- v157：Level 6 難度（手指要捏得幾實）。筷子點心唔睇手指，所以冇呢張卡 -->
+    <div class="card simple-card" id="level6GripCard" data-accordion="level6-grip" hidden>
+      <h2><span>難度</span>
+        <span class="selected-preview" id="preview-level6-grip">簡單</span></h2>
+      <div class="card-body">
+        <div class="option-row" id="level6GripOptions">
+          <button class="option-btn selected" type="button" data-level6-grip="easy">
+            簡單
+            <small>輕輕捏就得</small>
+          </button>
+          <button class="option-btn" type="button" data-level6-grip="medium">
+            中等
+            <small>要捏實少少</small>
+          </button>
+          <button class="option-btn" type="button" data-level6-grip="hard">
+            難
+            <small>捏到最實，自己鬆開</small>
+          </button>
+        </div>
+      </div>
+    </div>
     <div class="card simple-card" data-accordion="affected-side">
       <h2><span>患側方向</span><span class="selected-preview" id="preview-affected-side">請選擇</span></h2>
       <div class="card-body">
@@ -2887,6 +2908,7 @@ const state = {
   laundryDifficulty: 'basic', // Level 6 peg laundry ladder: basic | zones2 | zones | sort2 | sort (v123; legacy 'complex' → zones)
   fridgeDifficulty: 'basic',  // v101 Level 5 fridge: basic（任何位置）| zones（着燈六格）
   cookSqueezeAmount: 'normal', // v131 Level 6 Digi-Flex cooking: less | normal | more
+  level6Grip: 'easy', // v157 Level 6 難度（捏實程度）：easy（一直以來嘅判定）| medium | hard
   dimsumDifficulty: 'basic', // Level 6 chopsticks dim sum: basic | complex order
   theme: 'dimsum',      // 活動 id
   laundryLoadSize: 'medium', // v139 Level 3/4 洗衫晾衫：short（3 件）| medium（4 件）| long（6 件）
@@ -3175,6 +3197,40 @@ function isLevel6DigiflexTask(){
    中途鬆手都算放低，件嘢自己去返目標。控制得到嘅病人照舊可以擺到目標先鬆手，或者喺目標停一停。
    筷子點心唔睇鬆手（到位停住），煮蛋炒飯冇攞放，所以唔包。只會令放低易咗：鬆手嘅判定同時間冇改。 */
 function level6ReleaseAnywhere(){ return isLevel6() && !isLevel6Chopsticks() && !isLevel6DigiflexTask(); }
+/* v157 Level 6 難度（治療師 12 月 8 日）：手指要捏得幾實先算。
+   easy  ＝一直以來嘅判定，一個數字都冇改（預設）
+   medium＝要捏實少少先算捏住；其他幫手功能照舊（到位自動準備、到目標停一停自動放低）
+   hard  ＝要捏得最實；而且冇自動準備、冇自動放低：要見到隻手打開 → 捏住 → 鬆開先計
+   筷子點心唔睇手指（到位停住），所以唔包。另一條流程唔受影響。 */
+const LEVEL6_GRIP_TIERS = ['easy','medium','hard'];
+const LEVEL6_GRIP_LABELS = { easy:'簡單', medium:'中等', hard:'難' };
+function level6GripApplies(){ return !research.active && state.level === '67' && state.level6Task !== 'chopsticks'; }
+function level6GripTier(){
+  return level6GripApplies() && LEVEL6_GRIP_TIERS.includes(state.level6Grip) ? state.level6Grip : 'easy';
+}
+function level6Strict(){ return level6GripTier() === 'hard'; }
+/* 三隻手指（插花、啤牌、麻雀）：校準咗嘅「捏住位」＝最實嗰下 + 範圍嘅 56%。
+   中等收窄到 44%，難收窄到 30%（最少留 0.02 畀鏡頭雜訊，亦唔會闊過 easy）。鬆開位冇改。 */
+const LEVEL6_GRIP_BARE_ENTER = { medium:0.44, hard:0.30 };
+function level6BarePinchEnter(enter, exit){
+  const f = LEVEL6_GRIP_BARE_ENTER[level6GripTier()];
+  if(!f) return enter;
+  const gap = Math.max(0.025, (exit - enter) / 0.14), closed = enter - 0.56 * gap;
+  return Math.min(enter, closed + Math.max(gap * f, Math.min(gap * 0.56, 0.02)));
+}
+/* 手上有工具（衣夾、聖誕樹）：校準咗嘅「捏住位」＝最實嗰下 + 範圍嘅 25%。
+   中等 20%，難 15%（最少留 0.012 畀鏡頭雜訊）。未校準就用現有捏住位嘅 95%／90%。鬆開位冇改。 */
+const LEVEL6_GRIP_TOOL_ENTER = { medium:0.20, hard:0.15 };
+const LEVEL6_GRIP_TOOL_UNCALIBRATED = { medium:0.95, hard:0.90 };
+function level6ToolPinchEnter(t){
+  const tier = level6GripTier();
+  if(tier === 'easy' || !t || !Number.isFinite(t.enter)) return t ? t.enter : NaN;
+  if(Number.isFinite(t.comboClosed) && Number.isFinite(t.comboRange)){
+    const r = t.comboRange;
+    return Math.min(t.enter, t.comboClosed + Math.max(r * LEVEL6_GRIP_TOOL_ENTER[tier], Math.min(r * 0.25, 0.012)));
+  }
+  return t.enter * LEVEL6_GRIP_TOOL_UNCALIBRATED[tier];
+}
 /* 要見到隻手真係向目標嗰邊郁過，中途鬆手先當放低（治療師 12 月 5 日）。
    由攞起嗰刻開始記：隻手離目標最近去到幾近。行近咗夠多就算「有向嗰邊郁」。
    夠多＝畫面短邊嘅 6%，或者起點到目標距離嘅三成（邊個少就用邊個）。
@@ -5627,7 +5683,7 @@ function xmas6CarryTick(item,x,y,now){
   if(!l6.carried&&Math.hypot(x-l6.px,y-l6.py)>=Math.min(gameCanvas.width,gameCanvas.height)*XMAS6_CARRY_FRAC) l6.carried=true;
   if(!xmas5OverTree(item)){ l6.overSince=0; return false; }
   if(!l6.overSince) l6.overSince=now;
-  return l6.carried&&now-l6.overSince>=LEVEL6_AUTO_PLACE_MS;
+  return l6.carried&&now-l6.overSince>=LEVEL6_AUTO_PLACE_MS&&!level6Strict();   // v157「難」：要自己鬆開先掛
 }
 // 鬆開手指要幾耐先算：自動掛好＝即刻；喺棵樹上面＝同其他遊戲一樣；喺樹外面＝0.5 秒（短過呢個唔計）
 function xmas6DropDwellMs(item,auto,normalMs){
@@ -5638,6 +5694,7 @@ function xmas6DropDwellMs(item,auto,normalMs){
    隻手仲喺棵樹上面就唔計（啱啱掛完一件，要返落嚟攞下一件）。 */
 function xmas6SqueezeArm(item,x,y,still,now){
   const l6=xmasStory.l6;
+  if(level6Strict()){ l6.sqId=''; l6.sqAt=0; return false; }   // v157「難」：要打開再捏先攞起
   if(!item||xmas5OverTree({ x, y, r:item.r, visualR:item.visualR })){ l6.sqId=''; l6.sqAt=0; return false; }
   if(l6.sqId!==item.id){ l6.sqId=item.id; l6.sqAt=now; }
   return now-l6.sqAt>=(still?XMAS6_SQUEEZE_STILL_MS:XMAS6_SQUEEZE_MOVING_MS);
@@ -5895,6 +5952,7 @@ function xmasTickAutoHang(){
   const now=nowMs(), last=xmasStory.lastTickMs||now;
   xmasStory.lastTickMs=now;
   if(!xmasWaitingForLift()) return false;
+  if(level6Strict()){ xmasStory.waitMs=0; return false; }   // v157「難」：冇 15 秒自動掛好
   xmasStory.waitMs+=Math.max(0,Math.min(XMAS_AUTO_TICK_MAX_MS,now-last));
   if(xmasStory.waitMs<XMAS_AUTO_HANG_MS) return false;
   return xmasAutoHang();
@@ -7735,7 +7793,8 @@ function laundryPegUpdate(){
     if(done===heldId){ laundryPegPlace({ x:cursorX, y:cursorY }); return; }
   }
   // 夾起咗：到目的地停一停就自動放低；鏡頭睇唔到手嗰陣唔計時
-  if(cursorX<0||!handDetected||detectionHeldGrace){ laundryPeg.stayStart=0; return; }
+  laundryPeg.onDst=cursorX>=0&&handDetected&&Math.hypot(cursorX-pts.dst.x,cursorY-pts.dst.y)<=laundryPegDstReach(L,pts.dst);   // v157：字句用（到咗先叫鬆開）
+  if(cursorX<0||!handDetected||detectionHeldGrace||level6Strict()){ laundryPeg.stayStart=0; return; }   // v157「難」：要自己鬆開衣夾先放低
   if(Math.hypot(cursorX-pts.dst.x,cursorY-pts.dst.y)<=laundryPegDstReach(L,pts.dst)){
     const now=nowMs();
     if(!laundryPeg.stayStart) laundryPeg.stayStart=now;
@@ -10690,6 +10749,20 @@ function renderLaundry5PlaySettings(){   // v152 Level 5 洗衫：同色衫籃�
     button.setAttribute('aria-pressed',selected?'true':'false');
   });
 }
+function renderLevel6GripSettings(){   // v157 Level 6 難度：簡單／中等／難
+  const card=document.getElementById('level6GripCard');
+  if(!card)return;
+  const enabled=level6GripApplies();
+  card.hidden=!enabled;
+  if(!enabled)return;
+  const key=level6GripTier();
+  document.getElementById('preview-level6-grip').textContent=LEVEL6_GRIP_LABELS[key];
+  document.querySelectorAll('#level6GripOptions [data-level6-grip]').forEach(button=>{
+    const selected=button.dataset.level6Grip===key;
+    button.classList.toggle('selected',selected);
+    button.setAttribute('aria-pressed',selected?'true':'false');
+  });
+}
 function renderCookSqueezeSettings(){
   const card=document.getElementById('cookSqueezeCard');
   if(!card)return;
@@ -11134,6 +11207,7 @@ function selectActivity(themeId){
   renderDimsumServeSettings();
   renderFridgeDifficultySettings();
   renderCookSqueezeSettings();
+  renderLevel6GripSettings();
   renderDimsumDifficultySettings();
   renderTimingSettings();
   renderSceneOptionBars();
@@ -11412,6 +11486,13 @@ document.getElementById('dimsumServeOptions').addEventListener('click',e=>{   //
   renderDimsumServeSettings();
   renderDimsumDifficultySettings();
 });
+document.getElementById('level6GripOptions').addEventListener('click',e=>{   // v157
+  const button=e.target.closest('[data-level6-grip]');
+  if(!button||!level6GripApplies())return;
+  const pick=button.dataset.level6Grip;
+  state.level6Grip=LEVEL6_GRIP_TIERS.includes(pick)?pick:'easy';
+  renderLevel6GripSettings();
+});
 document.getElementById('cookSqueezeOptions').addEventListener('click',e=>{
   const button=e.target.closest('[data-cook-squeeze]');
   if(!button||state.level!=='67'||state.level6Task!=='cooking')return;
@@ -11676,15 +11757,20 @@ function plainStartLines(){
         ? ['睇上面要邊款點心', '筷子尖指住佢，等一等', '夾去隻碟，等一等']
         : ['筷子尖指住點心', '等一等，就夾起', '夾去隻碟，等一等'];
     }
+    // v157「難」：冇「等一等自動放低」，開局指示改為叫病人自己鬆開
+    const strict = (typeof level6Strict === 'function') && level6Strict();
     if(task === 'peg'){
+      if(strict) return state.laundryPegStory !== false
+        ? ['隻手去着燈嗰度', '捏住衣夾，攞起件衫', '擺到目的地，鬆開衣夾']
+        : ['捏住衣夾，攞起件衫', '舉高，擺去衫架', '鬆開衣夾，就掛好'];
       return state.laundryPegStory !== false
         ? ['隻手去着燈嗰度', '捏住衣夾，攞起件衫', '擺到目的地，等一等']
         : ['捏住衣夾，攞起件衫', '舉高，擺去衫架', '等一等，就掛好'];
     }
-    if(task === 'xmastree') return ['攞燈飾', '掛燈飾'];   // v150：治療師要求只得兩句
-    if(task === 'cards') return ['睇上面要邊隻花', '三隻手指，捏起張牌', '擺去放牌區，等一等'];
-    if(task === 'mahjong') return ['揀一組牌', '三隻手指，捏起佢', '擺去放牌區，等一等'];
-    return ['三隻手指，捏起枝花', '擺去花瓶', '等一等，就放低'];
+    if(task === 'xmastree') return strict ? ['捏住，攞燈飾', '鬆開，掛燈飾'] : ['攞燈飾', '掛燈飾'];   // v150：治療師要求只得兩句
+    if(task === 'cards') return ['睇上面要邊隻花', '三隻手指，捏起張牌', strict ? '擺去放牌區，打開隻手' : '擺去放牌區，等一等'];
+    if(task === 'mahjong') return ['揀一組牌', '三隻手指，捏起佢', strict ? '擺去放牌區，打開隻手' : '擺去放牌區，等一等'];
+    return ['三隻手指，捏起枝花', '擺去花瓶', strict ? '打開隻手，放低' : '等一等，就放低'];
   }
   // Level 5：揸拳頭攞起 → 擺過去 → 打開隻手（玩法冇變，只係改字）
   if(theme === 'cards') return ['睇上面要邊隻花', '揸拳頭，攞起張牌', '擺去放牌區，打開隻手'];
@@ -14382,9 +14468,10 @@ function computePinchState(lm, isPinchingPrev){
   const enter = personal ? pinchThresholds.personalPinchEnter : PINCH_ENTER;
   const exit = personal ? pinchThresholds.personalPinchExit : PINCH_EXIT;
   const open = personal ? pinchThresholds.personalPinchOpen : PINCH_OPEN;
-  const bothClearlyClosed = indexRatio <= enter && middleRatio <= enter;
-  const asymmetricLightClose = nearRatio <= enter * 0.82
-    && farRatio <= Math.max(exit, enter * 1.28);
+  const closeAt = level6BarePinchEnter(enter, exit);   // v157：easy 就係 enter 本身
+  const bothClearlyClosed = indexRatio <= closeAt && middleRatio <= closeAt;
+  const asymmetricLightClose = nearRatio <= closeAt * 0.82
+    && farRatio <= Math.max(exit, closeAt * 1.28);
   // Once held, preserve hysteresis until the hand visibly reopens. Either
   // both digits clear the exit threshold, or one digit reopens decisively
   // past the open threshold while the other clears at least the midpoint of
@@ -14547,6 +14634,7 @@ let pegRelative = { hist: [], base: null, holdSince: 0, open: false };
 const LAUNDRY_AUTO_HANG_MS = 400;
 let laundryAutoHangSince = 0;
 function laundryAutoHangEnabled(){
+  if(level6Strict()) return false;   // v157「難」：要自己鬆開先掛
   return !research.active && typeof isLaundryRackGame === 'function' && isLaundryRackGame();
 }
 /* The drop target box is padded by the garment radius, so at the basket the
@@ -14567,6 +14655,7 @@ function laundryAutoHangOver(t, garmentR){
 const LEVEL6_AUTO_PLACE_MS = 400;
 const LEVEL6_AUTO_PLACE_THEMES = ['flowers','cards','mahjong'];
 function level6AutoPlaceEnabled(){
+  if(level6Strict()) return false;   // v157「難」：要自己打開隻手先放低
   return !research.active && typeof isLevel6 === 'function' && isLevel6()
     && isGraspStyleMode() && !isLevel6RealToolTask()
     && LEVEL6_AUTO_PLACE_THEMES.includes(state.theme);
@@ -14615,6 +14704,7 @@ const LEVEL6_SQUEEZED_PICK_MS = 300;
 const LEVEL6_SQUEEZED_PICK_SLOW_MS = 900;
 function level6QuickReadyEnabled(){
   // v143: the Level 6 peg laundry story uses the same rules as cards / mahjong
+  if(level6Strict()) return false;   // v157「難」：要打開隻手再捏先攞起
   return (level6AutoPlaceEnabled() && LEVEL6_QUICK_READY_THEMES.includes(state.theme))
     || (typeof isLaundryPegStoryGame === 'function' && isLaundryPegStoryGame() && isGraspStyleMode());
 }
@@ -14622,6 +14712,7 @@ function level6ArriveArmMs(){
   return level6QuickReadyEnabled() ? LEVEL6_QUICK_READY_ARRIVE_MS : LEVEL6_ARRIVE_ARM_MS;
 }
 function level6ArriveArmEnabled(){
+  if(level6Strict()) return false;   // v157「難」：要見到隻手打開先準備
   return !research.active && isLevel6() && isGraspStyleMode()
     && (level6AutoPlaceEnabled() || isLevel6RealToolTask()) && !level6AnyItemHeld();
 }
@@ -15054,7 +15145,9 @@ function computeToolPinchState(lm, isPinchingPrev){
       chopstickFlex.indexRatio>=flexT.indexOpen &&
       chopstickFlex.middleRatio>=flexT.middleOpen)
   ));
-  const apertureClosed=ratio <= t.enter;
+  // v157 難度：easy 就係 t.enter 本身（中等／難先會收窄）
+  const pinchAt=(typeof level6ToolPinchEnter === 'function') ? level6ToolPinchEnter(t) : t.enter;
+  const apertureClosed=ratio <= pinchAt;
   // A real chopstick can hide the thumb and make aperture disagree with the
   // two visible working fingers. When both working fingers give a decisive
   // matching cue, prefer that tool-relative cue; otherwise fall back to the
@@ -19692,7 +19785,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v156  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v157  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -21454,13 +21547,14 @@ function publicPatientVoicePhrase(phase){
   // v148：筷子用「夾住」，其餘 Level 6（三隻手指、衣夾）用「捏住」；到目的地講「等一等」
   if(phase === 'contact' && isXmas6Game()) return '';   // v150：聖誕樹只講「攞…」「掛…」兩句
   if(phase === 'contact') return state.level === '5' ? '揸拳頭' : (isLevel6Chopsticks() ? PLAIN_VERB_CHOPSTICK_HOLD : PLAIN_VERB_PINCH_HOLD);
-  if(phase === 'reopen') return level6AutoPlaceEnabled() ? '打開隻手' : '';
+  if(phase === 'reopen') return level6AutoPlaceEnabled() ? '打開隻手'
+    : (level6Strict() ? (isLevel6Peg() ? '鬆開衣夾' : (isXmas6Game() ? '鬆開' : '打開隻手')) : '');   // v157「難」：捏住嚟到要先鬆開
   if(phase === 'raise') return isXmas5Game() ? xmas6HangSay() : '舉高隻手';   // v150：棵樹（Level 5、Level 6）呢句係「掛燈飾」
   if(phase === 'target'){
     if(state.level === '5') return '打開隻手';
-    if(isXmas6Game()) return '';   // v150：到咗棵樹唔再講嘢，等少少就自動掛好
+    if(isXmas6Game()) return level6Strict() ? '鬆開' : '';   // v150：到咗棵樹唔再講嘢，等少少就自動掛好（v157「難」：要自己鬆開）
     if(isLevel6Chopsticks()) return '鬆開筷子';
-    if(isLevel6Peg()) return (laundryAutoHangEnabled() || isLaundryPegStoryGame()) ? '等一等' : '放手';
+    if(isLevel6Peg()) return ((laundryAutoHangEnabled() || isLaundryPegStoryGame()) && !level6Strict()) ? '等一等' : '放手';
     if(level6AutoPlaceEnabled()) return '等一等';
     return '打開隻手';
   }
@@ -21515,7 +21609,7 @@ function updatePublicPatientVoiceGuide(spec){
     // v130: over the next item with the hand still closed after an automatic
     // placement — say "張開手" once per cycle (shared cooldown applies).
     // v140: not in cards / mahjong — there a squeezing hand resting on the item picks it up.
-    if(s.touching&&isGrasping&&level6AutoPlaceEnabled()&&!level6QuickReadyEnabled()) return publicPatientVoiceSay('reopen',itemId,!!s.silent);
+    if(s.touching&&isGrasping&&(level6AutoPlaceEnabled()||level6Strict())&&!level6QuickReadyEnabled()) return publicPatientVoiceSay('reopen',itemId,!!s.silent);
     return '';
   }
   if(s.phase==='pickup'){
@@ -25167,6 +25261,21 @@ const DIGIFLEX_MAX_RISE = 0.08;      // 校準範圍好大都唔使揸到咁盡
 const DIGIFLEX_DEFAULT_GAP = 0.16;   // v135：未校準時當作嘅範圍（0.16 × 0.25 = 升幅 0.04）
 const DIGIFLEX_OFF_FRACTION = 0.4;   // 由峰值回落幾多（相對升幅）算放鬆
 const DIGIFLEX_OFF_FRACTION_LATE = 0.2; // 揸住超過 2 秒：回落少少都算放鬆
+/* v157 難度：中等／難要揸實啲先計一下，亦要放鬆多啲先算放鬆。easy 用返上面嘅數字，一個都冇改。 */
+const DIGIFLEX_GRIP = {
+  medium:{ rel:0.35, min:0.04, max:0.11, off:0.5, offLate:0.3 },
+  hard:{ rel:0.50, min:0.055, max:0.16, off:0.6, offLate:0.4 },
+};
+function digiflexRise(gap){
+  const rise = Math.min(DIGIFLEX_MAX_RISE, Math.max(DIGIFLEX_MIN_RISE, gap * DIGIFLEX_RELATIVE_RISE));
+  const g = DIGIFLEX_GRIP[level6GripTier()];
+  return g ? Math.min(g.max, Math.max(g.min, gap * g.rel)) : rise;
+}
+function digiflexOffFraction(now, d){
+  const frac = now - d.since > DIGIFLEX_LATE_MS ? DIGIFLEX_OFF_FRACTION_LATE : DIGIFLEX_OFF_FRACTION;
+  const g = DIGIFLEX_GRIP[level6GripTier()];
+  return g ? (now - d.since > DIGIFLEX_LATE_MS ? g.offLate : g.off) : frac;
+}
 const DIGIFLEX_LATE_MS = 2000;
 const DIGIFLEX_BASELINE_WINDOW_MS = 2500;
 const DIGIFLEX_RESEED_MS = 3000;     // 幾耐無揸實就重新跟放鬆位
@@ -25567,7 +25676,7 @@ function cookDigiflexDetect(st, now, bumpRep){
   // 校準：enter = 放鬆 + 0.45×範圍，exit = 放鬆 + 0.20×範圍 → 範圍 = (enter − exit) / 0.25
   // v135：未校準（見到手就開始）就用寬鬆預設範圍 DIGIFLEX_DEFAULT_GAP → 升幅 0.04
   const gap = calibrated ? Math.max(0.03, (enter - exit) / 0.25) : DIGIFLEX_DEFAULT_GAP;
-  const rise = Math.min(DIGIFLEX_MAX_RISE, Math.max(DIGIFLEX_MIN_RISE, gap * DIGIFLEX_RELATIVE_RISE));
+  const rise = digiflexRise(gap);
   d.rise = rise;
   if(!d.squeezing){
     // 放鬆位：最近一段時間嘅最低分數。只收「未開始揸」嘅幀（低過放鬆位＋四成升幅），
@@ -25595,7 +25704,7 @@ function cookDigiflexDetect(st, now, bumpRep){
     // 放鬆 = 由峰值回落四成升幅（揸住超過 2 秒就回落兩成都算），細力揸都計到；
     // 升幅上限 2×rise：就算放鬆位錯咗（例如手張開入鏡先揸器材），都唔使放返去咁遠
     const riseNow = Math.min(rise * 2, Math.max(rise * 0.6, d.peak - (d.baseline == null ? exit : d.baseline)));
-    const frac = now - d.since > DIGIFLEX_LATE_MS ? DIGIFLEX_OFF_FRACTION_LATE : DIGIFLEX_OFF_FRACTION;
+    const frac = digiflexOffFraction(now, d);
     const off = sc <= d.peak - riseNow * frac || sc <= d.baseline + rise * 0.5;
     d.level = clamp01((sc - d.baseline) / rise);
     if(off){
@@ -28638,7 +28747,9 @@ function advUpdate(){
       if(isLaundryStory5Game()){   // v152 Level 5：揸拳頭攞起，打開隻手放低
         setActionPrompt(advancedHeld ? (laundryPeg.onDst ? '打開隻手' : '擺去着燈嗰度') : (advancedHover ? '揸拳頭' : '隻手去着燈嗰度'), '');
       }else
-      setActionPrompt(advancedHeld ? '移到目的地，等一等' : (advancedHover ? '捏住衣夾' : '移手去着燈位置'), '');
+      setActionPrompt(advancedHeld
+        ? (level6Strict() ? (laundryPeg.onDst ? '鬆開衣夾' : '移到目的地') : '移到目的地，等一等')   // v157「難」：一次一句，到咗先叫鬆開
+        : (advancedHover ? (level6Strict() && isGrasping && !picker.armed ? '先鬆開衣夾' : '捏住衣夾') : '移手去着燈位置'), '');
     }else if(advancedHeld){
       // v129: public Level 6 flowers / cards / mahjong place themselves on the target
       setActionPrompt(level6AutoPlaceEnabled() ? '移到目標，等一等' : (isGrasping ? '保持捏住' : '打開隻手放低'), '');
@@ -28647,7 +28758,7 @@ function advUpdate(){
       // patient to open first instead of showing the pinch cue over the next item.
       const advancedArmed = !!(carrier.armed || picker.armed);
       setActionPrompt(isGrasping
-        ? (level6AutoPlaceEnabled() && !advancedArmed && !level6QuickReadyEnabled() ? '先打開隻手' : '捏住')
+        ? ((level6AutoPlaceEnabled() || level6Strict()) && !advancedArmed && !level6QuickReadyEnabled() ? '先打開隻手' : '捏住')
         : '捏住攞起', '');
     }else{
       setActionPrompt('打開隻手', '');
@@ -29309,6 +29420,7 @@ window.__qa = {
     if(LAUNDRY_LOAD_SIZES[opts.laundryLoadSize]) state.laundryLoadSize=opts.laundryLoadSize; // v139
     if(opts.fridgeDifficulty==='zones'||opts.fridgeDifficulty==='basic') state.fridgeDifficulty=opts.fridgeDifficulty;
     if(COOK_SQUEEZE_AMOUNTS[opts.cookSqueezeAmount]) state.cookSqueezeAmount=opts.cookSqueezeAmount; // v131
+    state.level6Grip=LEVEL6_GRIP_TIERS.includes(opts.level6Grip)?opts.level6Grip:'easy';   // v157
     if([...LAUNDRY_DIFFICULTY_KEYS,'complex'].includes(opts.laundryDifficulty)){ state.laundryDifficulty=opts.laundryDifficulty; state.laundryPegStory=false; }
     if(typeof opts.laundryPegStory==='boolean') state.laundryPegStory=opts.laundryPegStory;   // v143
     state.laundry5Story=opts.laundry5Story===true;   // v152
@@ -29602,6 +29714,7 @@ window.__qa = {
       shoulder:shoulderFlexionController?.snapshot()||null,
     };
   },
+  level6Grip(){ return { tier:level6GripTier(), strict:level6Strict(), applies:level6GripApplies() }; },   // v157
   setLevel6PersonalToolCalibration(spec={}){
     state.personalToolPinch=spec.pinch?{...spec.pinch}:null;
     state.personalChopstickFlex=spec.flex?{...spec.flex}:null;
@@ -31423,7 +31536,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v156-20261208-level-names";
+  const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

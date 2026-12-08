@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v156-20261208-level-names";
+const CACHE_VERSION = "fthue-rehab-v157-20261208-level6-difficulty";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

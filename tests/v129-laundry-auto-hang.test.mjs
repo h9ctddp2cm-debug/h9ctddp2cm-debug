@@ -16,7 +16,7 @@ const src = readFileSync(path.join(root, 'index.html'), 'utf8');
 
 test('v129 source wiring: auto-hang constant, gate, releasing, resets, prompts', () => {
   assert.match(src, /const LAUNDRY_AUTO_HANG_MS = 400;/);
-  assert.match(src, /function laundryAutoHangEnabled\(\)\{\n\s*return !research\.active && typeof isLaundryRackGame === 'function' && isLaundryRackGame\(\);/);
+  assert.match(src, /function laundryAutoHangEnabled\(\)\{\n(?:\s*if\(level6Strict\(\)\) return false;[^\n]*\n)?\s*return !research\.active && typeof isLaundryRackGame === 'function' && isLaundryRackGame\(\);/);
   assert.match(src, /const overRack = laundryAutoHangEnabled\(\) && !!onPlate\n\s*&& laundryAutoHangOver\(onPlate, heldItem \? heldItem\.r : 60\);/);
   // the garment must really be up on the rack: centre inside the rack's own box,
   // upper half for the single large rack (its legs reach down to the basket)
@@ -32,7 +32,7 @@ test('v129 source wiring: auto-hang constant, gate, releasing, resets, prompts',
   // patient-facing wording: no release instruction at the rack
   assert.match(src, /if\(key === 'carry'\) return '舉高去衣架';/);
   assert.match(src, /return '對準衣架，自動掛上';/);
-  assert.match(src, /if\(isLevel6Peg\(\)\) return \(laundryAutoHangEnabled\(\) \|\| isLaundryPegStoryGame\(\)\) \? '等一等' : '放手';/);
+  assert.match(src, /if\(isLevel6Peg\(\)\) return \(\(laundryAutoHangEnabled\(\) \|\| isLaundryPegStoryGame\(\)\) && !level6Strict\(\)\) \? '等一等' : '放手';/);
   assert.match(src, /actionCue:'鬆開衣夾 → 捏住衣夾攞起 → 舉高到衣架 → 等一等自動掛上'/);
   // next pick-up still needs a positively opened hand (unchanged)
   assert.match(src, /const openPrep = isLevel6ToolGestureTask\(\) \? handOpenPrep/);
@@ -158,7 +158,7 @@ test('laundry e2e: releasing the peg at the rack still hangs the garment (whiche
 test('v129 source wiring: Level 6 carrier auto-place', () => {
   assert.match(src, /const LEVEL6_AUTO_PLACE_MS = 400;/);
   assert.match(src, /const LEVEL6_AUTO_PLACE_THEMES = \['flowers','cards','mahjong'\];/);
-  assert.match(src, /function level6AutoPlaceEnabled\(\)\{\n\s*return !research\.active && typeof isLevel6 === 'function' && isLevel6\(\)\n\s*&& isGraspStyleMode\(\) && !isLevel6RealToolTask\(\)\n\s*&& LEVEL6_AUTO_PLACE_THEMES\.includes\(state\.theme\);/);
+  assert.match(src, /function level6AutoPlaceEnabled\(\)\{\n(?:\s*if\(level6Strict\(\)\) return false;[^\n]*\n)?\s*return !research\.active && typeof isLevel6 === 'function' && isLevel6\(\)\n\s*&& isGraspStyleMode\(\) && !isLevel6RealToolTask\(\)\n\s*&& LEVEL6_AUTO_PLACE_THEMES\.includes\(state\.theme\);/);
   // object centre inside the zone (negative margin removes the radius padding)
   assert.match(src, /heldItemTouchesZone\(carriedItem, z, -\(\(carriedItem && carriedItem\.r\) \|\| 0\)\)/);
   assert.match(src, /if\(now - this\.autoPlaceStart >= LEVEL6_AUTO_PLACE_MS\)\{\n\s*ev\.drop = this\.heldId; ev\.zone = zAuto;/);

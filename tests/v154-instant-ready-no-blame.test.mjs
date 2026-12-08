@@ -231,10 +231,10 @@ test('v154 Level 5/6: shorter waits before the hand is followed again; the detec
 });
 
 test('v154 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v156-20261208-level-names";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v156-20261208-level-names";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v156-20261208-level-names"'));
-  assert.ok(html.includes('perf v156'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v157-20261208-level6-difficulty";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v157-20261208-level6-difficulty"'));
+  assert.ok(html.includes('perf v157'));
 });
 
 // ------------------------------------------------------------ browser

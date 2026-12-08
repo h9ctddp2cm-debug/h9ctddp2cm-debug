@@ -238,7 +238,7 @@ test('v140 source wiring: ready ring always with the seen hand, squeezing hand r
   assert.match(src, /const LEVEL6_QUICK_READY_THEMES = \['cards','mahjong'\];/);
   assert.match(src, /const LEVEL6_SQUEEZED_PICK_MS = 300;/);
   assert.match(src, /const LEVEL6_SQUEEZED_PICK_SLOW_MS = 900;/);
-  assert.match(src, /function level6QuickReadyEnabled\(\)\{\n[^\n]*\n\s*return \(level6AutoPlaceEnabled\(\) && LEVEL6_QUICK_READY_THEMES\.includes\(state\.theme\)\)\n\s*\|\| \(typeof isLaundryPegStoryGame === 'function' && isLaundryPegStoryGame\(\) && isGraspStyleMode\(\)\);/);
+  assert.match(src, /function level6QuickReadyEnabled\(\)\{\n[^\n]*\n(?:\s*if\(level6Strict\(\)\) return false;[^\n]*\n)?\s*return \(level6AutoPlaceEnabled\(\) && LEVEL6_QUICK_READY_THEMES\.includes\(state\.theme\)\)\n\s*\|\| \(typeof isLaundryPegStoryGame === 'function' && isLaundryPegStoryGame\(\) && isGraspStyleMode\(\)\);/);
   assert.match(src, /function level6ArriveArmMs\(\)\{\n\s*return level6QuickReadyEnabled\(\) \? LEVEL6_QUICK_READY_ARRIVE_MS : LEVEL6_ARRIVE_ARM_MS;/);
   // the relaxed-hand preparation still refuses a squeezing hand and still needs the squeeze afterwards
   assert.match(src, /if\(canArm !== false && !ctl\.armed && now - ctl\.arriveStart >= level6ArriveArmMs\(\)\)\{ ctl\.armed = true; ctl\.arriveArmed = true; \}/);

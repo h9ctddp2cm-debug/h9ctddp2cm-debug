@@ -87,6 +87,7 @@ function load(opts){
     // Level 6 engine pieces the tree only talks to
     LEVEL6_AUTO_PLACE_MS: 400,
     publicLevel6HeldDisplayPoint: (x, y) => ({ x: x - HELD_SHIFT, y }),
+    level6Strict: () => false,   // v157: the Level 6 difficulty helper lives outside this module (default = easy)
   };
   vm.createContext(sandbox);
   vm.runInContext(geometrySrc + '\n' + moduleSrc + '\n' + releaseSrc + '\nthis.api={' + API.join(',') + '};', sandbox);
@@ -200,7 +201,7 @@ test('the words: just two short lines — pick up X, then hang X', () => {
   assert.equal(en.api.xmas5BannerText(en.api.xmasCurrentStep(), 0, false), 'Hang the lights');
   // the rules page shows the same two lines; the spoken line after picking up is「掛…」, said once per pick-up
   assert.ok(!/捏住[啦喇]|攞住[啦喇]/.test(html));
-  assert.match(html, /if\(task === 'xmastree'\) return \['攞燈飾', '掛燈飾'\];/);
+  assert.match(html, /if\(task === 'xmastree'\) return strict \? \['捏住，攞燈飾', '鬆開，掛燈飾'\] : \['攞燈飾', '掛燈飾'\];/);
   assert.match(html, /if\(phase === 'raise'\) return isXmas5Game\(\) \? xmas6HangSay\(\) : '舉高隻手';/);
   assert.match(html, /if\(isXmas6Game\(\)\) return s\.stillGrasped \? publicPatientVoiceSay\('raise',itemId,!!s\.silent\) : '';/);
   assert.ok(!html.includes('XMAS6_SAY_WAIT_AFTER_MS'));
@@ -410,8 +411,8 @@ test('the dance break asks to relax the hand instead of putting the hand down', 
 });
 
 test('release markers (current build)', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v156-20261208-level-names";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v156-20261208-level-names";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v156-20261208-level-names"/);
-  assert.match(html, /perf v156 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v157-20261208-level6-difficulty";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v157-20261208-level6-difficulty"/);
+  assert.match(html, /perf v157 {2}/);
 });

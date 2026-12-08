@@ -21,7 +21,7 @@ const src = readFileSync(path.join(root, 'index.html'), 'utf8');
 
 test('v136 source wiring: arrival-arm constant, gate, pollers, peg task, halo', () => {
   assert.match(src, /const LEVEL6_ARRIVE_ARM_MS = 100;/);   // v154: 0.7 s → 0.1 s
-  assert.match(src, /function level6ArriveArmEnabled\(\)\{\n\s*return !research\.active && isLevel6\(\) && isGraspStyleMode\(\)\n\s*&& \(level6AutoPlaceEnabled\(\) \|\| isLevel6RealToolTask\(\)\) && !level6AnyItemHeld\(\);/);
+  assert.match(src, /function level6ArriveArmEnabled\(\)\{\n(?:\s*if\(level6Strict\(\)\) return false;[^\n]*\n)?\s*return !research\.active && isLevel6\(\) && isGraspStyleMode\(\)\n\s*&& \(level6AutoPlaceEnabled\(\) \|\| isLevel6RealToolTask\(\)\) && !level6AnyItemHeld\(\);/);
   // shared poller used by picker (cards / mahjong) and carrier (flowers)
   assert.match(src, /function level6ArriveArmPoll\(ctl, best, now, canArm\)\{\n\s*if\(!best \|\| best\.placed \|\| !level6ArriveArmEnabled\(\)\)\{/);
   assert.equal((src.match(/level6ArriveArmPoll\(this, best, now, !!directContact && !isGrasping\);\s*\/\/ v136/g) || []).length, 2);

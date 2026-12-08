@@ -10,7 +10,7 @@ const html = readFileSync(path.join(root, 'index.html'), 'utf8');
 test('current build markers stay aligned', () => {
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
   const worker = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
-  const version = 'v156-20261208-level-names';
+  const version = 'v157-20261208-level6-difficulty';
   assert.match(html, new RegExp(version));
   assert.match(manifest, new RegExp(version));
   assert.match(worker, new RegExp(version));
@@ -74,7 +74,7 @@ test('advanced Level 6 activities receive phase-specific grasp and release cues'
   // v148 wording: 捏住 / 打開隻手 / 等一等 (the cue picture logic is unchanged)
   assert.match(html, /setActionPrompt\(level6AutoPlaceEnabled\(\) \? '移到目標，等一等' : \(isGrasping \? '保持捏住' : '打開隻手放低'\), ''\)/);
   // v130: a still-closed hand over the next object (not yet re-armed) is told to open first
-  assert.match(html, /setActionPrompt\(isGrasping\n\s*\? \(level6AutoPlaceEnabled\(\) && !advancedArmed && !level6QuickReadyEnabled\(\) \? '先打開隻手' : '捏住'\)\n\s*: '捏住攞起', ''\);/);
+  assert.match(html, /setActionPrompt\(isGrasping\n\s*\? \(\(level6AutoPlaceEnabled\(\) \|\| level6Strict\(\)\) && !advancedArmed && !level6QuickReadyEnabled\(\) \? '先打開隻手' : '捏住'\)\n\s*: '捏住攞起', ''\);/);
   assert.match(html, /setActionPrompt\('打開隻手', ''\)/);
 });
 
