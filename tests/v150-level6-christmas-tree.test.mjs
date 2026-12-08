@@ -209,7 +209,7 @@ test('the words: just two short lines — pick up X, then hang X', () => {
   assert.match(html, /if\(state\.level6Task === 'xmastree'\) return \{ noun:'', open:'鬆開', close:'捏住', holding:'復康夾或者手指練習器' \};/);
   for(const zh of ['攞燈飾', '掛燈飾', '攞飾物', '掛飾物', '掛禮物', '掛星星', '掛大星星', '攞燈飾。', '攞飾物。', '攞禮物。', '攞星星。', '攞大星星。',
     '放鬆隻手，休息一陣', '放鬆隻手，休息一陣。', '休息一陣，放鬆隻手', '休息一陣，放鬆隻手。',
-    '聖誕樹佈置好喇，聖誕快樂！放鬆隻手，休息一陣。', '患手揸住復康夾或者手指練習器入鏡。慢慢鬆開、捏住幾次。']){
+    '聖誕樹佈置好喇，聖誕快樂！放鬆隻手，休息一陣。', '揸住復康夾或者手指練習器入鏡。慢慢鬆開、捏住幾次。']){
     assert.ok(localization.includes("'" + zh + "':"), 'English for ' + zh);
   }
   for(const gone of ['捏住，攞起燈飾。', '捏住，攞起飾物', '捏住，攞起大星星。']) assert.ok(!localization.includes("'" + gone + "':"), gone);
@@ -411,8 +411,8 @@ test('the dance break asks to relax the hand instead of putting the hand down', 
 });
 
 test('release markers (current build)', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v164-20261208-pause-rest";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v164-20261208-pause-rest";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v164-20261208-pause-rest"/);
-  assert.match(html, /perf v164 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v165-20261208-kind-wording";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v165-20261208-kind-wording"/);
+  assert.match(html, /perf v165 {2}/);
 });

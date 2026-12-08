@@ -474,7 +474,7 @@
     function recalibrate() { reset(); }
     function guidance() {
       if (!state.frameFresh) return { main: '等候新相機畫面', detail: '目前畫面已過時，未會使用舊姿勢', en: 'Waiting for a fresh camera frame — old poses are blocked' };
-      if (!state.framingReady) return { main: '未偵測到指定患側手臂', detail: '讓已選患側肩、肘、手腕回到畫面', en: 'Selected arm lost — show the selected shoulder, elbow and wrist' };
+      if (!state.framingReady) return { main: '未偵測到指定訓練側手臂', detail: '讓已選訓練側肩、肘、手腕回到畫面', en: 'Selected arm lost — show the selected shoulder, elbow and wrist' };
       if (state.reason === 'angle-separation-too-small') return RETRY_TEXT;
       if (!state.manual.flexed) return { main: '按「屈肘起點」', detail: '以目前新鮮畫面記錄 0', en: 'Capture flexed start from this fresh frame (0)' };
       if (!state.manual.extended) return { main: '按「伸肘終點」', detail: '以目前新鮮畫面記錄 1', en: 'Capture extended end from this fresh frame (1)' };

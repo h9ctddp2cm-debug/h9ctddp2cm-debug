@@ -231,10 +231,10 @@ test('v154 Level 5/6: shorter waits before the hand is followed again; the detec
 });
 
 test('v154 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v164-20261208-pause-rest";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v164-20261208-pause-rest";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v164-20261208-pause-rest"'));
-  assert.ok(html.includes('perf v164'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v165-20261208-kind-wording";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v165-20261208-kind-wording"'));
+  assert.ok(html.includes('perf v165'));
 });
 
 // ------------------------------------------------------------ browser
@@ -371,7 +371,7 @@ test('v154 calibration page: what the waiting line can say in patient play', () 
   }
   assert.deepEqual([...seen].sort(), ['鏡頭對緊…', '鏡頭對緊…（可將「左右手檢查」設為「關」）', '鏡頭重新連接緊…'].sort());
   // the other flow keeps its own wording
-  assert.equal(make(true, diags[0], '5')({ reason: 'no-hand-detected' }, null), '尚未偵測 · 未見到手，請將患手放入畫面');
+  assert.equal(make(true, diags[0], '5')({ reason: 'no-hand-detected' }, null), '尚未偵測 · 未見到手，請將隻手放入畫面');
 });
 
 test('browser v154 Level 6: a hand with an unclear left/right label is followed when the only other hand is clearly the other side', async t => {

@@ -17,7 +17,7 @@ test('Level 2 presents exactly one fail-closed supported tabletop game', () => {
 
 test('Level 2 copy prescribes only supported shoulder horizontal abduction and return', () => {
   assert.match(html, /id:'bilateral', title:'檯面肩水平外展'/);
-  assert.match(html, /患側前臂承托，由中線向患側外滑，再返回中線/);
+  assert.match(html, /訓練側前臂承托，由中線向訓練側外滑，再返回中線/);
   assert.match(html, /返回中線後再開始下一次/);
   assert.match(html, /return \['bilateral'\]/);
 });

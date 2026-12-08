@@ -107,7 +107,7 @@ html[data-screen="game"] .language-switcher{ top:max(68px,calc(env(safe-area-ins
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; text-align:right;
 }
 
-/* v143 簡易設定頁：畫面只留患側、遊戲時間（Level 3／4 加目標角度）；其餘收入「進階設定（治療師用）」 */
+/* v143 簡易設定頁：畫面只留訓練側、遊戲時間（Level 3／4 加目標角度）；其餘收入「進階設定（治療師用）」 */
 .card.simple-card h2{ font-size:20px; display:flex; justify-content:space-between; align-items:center; }
 .card.simple-card .selected-preview{ font-size:15px; color:var(--muted); font-weight:700; }
 .card.simple-card .card-body{ margin-top:12px; }
@@ -1489,12 +1489,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           <div class="level-copy">
             <span class="lv-tag">FTHUE Level 2</span>
             <h3>桌面承托訓練</h3>
-            <p class="lv-action">患臂桌面承托｜由中線向患側外滑，再返回</p>
+            <p class="lv-action">手臂桌面承托｜由中線向訓練側外滑，再返回</p>
           </div>
           <div class="level-motion single">
             <figure>
               <img src="img/advanced/level4_cartoon_side_forward.png"
-                alt="患側前臂在桌面承托，由中線向患側外滑，再返回中線"
+                alt="訓練側前臂在桌面承托，由中線向訓練側外滑，再返回中線"
                 data-testid="gif-level-2">
               <figcaption>桌面肩水平外展：向外，再返回</figcaption>
             </figure>
@@ -1511,9 +1511,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <details class="level-details">
           <summary>詳情</summary>
           <p class="lv-note">
-            <span class="lv-line">患側前臂放在桌面承托，由中線向患側外滑</span>
+            <span class="lv-line">訓練側前臂放在桌面承托，由中線向訓練側外滑</span>
             <span class="lv-line">返回中線後，才開始下一次</span>
-            <span class="lv-line">鏡頭只追蹤治療師選定的患側手臂；不會自動判定 FTHUE Level</span>
+            <span class="lv-line">鏡頭只追蹤治療師選定的訓練側手臂；不會自動判定 FTHUE Level</span>
           </p>
         </details>
       </article>
@@ -1531,13 +1531,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                    Level 3 = 0°→30° 兩格，Level 4 = 0°→30°→60°→90° 四格來回。
                    原本 SVG shoulder_active_*.svg / shoulder_assisted_*.svg 保留喺 img/advanced/ -->
               <img src="img/advanced/level3_therapist_cup.gif"
-                alt="膊頭屈曲動作示範：患者以患手掌心握住杯身，在三十度左右範圍內重複抬高手臂"
+                alt="膊頭屈曲動作示範：以掌心握住杯身，在三十度左右範圍內重複抬高手臂"
                 data-testid="demo-level-3-active">
               <figcaption>拿杯 (active shoulder flexion)</figcaption>
             </figure>
             <figure>
               <img src="img/advanced/level3_therapist_bar.gif"
-                alt="雙手舉棒示範：患者雙手持黃色彈性阻力棒，在三十至六十度範圍內重複抬高手臂"
+                alt="雙手舉棒示範：雙手持黃色彈性阻力棒，在三十至六十度範圍內重複抬高手臂"
                 data-testid="demo-level-3-assisted">
               <figcaption>雙手舉棒 (active-assisted shoulder flexion)</figcaption>
             </figure>
@@ -1554,7 +1554,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <details class="level-details">
           <summary>詳情</summary>
           <p class="lv-note">
-            <span class="lv-line">患臂離開桌面，每個物件均由 0° 穩定起步</span>
+            <span class="lv-line">手臂離開桌面，每個物件均由 0° 穩定起步</span>
             <span class="lv-line">治療師選擇 30°／40°／50°／60° 目標</span>
             <span class="lv-line">角度只屬相機訓練估算；FTHUE Level 必須由職業治療師選擇</span>
           </p>
@@ -1571,13 +1571,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           <div class="level-motion shoulder-demos" aria-label="Level 4 膊頭屈曲動作示範">
             <figure>
               <img src="img/advanced/level4_therapist_cup.gif"
-                alt="膊頭屈曲動作示範：患者以患手掌心握住杯身，由膝旁逐步抬高至肩膊高度再放下"
+                alt="膊頭屈曲動作示範：以掌心握住杯身，由膝旁逐步抬高至肩膊高度再放下"
                 data-testid="demo-level-4-active">
               <figcaption>拿杯 (active shoulder flexion)</figcaption>
             </figure>
             <figure>
               <img src="img/advanced/level4_therapist_bar.gif"
-                alt="雙手舉棒示範：患者雙手持黃色訓練棒，手肘伸直，由大腿逐步抬高至肩膊高度再放下"
+                alt="雙手舉棒示範：雙手持黃色訓練棒，手肘伸直，由大腿逐步抬高至肩膊高度再放下"
                 data-testid="demo-level-4-assisted">
               <figcaption>雙手舉棒 (active-assisted shoulder flexion)</figcaption>
             </figure>
@@ -1594,7 +1594,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <details class="level-details">
           <summary>詳情</summary>
           <p class="lv-note">
-            <span class="lv-line">患臂離開桌面，每個物件均由 0° 穩定起步</span>
+            <span class="lv-line">手臂離開桌面，每個物件均由 0° 穩定起步</span>
             <span class="lv-line">慢慢主動抬高手臂至治療師選定的 60° 或以上目標</span>
             <span class="lv-line">相機不量度抓握或捏力；FTHUE Level 必須由職業治療師選擇</span>
           </p>
@@ -1627,7 +1627,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           <summary>詳情</summary>
           <p class="lv-note">
             <span class="lv-line">坐在椅子或輪椅，手臂離開桌面</span>
-            <span class="lv-line">伸出患手 → 輕輕合手 → 張開手</span>
+            <span class="lv-line">伸出隻手 → 輕輕合手 → 張開手</span>
             <span class="lv-line">空手模擬，不拿實物</span>
             <span class="lv-line">身體保持正中，避免過度側彎</span>
           </p>
@@ -1644,14 +1644,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           <div class="level-motion double">
             <figure>
               <img src="img/advanced/hand_clothes_peg.gif"
-                alt="患手三指輕捏拿起衣物，移到晾衫繩，再張開放下"
+                alt="三指輕捏拿起衣物，移到晾衫繩，再張開放下"
                 loading="lazy" decoding="async"
                 data-testid="gif-level-6-clothes-peg">
               <figcaption>衣夾晾衫</figcaption>
             </figure>
             <figure>
               <img src="img/advanced/hand_chopsticks.gif"
-                alt="患手三指輕捏拿起點心，移到中央大碟，再張開放下"
+                alt="三指輕捏拿起點心，移到中央大碟，再張開放下"
                 loading="lazy" decoding="async"
                 data-testid="gif-level-6-chopsticks">
               <figcaption>筷子點心</figcaption>
@@ -1669,12 +1669,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <details class="level-details">
           <summary>詳情</summary>
           <p class="lv-note">
-            <span class="lv-line">坐在椅子或輪椅，患手拇指、食指及中指入鏡</span>
-            <span class="lv-line">六款活動都使用患手三點捏握，不需肩或肘角度</span>
+            <span class="lv-line">坐在椅子或輪椅，拇指、食指及中指入鏡</span>
+            <span class="lv-line">六款活動都使用三點捏握，不需肩或肘角度</span>
             <span class="lv-line">六個功能活動：插花／筷子點心／衣夾晾衫／啤牌／麻雀／煮蛋炒飯</span>
             <span class="lv-line">先張開三指，輕輕合手拿起；用手的位置移動，再張開放下</span>
-            <span class="lv-line">筷子點心／衣夾晾衫：患手揸住真筷子／衣夾，校準時一齊揸住開合幾次</span>
-            <span class="lv-line">只偵測已選患手的可見開合，不識別工具或量度力度</span>
+            <span class="lv-line">筷子點心／衣夾晾衫：揸住真筷子／衣夾，校準時一齊揸住開合幾次</span>
+            <span class="lv-line">只偵測已選嗰隻手的可見開合，不識別工具或量度力度</span>
           </p>
         </details>
       </article>
@@ -1961,11 +1961,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       </div>
     </div>
     <div class="card simple-card" data-accordion="affected-side">
-      <h2><span>患側方向</span><span class="selected-preview" id="preview-affected-side">請選擇</span></h2>
+      <h2><span>訓練：</span><span class="selected-preview" id="preview-affected-side">請選擇</span></h2>
       <div class="card-body">
         <div class="option-row" id="affectedSideOptions">
-          <button class="option-btn" data-side="left" data-testid="button-affected-left">左患側</button>
-          <button class="option-btn" data-side="right" data-testid="button-affected-right">右患側</button>
+          <button class="option-btn" data-side="left" data-testid="button-affected-left">左手</button>
+          <button class="option-btn" data-side="right" data-testid="button-affected-right">右手</button>
         </div>
         <p id="affectedSideError" style="min-height:20px;margin:8px 0 0;color:#a1261b;font-weight:800;text-align:center;"></p>
       </div>
@@ -1998,12 +1998,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     <div id="sceneOptionSlot" data-testid="slot-scene-options"></div>
     <div class="card collapsible collapsed" id="shoulderExerciseModeCard" data-accordion="shoulder-exercise-mode" hidden>
       <h2><span>訓練方式</span>
-        <span class="selected-preview" id="preview-shoulder-exercise-mode">患臂主動</span></h2>
+        <span class="selected-preview" id="preview-shoulder-exercise-mode">單手主動</span></h2>
       <div class="card-body">
         <div class="option-row" id="shoulderExerciseModeOptions">
           <button class="option-btn selected" type="button" data-shoulder-exercise-mode="active"
             data-testid="button-shoulder-mode-active">
-            患臂主動
+            單手主動
           </button>
           <button class="option-btn" type="button" data-shoulder-exercise-mode="assisted-stick"
             data-testid="button-shoulder-mode-assisted-stick">
@@ -2011,7 +2011,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           </button>
         </div>
         <p id="shoulderExerciseModeHint" style="margin:8px 0 0;color:#555;text-align:center;font-weight:700;">
-          患臂自行抬高
+          手臂自行抬高
         </p>
       </div>
     </div>
@@ -2196,7 +2196,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         治療師全程監督。
       </p>
       <ul class="safety-list" id="safetyChecklist">
-        <li data-testid="text-safety-item-stable">坐姿穩定｜<span data-testid="text-safety-item-support">Level 2 桌面承托｜Level 3–7 患臂離桌</span></li>
+        <li data-testid="text-safety-item-stable">坐姿穩定｜<span data-testid="text-safety-item-support">Level 2 桌面承托｜Level 3–7 手臂離桌</span></li>
         <li data-testid="text-safety-item-baseline">開始前由治療師核對</li>
         <li data-testid="text-safety-item-practice">先試 3 次</li>
         <li data-testid="text-safety-item-rest">隨時休息／停止</li>
@@ -2391,14 +2391,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <strong id="sessionRestTitle">休息</strong>
         <span id="sessionRestBody">放下雙手，放鬆肩膀。</span>
         <div class="session-rest-count" id="sessionRestCount">00:00</div>
-        <button type="button" id="btnSessionRestResume" data-testid="button-session-rest-resume" style="min-height:56px;padding:14px 22px;border:2px solid #fff;border-radius:12px;background:#fff;color:#0C3F35;font-family:inherit;font-weight:900;font-size:clamp(19px,2.6vw,24px);line-height:1.2;cursor:pointer;">患者已準備好，繼續訓練</button>
+        <button type="button" id="btnSessionRestResume" data-testid="button-session-rest-resume" style="min-height:56px;padding:14px 22px;border:2px solid #fff;border-radius:12px;background:#fff;color:#0C3F35;font-family:inherit;font-weight:900;font-size:clamp(19px,2.6vw,24px);line-height:1.2;cursor:pointer;">繼續訓練</button>
       </div>
       <div class="safety-pause" id="safetyPauseOverlay" role="alertdialog" aria-live="assertive"
         data-testid="panel-safety-pause">
         <strong id="safetyPauseTitle">暫停</strong>
         <span id="safetyPauseBody"></span>
         <div class="safety-pause-actions">
-          <button type="button" id="btnSafetyPauseResume" data-testid="button-safety-pause-resume">患者已準備好，繼續</button>
+          <button type="button" id="btnSafetyPauseResume" data-testid="button-safety-pause-resume">繼續</button>
           <button type="button" class="ghost" id="btnSafetyPauseStop" data-testid="button-safety-pause-stop">停止這一節</button>
           <button type="button" class="ghost" id="btnSafetyPauseHome" data-testid="button-safety-pause-home">返回主頁</button>
         </div>
@@ -2406,9 +2406,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       <div class="stop-confirm" id="stopConfirmOverlay" role="alertdialog" aria-live="assertive"
         data-testid="panel-stop-confirm">
         <strong>停止這一節？</strong>
-        <span>停止後會安全結束這一節，相機會關閉；已記錄的資料不會自動匯出或消失。</span>
         <div class="stop-confirm-reasons" id="stopReasonRow">
-          <button type="button" data-stop-reason="participant_request" data-testid="button-stop-reason-participant">患者要求停止</button>
+          <button type="button" data-stop-reason="participant_request" data-testid="button-stop-reason-participant">想停止</button>
           <button type="button" data-stop-reason="pain_or_discomfort" data-testid="button-stop-reason-pain">身體狀況（治療師記錄）</button>
           <button type="button" data-stop-reason="fatigue" data-testid="button-stop-reason-fatigue">疲勞</button>
           <button type="button" data-stop-reason="technical" data-testid="button-stop-reason-technical">技術或追蹤問題</button>
@@ -3121,7 +3120,7 @@ function activeAffectedSide(){
   return research.active ? (research.affectedSide || 'left') : (state.affectedSide || 'right');
 }
 function affectedSideSign(){
-  // 患側名稱直接對應畫面方向：右患側放右邊，左患側放左邊。
+  // 訓練側名稱直接對應畫面方向：右手放右邊，左手放左邊。
   return activeAffectedSide() === 'right' ? 1 : -1;
 }
 function isLevel4Tabletop(){
@@ -3306,13 +3305,13 @@ function level6ToolWords(){
 function affectedDirectionLabel(){
   if(isLevel4WipeGame()) return '伸肘向外畫弧';
   if(isLevel4Tabletop()) return isLevel3Tabletop()
-    ? (activeAffectedSide() === 'right' ? '向右患側外滑' : '向左患側外滑')
+    ? (activeAffectedSide() === 'right' ? '向右邊外滑' : '向左邊外滑')
     : '承托下伸肘向上前送';
   if(isShoulderFlexionLevel()) return state.level === '3'
     ? '肩屈曲至治療師選定的 30–60° 目標'
     : (state.level === '4'
       ? '肩屈曲至治療師選定的 60° 或以上目標'
-      : '用患手三點捏握運送到功能目標');
+      : '用三點捏握運送到功能目標');
   return activeAffectedSide() === 'right' ? '向畫面右外下方放置' : '向畫面左外下方放置';
 }
 function isPublicLevel5VerticalFlow(){
@@ -3380,7 +3379,7 @@ function level5PatientInstructionText(){
   if(state.theme === 'supermarket') return '拿起貨品，放到着燈位置。';   // v153
   if(state.theme === 'flowers') return '拿起花朵，放到上方花盆。';
   if(state.theme === 'cards'){
-    // v123：Level 6 啤牌改用 Level 5 同一介面（收集指定花色到患側放牌區）。
+    // v123：Level 6 啤牌改用 Level 5 同一介面（收集指定花色到放牌區）。
     const suit = (typeof cards !== 'undefined' && cards.suit) ? CARD_SUIT_NAME[cards.suit] : '';
     if(isSideCardGame){
       const side = activeAffectedSide() === 'right' ? '右邊' : '左邊';
@@ -4558,7 +4557,7 @@ function isSupermarketTheme(){ return isShoulderFlexionLevel() && state.theme===
    八達通同環保袋：病人手上揸住真嘅卡同袋，嗰幾步唔睇手形，隻手去到就得。
    畫面一次只出一句：未攞起就講攞乜，攞起咗就講放去邊。 */
 function isShop5Game(){ return state.level==='5' && state.theme==='supermarket' && !research.active; }
-function shop5Flip(){ return isShop5Game() && affectedSideSign()<0; }   // 左患側：成個場景左右調轉
+function shop5Flip(){ return isShop5Game() && affectedSideSign()<0; }   // 左手：成個場景左右調轉
 const shop5 = { carrying:false, stepIdx:-1, pct:0, dropFrom:null, placed:0, lastAt:null, backs:0, onDst:false, pts:null, realAt:0 };
 /* 八達通同環保袋：治療師會畀病人揸住真嘅卡同袋，所以呢幾步唔睇手形——
    唔使揸拳頭、亦唔使打開手；隻手去到着燈嗰度就得。其餘每一步都要打開隻手先算放低。 */
@@ -4768,13 +4767,13 @@ function playShopDing(){
     o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+0.5);
   }catch(e){}
 }
-/* v149 患側方向：超市／洗衫晾衫故事（Level 3/4）原本嘅排位（購物車、讀卡器、雪櫃、洗衣機、衣櫃喺右邊）
-   適合右患側向外伸。揀咗左患側就將成個場景左右調轉，等病人一樣係向患側嗰邊打開。
+/* v149 訓練嗰隻手：超市／洗衫晾衫故事（Level 3/4）原本嘅排位（購物車、讀卡器、雪櫃、洗衣機、衣櫃喺右邊）
+   適合右手向外伸。揀咗左手就將成個場景左右調轉，等病人一樣係向訓練側嗰邊打開。
    唔會調轉嘅嘢：所有字、有字包裝嘅貨品同八達通、購物單、底部 1–7 步驟條。
    純畫面擺位，同動作判定無關。 */
 const storySideFlip = { on:false, cw:0, panel:false };
 function storySideFlipWanted(){
-  // v149 聖誕樹（Level 3／4）都跟患側：手上件飾物喺健側嗰邊等，舉手就向患側、向上掛上樹
+  // v149 聖誕樹（Level 3／4）都跟訓練手：手上件飾物喺健側嗰邊等，舉手就向訓練側、向上掛上樹
   return isShoulderFlexionLevel() && affectedSideSign()<0 && (state.theme==='supermarket'||isLaundryStoryTheme()||isXmasTreeTheme());
 }
 function storySideFlipSyncPanel(want){ // 角度面板跟住搬去右邊，唔會遮住調轉咗嘅洗衣機／衣櫃
@@ -4994,7 +4993,7 @@ function drawShopBanner(ctx,cw,g,text,sub){
   ctx.restore();
   return by+bh;
 }
-// v149 抬手提示：隻手主要係向上升，只係微微斜向患側（畫面座標以右患側為準，左患側成個畫面會調轉）。
+// v149 抬手提示：隻手主要係向上升，只係微微斜向訓練側（畫面座標以右手為準，左手成個畫面會調轉）。
 // 治療師要求：Level 3／4 個動作係「向上舉」，提示唔可以令病人以為要打橫伸手去攞。
 function shopLiftCue(g,targetX,targetY){
   const cw=g.laneX*2, m=Math.min(cw,g.laneBottom/0.86);
@@ -5545,7 +5544,7 @@ function xmasSeasonThemes(list,level){
 function isXmasTreeTheme(){ return isShoulderFlexionLevel()&&!research.active&&state.theme==='xmastree'; }
 // 枱面版（Level 5 同 Level 6 共用同一張枱、同一棵樹、同一個故事）：
 // Level 5 玩法沿用現有 Level 5（揸拳頭攞起 → 擺過去 → 打開隻手），故事、角色、鈴聲同 Level 3／4 共用。
-// v150 Level 6：患手揸住手指練習器或者復康夾，捏住攞起 → 一直捏住擺上樹 → 等一等自動掛好（鬆開手指亦掛到）。
+// v150 Level 6：揸住手指練習器或者復康夾，捏住攞起 → 一直捏住擺上樹 → 等一等自動掛好（鬆開手指亦掛到）。
 // 名入面個「5」係指枱面版；淨係 Level 6 先有嘅分別用 isXmas6Game()。
 function isXmas6Game(){ return state.level==='67'&&!research.active&&state.theme==='xmastree'; }
 function isXmas5Game(){ return (state.level==='5'||state.level==='67')&&!research.active&&state.theme==='xmastree'; }
@@ -5567,7 +5566,7 @@ const XMAS5_NAMES = {
 };
 const XMAS5_LANE_AWAY_MS = 700;               // 影相嗰陣枱面收埋要幾耐
 /* ---------- v150 Level 6 版：捏住攞起 → 一直捏住擺上樹 → 等一等自動掛好 ----------
-   同一張枱、同一棵樹、同一個故事。患手揸住手指練習器或者復康夾（網頁唔識別實體工具，亦唔量度握力或者捏力）。
+   同一張枱、同一棵樹、同一個故事。揸住手指練習器或者復康夾（網頁唔識別實體工具，亦唔量度握力或者捏力）。
    喺棵樹上面停 0.4 秒自動掛好，鬆開手指亦掛到；半路鬆開要夠 0.5 秒先算，件飾物留喺鬆開嗰度，再捏住就繼續。
    每個階段之後都叫病人放鬆隻手，讀完再停 5 秒。捏／放嘅判定全部沿用衣夾遊戲，一個數都冇改。 */
 const XMAS6_CARRY_FRAC = 0.15;               // 攞起之後隻手要郁過咁多（佔畫面短邊）先會自動掛好
@@ -7061,13 +7060,13 @@ function laundryStorySummaryText(){
 function laundryItemImg(id){ const it=LAUNDRY_STORY_ITEMS[id]; const im=it&&it.img(); return (im&&im.complete&&im.naturalWidth>0)?im:null; }
 /* v152 治療師要求：洗衫遊戲要鼓勵膊頭外展。
    攞住件衫行嘅兩個版本（Level 5 揸拳版、Level 6 衣夾版）每一步都係：
-   喺畫面中間（可以偏健側少少）攞起 → 向患側嗰邊擺。
+   喺畫面中間（可以偏健側少少）攞起 → 向訓練側嗰邊擺。
    - 入機：衫籃喺中間偏左 → 洗衣機喺右邊。
    - 攞出嚟：洗完之後洗衣機滑去中間、衫籃滑去右邊 → 由洗衣機攞去右邊個籃。
    - 晾衫：衫籃喺中間偏左，竹上面嘅位擠埋右邊。
    - 收衫：晒乾之後衫籃滑去右邊。
    - 摺衫／入櫃：衫籃 → 中間張枱 → 右邊衣櫃。
-   呢度全部以右患側計；左患側由 laundryCarryFlip() 將成個畫面左右調轉。
+   呢度全部以右手計；左手由 laundryCarryFlip() 將成個畫面左右調轉。
    純擺位：攞起、放低嘅判定同範圍大細完全冇改。Level 3／4 抬手版唔受影響。 */
 function laundryCarryView(){
   const none={ wash:0, pole:0 };
@@ -7092,7 +7091,7 @@ function laundryOutwardLayout(cw,portrait,view,d){
   // 露台：晾衫（0）同收衫（1）
   const pbw=d.poleBasketW;
   const px0=Math.max(pbw/2+edge,cw*(portrait?0.32:0.36)), px1=Math.min(cw*(portrait?0.82:0.86),cw-pbw/2-edge);
-  // 房：衫籃、枱、衣櫃由中間排去患側
+  // 房：衫籃、枱、衣櫃由中間排去訓練側
   const rbx=portrait?Math.max(bw/2+edge,cw*0.30):Math.max(bw/2+edge,Math.min(cw*0.36,d.wardLeft-d.tableW*0.85-bw/2));
   return {
     washerX:mix(d.washerX,wx1,view.wash), washBasketX:mix(bx0,bx1,view.wash),
@@ -7116,7 +7115,7 @@ function laundryOutwardApply(L,cw,d){
       L.washBanner=b;
     }else L.washBanner=a;
   }
-  // 竹上面嘅位擠埋去患側嗰邊；rw＝攞起／放低範圍用返原本嘅闊度（唔會細咗）
+  // 竹上面嘅位擠埋去訓練側嗰邊；rw＝攞起／放低範圍用返原本嘅闊度（唔會細咗）
   const oldW=(L.poleX1-L.poleX0)/Math.max(1,d.nItems)*0.86, y=L.poleY+L.hangH*0.52;
   L.slot=(i,n)=>{ const sw=(out.slotX1-out.slotX0)/Math.max(1,n); return { x:out.slotX0+sw*(i+0.5), y, w:Math.min(oldW,sw*1.12), rw:oldW }; };
   return L;
@@ -7124,7 +7123,7 @@ function laundryOutwardApply(L,cw,d){
 function laundryCarryFlip(){
   return isLaundryCarryStoryGame() && affectedSideSign()<0;
 }
-// 場景座標（以右患側計）→ 畫面座標：左患側左右對調
+// 場景座標（以右手計）→ 畫面座標：左手左右對調
 function laundryCarryScreenPts(pts,cw){
   if(!pts||!laundryCarryFlip()) return pts;
   const m=p=>p?{ x:cw-p.x, y:p.y, r:p.r }:p;
@@ -7194,7 +7193,7 @@ function laundryStoryGeometry(cw,ch){
       return { x:left+wardW*(col?0.66:0.37), y:top+wardH*surf-fh*0.5, w:fw, h:fh };
     },
   };
-  // v152 攞住件衫行嘅兩個版本：每一步都由畫面中間攞起，向患側嗰邊擺（膊頭外展）
+  // v152 攞住件衫行嘅兩個版本：每一步都由畫面中間攞起，向訓練側嗰邊擺（膊頭外展）
   return isLaundryCarryStoryGame()?laundryOutwardApply(L,cw,{ mkBasket, basketW, poleK, wardLeft, tableW, sideGap, nItems }):L;
 }
 function drawLaundryGarment(ctx,id,cx,cy,maxW,maxH,alpha,rot){
@@ -7504,7 +7503,7 @@ function drawLaundryStoryScene(ctx,cw,ch){
   // 抬手時件衫跟住手行嘅位置；達標後頭 30% 動畫補完餘下嘅路
   const carryP=fly?anim.fromP+(1-anim.fromP)*clamp01(animP/0.3):progress;
   const arcOf=(a,b)=>Math.max(L.m*0.06,Math.abs(b.x-a.x)*0.16);
-  // v149 Level 3／4 抬手提示：件衫連手由低位向上升（只係微微斜向患側），達標之後先自己飛去目的地。
+  // v149 Level 3／4 抬手提示：件衫連手由低位向上升（只係微微斜向訓練側），達標之後先自己飛去目的地。
   // 治療師要求：唔好畫一條打橫嘅路線，免得病人以為要打橫伸手。Level 6 衣夾版照舊跟手形浮標。
   const liftPath=(from,to)=>{
     const top=g.bannerY+g.bannerFont*1.75+8*g.cssScale+L.gs*0.5;   // 件衫升到最高都唔好頂到橫額
@@ -7750,7 +7749,7 @@ function laundryPegHeldPoint(fallback,dy){
     if(p) laundryPeg.lastAt={ x:p.x, y:p.y };
     else p=laundryPeg.lastAt;
   }
-  if(p&&laundryCarryFlip()) p={ x:gameCanvas.width-p.x, y:p.y };   // 左患側：場景調轉咗，件衫仍然跟住隻手
+  if(p&&laundryCarryFlip()) p={ x:gameCanvas.width-p.x, y:p.y };   // 左手：場景調轉咗，件衫仍然跟住隻手
   return p?{ x:p.x, y:p.y+(dy||0) }:fallback;
 }
 function drawLaundryPegTarget(ctx,L,t){
@@ -7818,7 +7817,7 @@ function laundryPegUpdate(){
 }
 function laundryPegRender(ctx){
   const cw=gameCanvas.width, ch=gameCanvas.height;
-  if(laundryCarryFlip()){ // v152 左患側：成個場景左右調轉（字、1–7 步驟條照正常方向）
+  if(laundryCarryFlip()){ // v152 左手：成個場景左右調轉（字、1–7 步驟條照正常方向）
     ctx.save(); ctx.translate(cw,0); ctx.scale(-1,1); ctx.beginPath();
     storySideFlip.on=true; storySideFlip.cw=cw; ctx.fillText=storySideFlipText;
     try{ drawLaundryStoryScene(ctx,cw,ch); } finally{ storySideFlipEnd(ctx); }
@@ -8935,7 +8934,7 @@ function drawShoulderFlexionGuide(ctx,cw,ch){
   if(isDealTableTheme()){ drawDealTableScene(ctx,cw,ch); return; } // v138 麻雀／啤牌牌局
   if(state.theme==='bowlinglane'){ drawBowlingAlleyScene(ctx,cw,ch); return; }
   if(state.theme==='basketball'){ drawBasketballCourtScene(ctx,cw,ch); return; }
-  if(storySideFlipBegin(ctx,cw)){ // v149 左患側：超市／洗衫晾衫／聖誕樹場景左右調轉（字同維港背景照正常方向）
+  if(storySideFlipBegin(ctx,cw)){ // v149 左手：超市／洗衫晾衫／聖誕樹場景左右調轉（字同維港背景照正常方向）
     try{ if(state.theme==='supermarket') drawSupermarketScene(ctx,cw,ch); else if(isXmasTreeTheme()) drawXmasScene(ctx,cw,ch); else drawLaundryStoryScene(ctx,cw,ch); }
     finally{ storySideFlipEnd(ctx); }
     return;
@@ -9066,20 +9065,20 @@ function safetyLog(event, payload){
 /* ---------- 安全確認畫面 ---------- */
 const SAFETY_LEVEL_NOTES = {
   '2': '手臂放桌面；肩、肘、腕及路徑入鏡。',
-  '3': '患臂離桌；軀幹及全臂入鏡。',
-  '4': '患臂離桌；軀幹及全臂入鏡。',
-  '5': '患臂離桌；伸手、輕合、張手。',
-  '67': '患手三指張開、輕捏拿起、移動，再張開放下。',
+  '3': '手臂離桌；軀幹及全臂入鏡。',
+  '4': '手臂離桌；軀幹及全臂入鏡。',
+  '5': '手臂離桌；伸手、輕合、張手。',
+  '67': '三指張開、輕捏拿起、移動，再張開放下。',
 };
 const SAFETY_LEVEL_TITLES = {
   '2': 'FTHUE Level 2 · 桌面承托訓練',
   '3': 'FTHUE Level 3 · 肩屈曲 30–60°',
   '4': 'FTHUE Level 4 · 肩屈曲 60° 或以上',
-  '5': 'FTHUE Level 5 · 患手握放練習',
-  '67': 'FTHUE Level 6 · 患手三點捏握功能任務',
+  '5': 'FTHUE Level 5 · 握放練習',
+  '67': 'FTHUE Level 6 · 三點捏握功能任務',
 };
 const SAFETY_DEFAULT_ITEMS = [
-  '坐姿穩定｜Level 2 桌面承托｜Level 3–7 患臂離桌',
+  '坐姿穩定｜Level 2 桌面承托｜Level 3–7 手臂離桌',
   '開始前由治療師核對',
   '先試 3 次',
   '隨時休息／停止',
@@ -9087,7 +9086,7 @@ const SAFETY_DEFAULT_ITEMS = [
 ];
 const SAFETY_LEVEL_4_ITEMS = [
   '治療師全程監督。',
-  '坐穩，患臂離桌，抬至目標。',
+  '坐穩，手臂離桌，抬至目標。',
   '先試 3 次；慢、穩。',
 ];
 const SAFETY_LEVEL_5_ITEMS = [
@@ -9098,7 +9097,7 @@ const SAFETY_LEVEL_5_ITEMS = [
   '治療師全程監督。',
 ];
 const SAFETY_LEVEL_67_ITEMS = [
-  '坐穩；患手三指張開、輕捏拿起、移動，再張開放下。',
+  '坐穩；三指張開、輕捏拿起、移動，再張開放下。',
   '先選擇功能活動；筷子點心或衣夾晾衫才使用真實工具。',
   '先試 3 次。',
   '慢、穩；可休息。',
@@ -9396,10 +9395,10 @@ function recordCompensation(kind){
     if(alertEl){
       alertEl.style.display = 'block';
       alertEl.textContent = '已第 ' + counts[kind] + ' 次觀察到「' + (COMPENSATION_LABELS[kind] || kind)
-        + '」。建議先暫停、讓患者休息，並縮短滑行距離或降低難度後再繼續。';
+        + '」。建議先暫停、休息一下，並縮短滑行距離或降低難度後再繼續。';
     }
     showSafetyPause('請先暫停',
-      '治療師已兩次觀察到「' + (COMPENSATION_LABELS[kind] || kind) + '」。請讓患者放下雙手、放鬆肩膀，'
+      '治療師已兩次觀察到「' + (COMPENSATION_LABELS[kind] || kind) + '」。請放下雙手、放鬆肩膀，'
       + '並把物件或目標移近（縮短距離），確認無疼痛、無代償後才繼續。',
       { reason: 'repeated_compensation_' + kind });
   } else if(alertEl){
@@ -9689,24 +9688,24 @@ window.SAFETY_LEVEL_NOTES = SAFETY_LEVEL_NOTES;
    six activity choices and each task's tracking boundary. */
 const CALIB_LEVEL_BRIEF = {
   '3': '<b>Level 3 肩屈曲設定</b><br>'
-     + '患者持續握住所選物件；不需對鏡頭做抓放。治療師選擇 30–60° 相機估算目標。<br>'
+     + '持續握住所選物件；不需對鏡頭做抓放。治療師選擇 30–60° 相機估算目標。<br>'
      + '<span lang="en">OT selects a 30–60° camera-estimated target. Practise 3 slow, steady attempts.</span><br>'
      + '<span style="color:#7d1a12;">注意：角度不是量角器 ROM；軟件不會自動 FTHUE 分級。</span>',
   '4': '<b>Level 4 肩屈曲設定</b><br>'
-     + '患者持續握住所選物件；不需對鏡頭做抓放。治療師選擇 60° 或以上相機估算目標。<br>'
+     + '持續握住所選物件；不需對鏡頭做抓放。治療師選擇 60° 或以上相機估算目標。<br>'
      + '<span lang="en">OT selects a camera-estimated target of 60° or above. Practise 3 slow, steady attempts.</span><br>'
      + '<span style="color:#7d1a12;">注意：軟件不會自動偵測代償，代償需由治療師人手觀察及確認。</span>',
   '5': '<b>Level 5 個人化放手標準</b><br>'
      + '校準時拍到的「張開手」幅度，就是本節的放手標準；'
-     + '<b>患者不需要張到完全伸直</b>，只需張回自己校準時的幅度就可以放下。<br>'
+     + '<b>不需要張到完全伸直</b>，只需張回自己校準時的幅度就可以放下。<br>'
      + '拿取用「<b>輕輕合手拿起</b>」，不要大力握實；拿住物件超過 '
      + '<b>5 秒</b> 系統會自動暫停，提示放下物件、張開手、放鬆。<br>'
      + '預設使用<b>較大物件及較短距離</b>；如連續放手困難，系統會提示重新評估。',
-  '67': '<b>Level 6 患手三點捏握功能任務</b><br>'
-     + '六款活動都用已選患手：插花、筷子點心、衣夾晾衫、啤牌、麻雀用三點捏握（先張開三指，輕捏拿起，用手的位置移動，再張開放下）；煮蛋炒飯則揸住握力器（Digi-Flex）成隻手揸實再放鬆計一下。<br>'
+  '67': '<b>Level 6 三點捏握功能任務</b><br>'
+     + '六款活動都用已選嗰隻手：插花、筷子點心、衣夾晾衫、啤牌、麻雀用三點捏握（先張開三指，輕捏拿起，用手的位置移動，再張開放下）；煮蛋炒飯則揸住握力器（Digi-Flex）成隻手揸實再放鬆計一下。<br>'
      + '<span lang="en">All six activities use the selected affected hand: five tasks use a tripod pinch (open three fingers, lightly pinch to pick up, move with the hand, then reopen to release); egg fried rice uses a whole-hand squeeze on a hand exerciser (squeeze, then relax = one count).</span><br>'
      + '網頁不識別實體工具，亦不量度握力或捏力。<br>'
-     + '筷子點心、衣夾晾衫及煮蛋炒飯由患手揸住真筷子／衣夾／握力器玩：校準同遊戲全程揸住工具，系統會對照參加者自己揸住工具時嘅開合幅度嚟判斷夾起、放開或揸實、放鬆。<br>'
+     + '筷子點心、衣夾晾衫及煮蛋炒飯由揸住真筷子／衣夾／握力器玩：校準同遊戲全程揸住工具，系統會對照參加者自己揸住工具時嘅開合幅度嚟判斷夾起、放開或揸實、放鬆。<br>'
      + '<span style="color:#7d1a12;">注意：相機追蹤只控制遊戲，亦不作診斷或自動 FTHUE 分級。</span>',
 };
 function renderCalibLevelBrief(){
@@ -9716,8 +9715,8 @@ function renderCalibLevelBrief(){
   const modeBrief=shoulderExerciseModeAvailable(key)
     ? '<b>'+shoulderExerciseProfile().cue+'</b><br>'
       +(state.shoulderExerciseMode==='assisted-stick'
-        ? '雙手持 1 磅棍；只追蹤患側。<br><span lang="en">Both hands hold the stick; affected arm tracked only.</span><br>'
-        : '持續握住治療師選定的物件；只追蹤患側。<br><span lang="en">Keep holding the OT-selected object; affected arm tracked only.</span><br>')
+        ? '雙手持 1 磅棍；只追蹤訓練側。<br><span lang="en">Both hands hold the stick; affected arm tracked only.</span><br>'
+        : '持續握住治療師選定的物件；只追蹤訓練側。<br><span lang="en">Keep holding the OT-selected object; affected arm tracked only.</span><br>')
       +'網頁只追蹤肩屈曲，不偵測抓握或放手。<br><span lang="en">The website tracks shoulder flexion only, not grasp or release.</span><br>'
     : '';
   el.innerHTML = modeBrief+(CALIB_LEVEL_BRIEF[key] || CALIB_LEVEL_BRIEF['4']);
@@ -10562,15 +10561,15 @@ function renderPilotLanguage(){
 /* ==================== 級別資料 ==================== */
 const LEVELS = {
   '2': { id:'2', tag:'FTHUE Level 2', name:'桌面承托訓練', gameType:'dwell',
-         actionLabel:'患臂桌面承托，由中線向患側作肩水平外展，再返回中線' },
+         actionLabel:'手臂桌面承托，由中線向訓練側作肩水平外展，再返回中線' },
   '3': { id:'3', tag:'FTHUE Level 3', name:'肩屈曲 30–60°', gameType:'dwell',
-         actionLabel:'持續握住物件，患臂肩屈曲至治療師選定目標；不偵測抓放' },
+         actionLabel:'持續握住物件，手臂肩屈曲至治療師選定目標；不偵測抓放' },
   '4': { id:'4', tag:'FTHUE Level 4', name:'肩屈曲 60° 或以上', gameType:'dwell',
-         actionLabel:'持續握住物件，患臂肩屈曲至治療師選定的 60° 或以上目標；不偵測抓放' },
-  '5': { id:'5', tag:'FTHUE Level 5', name:'患手握放練習', gameType:'grasp',
-         actionLabel:'伸出患手、輕輕合手、張開手' },
-  '67': { id:'67', tag:'FTHUE Level 6', name:'患手三點捏握功能任務', gameType:'pinch',
-          actionLabel:'患手三指張開、輕捏拿起、移動，再張開放下' },
+         actionLabel:'持續握住物件，手臂肩屈曲至治療師選定的 60° 或以上目標；不偵測抓放' },
+  '5': { id:'5', tag:'FTHUE Level 5', name:'握放練習', gameType:'grasp',
+         actionLabel:'伸出隻手、輕輕合手、張開手' },
+  '67': { id:'67', tag:'FTHUE Level 6', name:'三點捏握功能任務', gameType:'pinch',
+          actionLabel:'三指張開、輕捏拿起、移動，再張開放下' },
 };
 // Normal Level 6 has six non-duplicated functional activities. Every activity
 // uses the same selected-affected-hand tripod-pinch sequence and fresh Hand
@@ -10582,50 +10581,50 @@ const LEVEL6_TASKS = {
     id:'flowers', theme:'flowers',
     gameType:'pinch',
     label:'插花', labelEn:'Flower Arranging',
-    hint:'患手三指張開，輕捏拿起花材，移到花瓶等一等，就會自動放下（張開三指亦可放下）；返到花材處先張開三指再捏下一枝',
+    hint:'三指張開，輕捏拿起花材，移到花瓶等一等，就會自動放下（張開三指亦可放下）；返到花材處先張開三指再捏下一枝',
     actionCue:'三指張開 → 輕捏拿起 → 移到花瓶 → 等一等自動放下',
   },
   chopsticks:{
     id:'chopsticks', theme:'chopstick_dimsum',
     gameType:'dwell',
     label:'筷子點心', labelEn:'Chopstick Dim Sum',
-    hint:'患手揸住真筷子。用食指尖對準點心，停住便會夾起；移到中央大碟，停住便會放下',
+    hint:'揸住真筷子。用食指尖對準點心，停住便會夾起；移到中央大碟，停住便會放下',
     actionCue:'食指尖對準 → 停住夾起 → 移到目標 → 停住放下',
   },
   peg:{
     id:'peg', theme:'peg_laundry',
     gameType:'pinch',
     label:'衣夾晾衫', labelEn:'Cloth-Peg Laundry',
-    hint:'患手揸住真衣夾。捏住衣夾攞起衣物，舉高移到晾衫架等一等，就會自動掛上（放鬆衣夾亦可放下）；返到衫籃先放鬆再攞下一件',
+    hint:'揸住真衣夾。捏住衣夾攞起衣物，舉高移到晾衫架等一等，就會自動掛上（放鬆衣夾亦可放下）；返到衫籃先放鬆再攞下一件',
     actionCue:'放鬆 → 捏住衣夾攞起 → 舉高到衣架 → 等一等自動掛上',
   },
   cards:{
     id:'cards', theme:'cards',
     gameType:'pinch',
     label:'啤牌', labelEn:'Playing Cards',
-    hint:'患手三指張開，輕捏拿起指定花色嘅啤牌，移到患側放牌區等一等，就會自動放下（張開三指亦可放下）；先張開三指再捏下一張',
+    hint:'三指張開，輕捏拿起指定花色嘅啤牌，移到放牌區等一等，就會自動放下（張開三指亦可放下）；先張開三指再捏下一張',
     actionCue:'三指張開 → 輕捏拿起 → 移到放牌區 → 等一等自動放下',
   },
   mahjong:{
     id:'mahjong', theme:'mahjong',
     gameType:'pinch',
     label:'麻雀', labelEn:'Mahjong',
-    hint:'患手三指張開，輕捏拿起一組麻雀，移到患側放牌區等一等，就會自動放下（張開三指亦可放下）；先張開三指再捏下一組',
+    hint:'三指張開，輕捏拿起一組麻雀，移到放牌區等一等，就會自動放下（張開三指亦可放下）；先張開三指再捏下一組',
     actionCue:'三指張開 → 輕捏拿起 → 移到放牌區 → 等一等自動放下',
   },
   cooking:{
     id:'cooking', theme:'cooking',
     gameType:'grasp',
     label:'煮蛋炒飯', labelEn:'Cook Egg Fried Rice',
-    hint:'患手揸住握力器（Digi-Flex），成隻手揸一下再放鬆計一次；每一步揸夠次數就煮到',
+    hint:'揸住握力器（Digi-Flex），成隻手揸一下再放鬆計一次；每一步揸夠次數就煮到',
     actionCue:'揸一下握力器 → 放鬆 ＝ 1 次',
   },
-  // v150 佈置聖誕樹：患手揸住手指練習器或者復康夾，捏住攞起飾物，一直捏住擺上樹
+  // v150 佈置聖誕樹：揸住手指練習器或者復康夾，捏住攞起飾物，一直捏住擺上樹
   xmastree:{
     id:'xmastree', theme:'xmastree',
     gameType:'pinch',
     label:'佈置聖誕樹', labelEn:'Decorate the Christmas Tree',
-    hint:'患手揸住復康夾或者手指練習器。捏住攞起飾物，一直捏住擺上聖誕樹，等一等就會自動掛好（鬆開亦可掛好）；每個階段之後放鬆隻手休息',
+    hint:'揸住復康夾或者手指練習器。捏住攞起飾物，一直捏住擺上聖誕樹，等一等就會自動掛好（鬆開亦可掛好）；每個階段之後放鬆隻手休息',
     actionCue:'捏住攞起飾物 → 一直捏住擺上聖誕樹 → 等一等自動掛好',
   },
 };
@@ -10634,22 +10633,22 @@ function level6TaskProfile(){
   // v143: public peg laundry on the 洗衫晾衫 story layout — move the hand, then clip
   if(task.id==='peg'&&!research.active&&state.laundryPegStory!==false){
     return Object.assign({},task,{
-      hint:'患手揸住真衣夾。手移到着燈位置，捏住衣夾攞起件衫；移到目的地等一等，就會自動放低',
+      hint:'揸住真衣夾。手移到着燈位置，捏住衣夾攞起件衫；移到目的地等一等，就會自動放低',
       actionCue:'移手到着燈位置 → 捏住衣夾攞起 → 移到目的地 → 等一等自動放低',
     });
   }
   if(task.id!=='chopsticks')return task;
   if(!research.active&&state.dimsumServe===true){   // v153 茶樓
     return Object.assign({},task,{
-      hint:'患手揸住真筷子。睇邊個想食乜，筷子尖指住嗰款點心等一等夾起，夾去佢度等一等放低',
+      hint:'揸住真筷子。睇邊個想食乜，筷子尖指住嗰款點心等一等夾起，夾去佢度等一等放低',
       actionCue:'筷子尖指住點心 → 等一等夾起 → 夾去想食嗰位 → 等一等放低',
     });
   }
   const basic=state.dimsumDifficulty!=='complex';
   return Object.assign({},task,{
     hint:basic
-      ? '患手揸住真筷子。食指尖對準任何點心，停住夾起，再移到中央大碟停住放下'
-      : '患手揸住真筷子。食指尖對準落單點心，停住夾起，再移到中央大碟停住放下',
+      ? '揸住真筷子。食指尖對準任何點心，停住夾起，再移到中央大碟停住放下'
+      : '揸住真筷子。食指尖對準落單點心，停住夾起，再移到中央大碟停住放下',
   });
 }
 function level6TaskForTheme(themeId){
@@ -10693,15 +10692,15 @@ const LEVEL67_TOOL_MODES = {
 const SHOULDER_EXERCISE_MODES = {
   active:{
     label:'主動',
-    setup:'患臂自行抬高｜Lift with affected arm',
-    cue:'患臂主動肩屈曲｜Active affected-arm shoulder flexion',
-    patient:'患臂自行慢慢抬高',
+    setup:'手臂自行抬高｜Lift with affected arm',
+    cue:'單手主動肩屈曲｜Active affected-arm shoulder flexion',
+    patient:'手臂自行慢慢抬高',
   },
   'assisted-stick':{
     label:'雙手持 1 磅棍（主動輔助）',
     setup:'雙手握棍，健手協助｜Hold stick with both hands; unaffected hand assists',
     cue:'雙手持 1 lb 棍主動輔助｜Active-assisted with both hands on a 1 lb stick',
-    patient:'雙手握 1 lb 棍，健手協助患臂慢慢抬高',
+    patient:'雙手握 1 lb 棍，兩隻手一齊慢慢抬高',
   },
 };
 function currentLevel(){ return LEVELS[state.level] || LEVELS['4']; }
@@ -11218,10 +11217,10 @@ function selectActivity(themeId){
   const setupGuide=document.getElementById('cameraSetupGuide');
   if(setupGuide){
     setupGuide.textContent=state.level==='2'
-      ? '相機：患側前斜約 45°；肩、肘、腕及桌面入鏡。'
+      ? '相機：訓練側前斜約 45°；肩、肘、腕及桌面入鏡。'
       : (state.level==='3'||state.level==='4')
-        ? '相機：橫放，患側前斜約 30–45°；軀幹及全臂入鏡。'
-        : '相機：患手及手指入鏡。';
+        ? '相機：橫放，訓練側前斜約 30–45°；軀幹及全臂入鏡。'
+        : '相機：訓練手及手指入鏡。';
   }
   renderShoulderExerciseModeSettings();
   if(typeof renderHandCheckSettings === 'function') renderHandCheckSettings();
@@ -11432,7 +11431,7 @@ document.getElementById('affectedSideOptions').addEventListener('click', e=>{
   btn.classList.add('selected');
   state.affectedSide = btn.dataset.side;
   document.getElementById('preview-affected-side').textContent =
-    state.affectedSide === 'right' ? '右患側' : '左患側';
+    state.affectedSide === 'right' ? '右手' : '左手';
   document.getElementById('affectedSideError').textContent = '';
   const goCalibError = document.getElementById('goCalibError');
   if(goCalibError) goCalibError.textContent = '';
@@ -11441,8 +11440,8 @@ document.getElementById('affectedSideOptions').addEventListener('click', e=>{
    Default ON. OFF admits any hand in view but the hand locked at calibration is
    still tracked preferentially, so a passer-by or the assisting hand does not
    take over while the participant's hand is visible. */
-const HAND_CHECK_NOTE_ON = '預設：只接納患側手。校準後會鎖定病人隻手繼續追蹤，標籤不穩定時亦不會突然跳去其他手。';
-const HAND_CHECK_NOTE_OFF = '關閉後畫面內任何一隻手都可以操作（仍會優先鎖定校準時嗰隻手）。只適合認知清醒、明白要用患側手、而且治療師在旁監督嘅病人。';
+const HAND_CHECK_NOTE_ON = '預設：只接納訓練手。校準後會鎖定病人隻手繼續追蹤，標籤不穩定時亦不會突然跳去其他手。';
+const HAND_CHECK_NOTE_OFF = '關閉後畫面內任何一隻手都可以操作（仍會優先鎖定校準時嗰隻手）。只適合認知清醒、明白要用訓練手、而且治療師在旁監督嘅病人。';
 function handCheckSettingAvailable(){ return state.level === '5' || state.level === '67'; }
 function renderHandCheckSettings(){
   const block = document.getElementById('handCheckBlock');
@@ -11641,9 +11640,9 @@ window.enterCalibrationFlow = enterCalibrationFlow;
 document.getElementById('btnGoCalib').addEventListener('click', async ()=>{
   research.active = false;
   if(!state.affectedSide){
-    document.getElementById('affectedSideError').textContent = '請先選擇患側';
+    document.getElementById('affectedSideError').textContent = '請先揀左手定右手';
     const goCalibError = document.getElementById('goCalibError');
-    if(goCalibError) goCalibError.textContent = '請先在上方揀「患側方向」';
+    if(goCalibError) goCalibError.textContent = '請先在上方揀左手定右手';
     const card = document.querySelector('[data-accordion="affected-side"]');
     if(card){
       card.classList.remove('collapsed');
@@ -11652,7 +11651,7 @@ document.getElementById('btnGoCalib').addEventListener('click', async ()=>{
       card.classList.add('attention-flash');
       card.scrollIntoView({behavior:'smooth', block:'center'});
     }
-    try{ speakCantonese('請先選擇患側'); }catch(_e){}
+    try{ speakCantonese('請先揀左手定右手'); }catch(_e){}
     return;
   }
   const goCalibError = document.getElementById('goCalibError');
@@ -11744,7 +11743,7 @@ const ADV_RULES = {
 /* ==================== v146 病人版開局指示 ====================
    病人話指示太長、聽唔明。規則：一句一件事、每句約十個字內、只講動作、
    用口語；畫面大字同讀出嚟嘅字一樣；同一樣嘢唔講兩次。
-   治療師用嘅字眼（角度、相機、患側）只留喺設定頁同成績頁，唔讀畀病人聽。 */
+   治療師用嘅字眼（角度、相機、訓練側）只留喺設定頁同成績頁，唔讀畀病人聽。 */
 const PLAIN_SHOULDER_DO = {
   bowlinglane:'打保齡', basketball:'射籃', supermarket:'買餸', tsuenwan:'用望遠鏡睇風景',
   laundry:'洗衫晾衫', cards:'揭牌', mahjong:'摸牌', xmastree:'掛聖誕飾物',
@@ -11834,7 +11833,7 @@ function updateRulesForActivity(){
     ? shoulderExerciseProfile().cue+' · '
     : '';
   const actionCue = state.level === '2'
-    ? '患臂桌面承托 → 由中線向患側外滑 → 返回中線'
+    ? '手臂桌面承托 → 由中線向訓練側外滑 → 返回中線'
     : (state.level === '3'
       ? shoulderModeCue+'0° 起點 → 治療師選定 30°／40°／50°／60° 目標 → 返回 0°'
       : (state.level === '4'
@@ -11862,7 +11861,7 @@ function updateRulesForActivity(){
       ? level67ToolProfile().actionCue + '。移到相同目標。' +
         (advanced ? '只拿目標物件，不要拿動物。' : '')
       : '先張開手，輕輕合手拿起物件（不用大力握實）。移到相同目標，再張開手放下。' +
-        '由中線向患側外下方移動。' + (advanced ? '只拿目標物件，不要拿動物。' : '');
+        '由中線向訓練側外下方移動。' + (advanced ? '只拿目標物件，不要拿動物。' : '');
     return;
   }
   if(state.level !== '2'){
@@ -11885,7 +11884,7 @@ function updateRulesForActivity(){
       (state.level === '2'
         ? '按職業治療師選定的桌面承托玩法移動。慢慢做，不計速度。'
         : ((state.level === '3'||state.level === '4')
-          ? shoulderExerciseProfile().patient+'至治療師所選目標，再返回。相機只追蹤已選患側手臂；角度只作訓練估算。'
+          ? shoulderExerciseProfile().patient+'至治療師所選目標，再返回。相機只追蹤已選訓練側手臂；角度只作訓練估算。'
         : (state.level === '67'
           ? activeLevel67ToolProfile().actionCue + '。移到位置。'
           : '先張開手，輕輕合手拿起。移到位置，再張開手放下。'))) +
@@ -11897,16 +11896,16 @@ function updateRulesForActivity(){
     rulesEl.innerHTML = state.level === '2'
       ? `<div style="font-size:22px;font-weight:800;color:#0a7d75;margin-bottom:12px;">桌面肩水平外展</div>` +
         `<div style="font-size:clamp(28px,4vw,38px);font-weight:900;line-height:1.35;margin-bottom:16px;">${actionCue}</div>` +
-        '<div style="font-size:17px;color:#5a5a5a;">只移動已選患側手臂；返回中線後才開始下一次</div>'
+        '<div style="font-size:17px;color:#5a5a5a;">只移動已選訓練側手臂；返回中線後才開始下一次</div>'
       : `<div style="font-size:22px;font-weight:800;color:#0a7d75;margin-bottom:12px;">${themeShownTitle(th)}</div>` +
         `<div style="font-size:clamp(28px,4vw,38px);font-weight:900;line-height:1.35;margin-bottom:16px;">${actionCue}</div>` +
         `<div style="font-size:17px;color:#5a5a5a;">由中線拿取 · ${affectedDirectionLabel()}</div>`;
   }
   window.__CURRENT_RULES_CANTONESE =
     state.level === '2'
-      ? '患側前臂保持桌面承托。由中線向患側外滑，再返回中線。只需患側手臂，不用拿起或握放物件。'
+      ? '訓練側前臂保持桌面承托。由中線向訓練側外滑，再返回中線。只需訓練側手臂，不用拿起或握放物件。'
       : ((state.level === '3'||state.level === '4')
-        ? `${shoulderExerciseProfile().patient}至治療師所選目標，把${th.itemWord}送到目標，再返回。相機只追蹤已選患側手臂；角度只作訓練估算。`
+        ? `${shoulderExerciseProfile().patient}至治療師所選目標，把${th.itemWord}送到目標，再返回。相機只追蹤已選訓練側手臂；角度只作訓練估算。`
       : (state.level === '67'
         ? `${activeLevel67ToolProfile().actionCue}。將${th.itemWord}移到同款目標。慢慢來。`
         : `先張開手。輕輕合手拿起${th.itemWord}，不用大力握。移到同款目標，再張開手放下。慢慢來。`));
@@ -12123,7 +12122,7 @@ function recalibrateFromCalibrationScreen(){
   const startBtn = document.getElementById('btnStartGame');
   if(startBtn) startBtn.disabled = true;
   const status = document.getElementById('pixelCount');
-  if(status) status.textContent = research.active ? '已重設 · 請患手再次入鏡' : '已重設 · ' + CALIB_WAIT_TEXT;
+  if(status) status.textContent = research.active ? '已重設 · 請訓練手再次入鏡' : '已重設 · ' + CALIB_WAIT_TEXT;
   updateCalibrationCopy();
   return true;
 }
@@ -12920,7 +12919,7 @@ function showLevelUpBanner(){
   const th0 = getTheme();
   const itemWord0 = th0.itemWord;
   const okTag = state.level === '2'
-    ? '<span style="color:#0a7d75;">由中線向患側外滑 → 返回中線</span>'
+    ? '<span style="color:#0a7d75;">由中線向訓練側外滑 → 返回中線</span>'
     : `<span style="color:#0a7d75;">中線拿取 → ${affectedDirectionLabel()}</span>`;
   const animalTag = research.active
     ? '<span style="color:#c8391a;">不要拿動物</span>'
@@ -12931,7 +12930,7 @@ function showLevelUpBanner(){
       ? '<div style="font-size:20px;font-weight:900;">桌面肩水平外展：向外，再返回</div>'
       : `<div style="font-size:20px;font-weight:900;">中線拿取 → ${affectedDirectionLabel()}</div>`;
     cantoneseMsg = state.level === '2'
-      ? '遊戲開始。患側前臂放在桌面承托，由中線向患側外滑，再返回中線。'
+      ? '遊戲開始。訓練側前臂放在桌面承托，由中線向訓練側外滑，再返回中線。'
       : (state.level === '4'
       ? `遊戲開始。前臂放在桌面。手掌或滑墊停在${itemWord0}上，沿中線慢慢向前，再在目標停住。`
       : (state.level === '67'
@@ -15572,7 +15571,7 @@ applyMirrorMode();
 
 /* ---- v99 校準畫面背景模糊（私隱）----
    不用額外 AI 模型：將影片縮小到很細再放大重畫，形成柔和模糊；
-   只有已偵測到手部（或 Level 3–4 患側上肢）附近一個窗口保持清晰。
+   只有已偵測到手部（或 Level 3–4 手臂）附近一個窗口保持清晰。
    影片本身照樣播放供偵測使用，只係畫面唔顯示。 */
 const PRIVACY_BLUR_SMALL_W = 40;      // 第一級縮小寬度（像素）
 const PRIVACY_BLUR_MID_W = 160;      // 第二級（令模糊更柔和）
@@ -15705,7 +15704,7 @@ function drawPrivacySharpWindow(ctx, video, rectW, rectH, points){
 
 /* ---- v100 人像分割（Zoom 式）：只保留病人整個人清晰，其他背景（包括其他人）維持模糊 ----
    用 MediaPipe selfie_segmenter（約 250 KB，本地 vendor）。分割輸入係縮細版影片，
-   輸出人像機率圖；只取「連接住已偵測手部／患側手腕」嗰一塊人像（無偵測時取最大一塊），
+   輸出人像機率圖；只取「連接住已偵測手部／訓練側手腕」嗰一塊人像（無偵測時取最大一塊），
    所以背景另一個人即使被模型認做人像亦唔會清晰。模型載入失敗時退回 v99 手部窗口。 */
 const PRIVACY_SEG_W = 192;              // 分割輸入寬度（像素）
 const PRIVACY_SEG_THRESHOLD = 0.5;      // 人像機率門檻
@@ -15813,7 +15812,7 @@ function privacyCurrentSeed(){
   if(nowMs() - privacySeed.at > PRIVACY_SEG_SEED_HOLD_MS){ privacySeed = null; return null; }
   return privacySeed;
 }
-// 每個校準循環運行一次分割；seedPt 係原始影片座標（未鏡像）的手腕／患側手腕
+// 每個校準循環運行一次分割；seedPt 係原始影片座標（未鏡像）的手腕／訓練側手腕
 function updatePrivacyPersonMask(video, seedPt){
   if(seedPt) privacyRememberSeed(seedPt);
   if(privacySegmenterFailed) return false;
@@ -15890,21 +15889,21 @@ function updateCalibrationCopy(){
   const openCheck = document.getElementById('calibOpenCheck');
   const closeCheck = document.getElementById('calibCloseCheck');
   if(isShoulderFlexionLevel()){
-    hint.textContent = '已選患側肩、手肘及軀幹入鏡；患臂自然垂低。';
+    hint.textContent = '已選訓練側肩、手肘及軀幹入鏡；手臂自然垂低。';
   }else if(isLevel6RealToolTask()){
     const w = level6ToolWords();
-    hint.textContent = '患手揸住' + (w.holding || w.noun) + '入鏡。慢慢' + w.open + '、' + w.close + '幾次。';
+    hint.textContent = '揸住' + (w.holding || w.noun) + '入鏡。慢慢' + w.open + '、' + w.close + '幾次。';
     openCheck.textContent = '○ ' + (w.openFull || (w.open + w.noun));
     closeCheck.textContent = '○ ' + w.close + w.noun;
   }else if(isLevel6DigiflexTask()){
     // v131: hand-grip exerciser in hand; judge against the participant's own range.
     // v135: tracking only has to see the hand; the relax/squeeze rows are optional.
-    hint.textContent = '患手揸住握力器，成隻手入鏡。「偵測」打咗剔就可以按「開始遊戲」。想更貼合自己手力，可以先放鬆、揸實幾次（可選）。';
+    hint.textContent = '揸住握力器，成隻手入鏡。「偵測」打咗剔就可以按「開始遊戲」。想更貼合自己手力，可以先放鬆、揸實幾次（可選）。';
     openCheck.textContent = '○ 放鬆揸住握力器（可選）';
     closeCheck.textContent = '○ 揸實握力器（可選）';
   }else if(isChopsticksMode()){
     // v117: Level 6 chopsticks is a dwell task; say exactly what to show the camera.
-    hint.textContent = '患手揸住筷子入鏡（手背向鏡頭）；見綠點即可按「開始遊戲」。';
+    hint.textContent = '揸住筷子入鏡（手背向鏡頭）；見綠點即可按「開始遊戲」。';
   }else if(isLevel6() || isLevel67BareMode()){
     hint.textContent = '拇指、食指、中指入鏡。先張開，再輕捏。';
     openCheck.textContent = '○ 張開三指';
@@ -16127,7 +16126,7 @@ function startCalibLoop(){
     let privacyWindowPts = null;
     if(privacyOn){
       if(res.detected){
-        // 手部模型：21 點外框；Level 3–4 姿勢：只用患側肩／肘／腕。
+        // 手部模型：21 點外框；Level 3–4 姿勢：只用訓練側肩／肘／腕。
         if(isGrossTabletop() && Array.isArray(res.lm) && res.lm.length > 16){
           const left = activeAffectedSide() === 'left';
           // v118 遮面：只開肘／腕窗口，唔包括膊頭（面部附近）。
@@ -16140,7 +16139,7 @@ function startCalibLoop(){
           privacyWindowPts = [{ x: state.mirrorX ? (1 - res.nx) : res.nx, y: res.ny }];
         }
       }
-      // 種子點：手腕（手部模型 lm[0]；姿勢取患側手腕 = 第三點）
+      // 種子點：手腕（手部模型 lm[0]；姿勢取訓練側手腕 = 第三點）
       const seedPt = privacyWindowPts ? (privacyWindowPts.length >= 21 ? privacyWindowPts[0] : privacyWindowPts[privacyWindowPts.length - 1]) : null;
       if(!faceHideEnabled()){
         updatePrivacyPersonMask(video, seedPt);
@@ -16150,7 +16149,7 @@ function startCalibLoop(){
 
     if(res.detected){
       document.getElementById('pixelCount').textContent = isShoulderFlexionLevel()
-        ? '✅ 偵測到已選患側肩及手肘'
+        ? '✅ 偵測到已選訓練側肩及手肘'
         : '✅ 偵測到手部';
       if(privacyOn && privacyWindowPts){
         drawPrivacySharpWindow(ctx, video, rectW, rectH, privacyWindowPts);
@@ -16539,10 +16538,10 @@ function calibNotDetectedText(res, frame){
     if(d.path === 'size') return '尚未偵測 · 見到手，但距離同先前唔同，請保持距離';
     if(d.path === 'far') return '尚未偵測 · 見到手，請回到原位';
     return d.check === 'on'
-      ? '尚未偵測 · 見到手，但未確認係患側（可將「左右手檢查」設為「關」）'
-      : '尚未偵測 · 見到手，請只讓患手入鏡';
+      ? '尚未偵測 · 見到手，但未確認係訓練側（可將「左右手檢查」設為「關」）'
+      : '尚未偵測 · 見到手，請只讓訓練手入鏡';
   }
-  if(reason === 'no-hand-detected') return '尚未偵測 · 未見到手，請將患手放入畫面';
+  if(reason === 'no-hand-detected') return '尚未偵測 · 未見到手，請將隻手放入畫面';
   return '尚未偵測';
 }
 function resetCalibrationView(statusText){
@@ -17083,7 +17082,7 @@ function drawPegHolding(ctx, x, y, r, itemDrawer){
 
 /* ==================== 活動主題註冊表 ==================== */
 const LEVEL_VERB = { '2':'桌面承托慢慢移動', '3':'肩屈曲 30–60°', '4':'肩屈曲 60° 或以上', '5':'輕輕合手拿起', '67':'輕輕捏起' };
-const LEVEL_ACTION = { '2':'桌面承托訓練', '3':'患側肩屈曲 30–60°', '4':'患側肩屈曲 60° 或以上', '5':'患手握放練習', '67':'患手三點捏握功能任務' };
+const LEVEL_ACTION = { '2':'桌面承托訓練', '3':'訓練側肩屈曲 30–60°', '4':'訓練側肩屈曲 60° 或以上', '5':'握放練習', '67':'三點捏握功能任務' };
 // v155：規則頁同成績頁寫返揀咗嗰個玩法個名（同設定頁個掣一樣）
 function themePlayTitle(th){
   if(th&&state.level==='5'&&!research.active){
@@ -17113,7 +17112,7 @@ function themeShownTitle(th){
    亦沒有任何商標，全部檔案存放在 img/advanced 內，隨 dist 一併離線快取。 */
 const LEVEL4_GUIDE_ASSETS = {
   dimsum:{src:'img/advanced/level4_lateral_forward_slide_v2.gif',
-    alt:'患側手肘由屈曲起始，前臂沿枱面向前滑'},
+    alt:'訓練側手肘由屈曲起始，前臂沿枱面向前滑'},
   wipewindow:{src:'img/advanced/level4_lateral_forward_slide_v2.gif',
     alt:'手臂保持枱面高度：屈肘開始 → 伸肘向前 → 肩水平外展'},
   bowling:{src:'img/advanced/level4_bowling_real_life.gif',
@@ -17145,13 +17144,13 @@ const THEMES = {
     }));},
   }),
   bowlinglane: mkTheme({
-    id:'bowlinglane',title:'荃灣保齡球場',goal:'抬高患側上肢到目標角度，保齡球就會滾上球道，撞冧全部樽',
+    id:'bowlinglane',title:'荃灣保齡球場',goal:'抬高手臂到目標角度，保齡球就會滾上球道，撞冧全部樽',
     itemWord:'保齡球',difficulty:'肩前屈抬臂',targetStyle:'panel',
     thumbnail:'img/bowling_alley_bg.png',thumbnailAlt:'懷舊荃灣保齡球場木球道同十個保齡球樽',
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.bowlinglane; },
   }),
   basketball: mkTheme({
-    id:'basketball',title:'荃灣籃球場',goal:'抬高患側上肢到目標角度，籃球就會飛上籃框，好波入咗！',
+    id:'basketball',title:'荃灣籃球場',goal:'抬高手臂到目標角度，籃球就會飛上籃框，好波入咗！',
     itemWord:'籃球',difficulty:'肩前屈抬臂',targetStyle:'panel',
     thumbnail:'img/bball_court.png',thumbnailAlt:'荃灣屋邨籃球場，兩邊住宅大廈，遠處山景',
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.basketball; },
@@ -17166,7 +17165,7 @@ const THEMES = {
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.xmastree; },
   }),
   supermarket: mkTheme({
-    id:'supermarket',title:'去超市買餸',goal:'抬高患側上肢到目標角度就攞到一件貨：跟購物單買齊、拍卡俾錢、返屋企放入雪櫃同廚櫃',
+    id:'supermarket',title:'去超市買餸',goal:'抬高手臂到目標角度就攞到一件貨：跟購物單買齊、拍卡俾錢、返屋企放入雪櫃同廚櫃',
     level5Goal:'揸拳頭攞起貨品，擺去着燈嗰度，打開隻手放低：買齊、拍卡、返屋企收好',
     itemWord:'貨品',difficulty:'肩前屈抬臂',targetStyle:'panel',
     thumbnail:'img/shop_aisle_bg.jpg',thumbnailAlt:'超市貨架通道，高架上有貨品',
@@ -17174,11 +17173,11 @@ const THEMES = {
   }),
   bilateral: mkTheme({
     id:'bilateral', title:'檯面肩水平外展',
-    goal:'患側前臂承托，由中線向患側外滑，再返回中線',
+    goal:'訓練側前臂承托，由中線向訓練側外滑，再返回中線',
     itemWord:'目標', difficulty:'桌面承托', targetStyle:'steamer',
     thumbnail:'img/siumai.png', thumbnailAlt:'檯面承托肩水平外展向外滑點心遊戲',
-    verbFor(){ return '前臂承托 → 由中線向患側外滑（肩水平外展）'; },
-    actionLabelFor(){ return '向患側外滑；返回中線後再開始下一次'; },
+    verbFor(){ return '前臂承托 → 由中線向訓練側外滑（肩水平外展）'; },
+    actionLabelFor(){ return '向訓練側外滑；返回中線後再開始下一次'; },
     categoriesFor(){ return [
       { type:'siumai', itemLabel:'燒賣', targetLabel:'燒賣', img:imgSiumai,
         targetImg:imgSteamerSiumai, scale:.66, color:'#1A6B5A' },
@@ -17189,7 +17188,7 @@ const THEMES = {
     goal:'手臂保持枱面高度：屈肘開始 → 伸肘向前 → 肩水平外展',
     itemWord:'霧氣', difficulty:'容易至中等', targetStyle:'panel',
     thumbnail:'img/advanced/level4_cartoon_side_forward.png',
-    thumbnailAlt:'患手伸肘向外畫弧的 Level 4 練習',
+    thumbnailAlt:'伸肘向外畫弧的 Level 4 練習',
     verbFor(){ return '屈肘開始 → 伸肘向前 → 肩水平外展'; },
     actionLabelFor(){ return '手臂保持枱面高度；伸肘向前後，肩水平外展由左至右抹窗'; },
     categoriesFor(){ return []; },
@@ -17211,7 +17210,7 @@ const THEMES = {
     thumbnail:'img/advanced/level4_mahjongwash_real_life.gif',
     thumbnailAlt:'實景示範：檯面前伸後作肩水平外展及內收畫圈',
     verbFor(){ return '肩屈曲＋伸肘前伸 → 肩水平外展／內收畫圈'; },
-    actionLabelFor(){ return '較難：檯面前伸後畫圈；只追蹤已選患側手臂'; },
+    actionLabelFor(){ return '較難：檯面前伸後畫圈；只追蹤已選訓練側手臂'; },
     categoriesFor(){ return []; },
   }),
   buspay: mkTheme({
@@ -17239,21 +17238,21 @@ const THEMES = {
     },
   }),
   chopstick_dimsum: mkTheme({
-    id:'chopstick_dimsum', title:'筷子點心', goal:'患手揸住真筷子，夾起點心並放到目標',
+    id:'chopstick_dimsum', title:'筷子點心', goal:'揸住真筷子，夾起點心並放到目標',
     itemWord:'點心', difficulty:'三點捏握運送', targetStyle:'panel',
     thumbnail:'img/hargau.png', thumbnailAlt:'蝦餃點心，代表筷子點心任務',
     verbFor(){ return isDimsumBasicGame()
       ? '可夾任何點心，移到中央大碟，再張開放下'
-      : '睇落單指示，患手三指輕捏拿起點心，移到中央大碟，再張開放下'; },
-    actionLabelFor(){ return '三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選患手'; },
+      : '睇落單指示，三指輕捏拿起點心，移到中央大碟，再張開放下'; },
+    actionLabelFor(){ return '三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選嗰隻手'; },
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.chopstick_dimsum; },
   }),
   peg_laundry: mkTheme({
-    id:'peg_laundry', title:'衣夾晾衫', goal:'患手三指張開、輕捏拿起；移到晾衫繩，再張開放下',
+    id:'peg_laundry', title:'衣夾晾衫', goal:'三指張開、輕捏拿起；移到晾衫繩，再張開放下',
     itemWord:'衣物', difficulty:'三點捏握運送', targetStyle:'panel',
     thumbnail:'img/advanced/g_tshirt_blue.png', thumbnailAlt:'上衣待晾，代表衣夾晾衫任務',
-    verbFor(){ return '患手三指輕捏拿起衣物，移到晾衫繩，再張開放下'; },
-    actionLabelFor(){ return '三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選患手'; },
+    verbFor(){ return '三指輕捏拿起衣物，移到晾衫繩，再張開放下'; },
+    actionLabelFor(){ return '三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選嗰隻手'; },
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.peg_laundry; },
   }),
   /* PUBLIC_BUILD_REMOVE_START: research-only theme variants */
@@ -17440,7 +17439,7 @@ const LEVEL3_THEME_VARIANTS = {
     drawIcon:(ctx,x,y,s)=>drawCard(ctx,x,y,s*0.85,suit),
   })),
   // Level 6 筷子點心（v69 落單模式）：病人手持真實筷子，畫面不畫虛擬筷子，只顯示點心真實相片；
-  // 患手兩指開合驅動夾起/放下，肩屈曲運送至中央大碟；不識別真實筷子或量度捏力。
+  // 訓練手兩指開合驅動夾起/放下，肩屈曲運送至中央大碟；不識別真實筷子或量度捏力。
   chopstick_dimsum:[
     { type:'chop_hargau', itemLabel:'蝦餃', targetLabel:'大碟', color:'#E07B39',
       img:imgHargau, drawScale:0.92, labelGap:1.05,
@@ -17458,7 +17457,7 @@ const LEVEL3_THEME_VARIANTS = {
       drawIcon:(ctx,x,y,s)=>drawRiceBowl(ctx,x,y,s),
     },
   ],
-  // Level 6 衣夾晾衫：患手三點捏握開合控制虛擬衣夾夾放衣物，肩屈曲運送至晾衫繩；不識別真實衣夾或量度捏力。
+  // Level 6 衣夾晾衫：三點捏握開合控制虛擬衣夾夾放衣物，肩屈曲運送至晾衫繩；不識別真實衣夾或量度捏力。
   peg_laundry:[
     { type:'peg_tshirt', itemLabel:'上衣→衣夾', targetLabel:'曬衫竹笆', color:'#3E7CB1',
       drawScale:0.92, labelGap:1.08,
@@ -17480,7 +17479,7 @@ const LEVEL3_THEME_VARIANTS = {
 /* ---- Level 6 筷子點心「落單」任務（v69）----
    病人手持真實筷子（畫面不畫虛擬筷子）。系統隨機「落單」（例：我想食2個牛肉球，3個蝦餃），
    病人逐件夾到中央大碟；碟上會顯示已放好嘅點心，等病人知道進度。完成一張單 → 拍手聲鼓勵
-   → 稍後自動出新單，直至療程時間完結。只偵測已選患手嘅兩指開合；不識別真實筷子、
+   → 稍後自動出新單，直至療程時間完結。只偵測已選嗰隻手嘅兩指開合；不識別真實筷子、
    不量度捏力、不作任何臨床評估。研究模式（pilot）唔行呢個玩法。 */
 const DIMSUM_ORDER_MENU = [
   { type:'chop_beefball', label:'牛肉球', img:()=>imgBeefballReal },
@@ -17596,7 +17595,7 @@ function dimsumBowlPlace(item){
 /* ---- Level 6 衣夾晾衫「晾衫單」任務（v71）----
    病人手持真實衣夾（畫面唔畫虛擬衣夾）。系統發出晾衫指令（例：請將3件恤衫放上晾衫架），
    病人逐件衣物夾到中央大晾衫架；架上會顯示已晾好嘅衣物，逐件累積。完成一張單 →
-   拍手聲＋廣東話「好叻呀」→ 稍後自動出新指令，直至療程時間完結。只偵測已選患手嘅開合；
+   拍手聲＋廣東話「好叻呀」→ 稍後自動出新指令，直至療程時間完結。只偵測已選嗰隻手嘅開合；
    不識別真實衣夾、不量度捏力、不作任何臨床評估。研究模式（pilot）唔行呢個玩法。 */
 const LAUNDRY_ORDER_MENU = [
   { type:'laundry_shirt',  label:'恤衫',   unit:'件' },
@@ -17913,9 +17912,9 @@ function laundryRackRejectedWithoutPenalty(){
 /* ---- Level 5 雪櫃收納遊戲（v72）----
    情境：買完餸返屋企，將購物袋入面嘅食物逐樣放入雪櫃。
    Level 5 握放訓練：喺購物袋口攞起食物 → 運送上雪櫃 → 喺雪櫃入面搵空位放低。
-   放置位置自由；成功後由系統自動重排成不重疊網格，避免要求震顫患者精準規劃位置。
+   放置位置自由；成功後由系統自動重排成不重疊網格，避免要求震顫使用者精準規劃位置。
    研究模式（pilot）唔行呢個玩法。
-   照舊只偵測已選患手嘅開合；唔識別真實物件、唔作任何臨床評估。 */
+   照舊只偵測已選嗰隻手嘅開合；唔識別真實物件、唔作任何臨床評估。 */
 const FRIDGE_ORDER_DEFS = [
   { type:'fridge_charsiu_rice', label:'叉燒飯', img:()=>imgFridgeCharsiuRice },
   { type:'fridge_ribs',         label:'排骨',   img:()=>imgFridgeRibs },
@@ -19290,7 +19289,7 @@ function setupTargets(){
   // supported range. The therapist can still shorten it further on the table.
   const shortReach = (!research.active && state.level === '5');
   const pullToCentre = (x)=> shortReach ? (cw / 2 + (x - cw / 2) * 0.72) : x;
-  // 患側名稱直接對應畫面方向：右患側向右下，左患側向左下。
+  // 訓練側名稱直接對應畫面方向：右手向右下，左手向左下。
   const level67DimSum = isLevel67DimSumTheme();
   const level5VerticalFlow = isPublicLevel5VerticalFlow();
   const publicLargeDimSum = !research.active && getTheme().targetStyle === 'steamer' &&
@@ -19587,7 +19586,7 @@ function makeFoodAt(def, existingFoods){
   // 直向以兩欄多列分佈；橫向保留足夠肩部移動距離，同時容納進階版最多 6 個物件。
   // 限制 spawn 區域：左右都留更大邊距（避免右下角衝碰磟子造成 jitter）
   const marginX = r * (portrait ? 1.25 : 1.5);
-  // 起始物件集中於身體中線附近，再向患側外下方運送，避免跨越中線。
+  // 起始物件集中於身體中線附近，再向訓練側外下方運送，避免跨越中線。
   // Fine-motor mode needs enough central workspace for three non-overlapping visible objects.
   // The previous 36%–64% band could become geometrically impossible with a large transparent PNG,
   // causing the fallback to stack objects. Keep Level 4 narrow, but widen Level 5–7 symmetrically.
@@ -19643,7 +19642,7 @@ function makeFoodAt(def, existingFoods){
     return f;
   }
   if(isFridgeGame() && def.targetType !== 'distractor'){
-    // 食物在畫面底部出現，患者攞起再向上運送到雪櫃。
+    // 食物在畫面底部出現，使用者攞起再向上運送到雪櫃。
     const spot = fridgeBagSpot(cw, ch, r);
     return createFood(spot.x, spot.y);
   }
@@ -20037,7 +20036,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v164  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v165  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -20560,7 +20559,7 @@ function level4ManualCapture(which){
     // inject an arm-less packet here: that would misreport selected-arm loss
     // even while the live overlay is tracking the patient.
     level4Reach.warning = frame.fresh
-      ? '等待目前畫面的患側手臂 · Waiting for the current affected-arm frame'
+      ? '等待目前畫面的訓練側手臂 · Waiting for the current affected-arm frame'
       : '相機畫面未更新 · Waiting for a fresh camera frame';
     level4UpdateCalibrationBar();
     return level4Reach;
@@ -20608,13 +20607,13 @@ function level4CancelAutoCalibration(){
 }
 function level4AutoGuidance(auto){
   const a = auto || {};
-  if(a.phase === 'countdown') return { main:'治療師請退後；患者保持承托屈肘', en:'Therapist step away; patient hold supported elbow flexion' };
+  if(a.phase === 'countdown') return { main:'治療師請退後；保持承托屈肘', en:'Therapist step away; patient hold supported elbow flexion' };
   if(a.phase === 'capture-flexed') return { main:'保持承托屈肘，不要動', en:'hold-flexed' };
   if(a.phase === 'capture-extended') return { main:'請慢慢伸直手肘，停住', en:'extend-and-hold' };
   if(a.phase === 'capture-horizontal') return { main:'保持伸肘，向外移動後停住', en:'keep-elbow-extended-and-move-outward' };
-  if(a.phase === 'retry' && a.reason === 'pre-anchor-required') return { main:'請讓患者獨自在鏡頭內保持；等候幾秒後重試', en:'Keep patient alone and in frame; wait briefly, then retry' };
-  if(a.phase === 'retry' && a.reason === 'torso-moved/person-changed') return { main:'軀幹位置改變或已換人；請讓同一位患者回到鏡頭後重試', en:'torso-moved/person-changed' };
-  if(a.reason === 'selected-arm-lost') return { main:'未見已選患側手臂；請讓肩、肘、手腕回到畫面', en:'selected-arm-lost' };
+  if(a.phase === 'retry' && a.reason === 'pre-anchor-required') return { main:'請只留一個人在鏡頭內；等候幾秒後重試', en:'Keep patient alone and in frame; wait briefly, then retry' };
+  if(a.phase === 'retry' && a.reason === 'torso-moved/person-changed') return { main:'軀幹位置改變或已換人；請讓同一個人回到鏡頭後重試', en:'torso-moved/person-changed' };
+  if(a.reason === 'selected-arm-lost') return { main:'未見已選訓練側手臂；請讓肩、肘、手腕回到畫面', en:'selected-arm-lost' };
   if(a.phase === 'retry') return { main:'自動標記未完成；可重試或使用手動按鈕', en:'Auto capture did not finish; retry or use manual buttons' };
   return null;
 }
@@ -20693,7 +20692,7 @@ function level4UpdateCalibrationBar(){
     const hint=document.getElementById('level4CalibHint');
     if(hint) hint.textContent=guide.main;
     const selectedArmLabel=document.getElementById('level4SelectedArmLabel');
-    if(selectedArmLabel) selectedArmLabel.textContent='患側：'+(activeAffectedSide()==='left'?'左':'右')+'手臂';
+    if(selectedArmLabel) selectedArmLabel.textContent='訓練：'+(activeAffectedSide()==='left'?'左':'右')+'手臂';
     const labels=document.querySelectorAll('.level4-live-readouts .level4-reading > span');
     if(labels[0]) labels[0].textContent='現在';
     if(labels[1]) labels[1].textContent='目標';
@@ -20757,7 +20756,7 @@ function level4UpdateCalibrationBar(){
   const horizontalReading = document.getElementById('level4ShoulderAbductionReading');
   if(horizontalReading) horizontalReading.hidden = !horizontalEnabled;
   const selectedArmLabel = document.getElementById('level4SelectedArmLabel');
-  if(selectedArmLabel) selectedArmLabel.textContent = '追蹤患者' + (activeAffectedSide()==='left' ? '左' : '右')
+  if(selectedArmLabel) selectedArmLabel.textContent = '追蹤' + (activeAffectedSide()==='left' ? '左' : '右')
     + '手臂 · Tracking patient’s ' + (activeAffectedSide()==='left' ? 'LEFT' : 'RIGHT') + ' arm';
   const horizontalButton = document.getElementById('btnLevel4MarkHorizontal');
   if(horizontalButton) horizontalButton.hidden = !(horizontalEnabled && level4Reach.stage === 'capture-horizontal');
@@ -21321,7 +21320,7 @@ function updateGameLogic(){
   }
   if(isLevel3Tabletop() && !level3Lateral.calibrated){
     dwellTarget = null;
-    setActionPrompt('患手置中', '準備向外滑');
+    setActionPrompt('隻手置中', '準備向外滑');
     return;
   }
   if(isLevel3Tabletop()){
@@ -21354,7 +21353,7 @@ function updateGameLogic(){
   if(isLevel4Tabletop()){
     if(!level4Reach.framingReady){
       dwellTarget = null; dwellStartTime = 0; dwellActive = false; lastDwellPct = 0;
-      setActionPrompt('iPad 同枱直放 · 約 1 米', '患側肩・手肘・手腕全部入鏡');
+      setActionPrompt('iPad 同枱直放 · 約 1 米', '訓練側肩・手肘・手腕全部入鏡');
       return;
     }
     if(!level4Reach.calibrated){
@@ -21469,8 +21468,8 @@ function updateGameLogic(){
         dwellTarget = null;
         if(!handDetected) setActionPrompt('等待偵測手部', '手放鏡頭前');
         else if(isLevel3Tabletop()) setActionPrompt('雙手置中', '停在' + getTheme().itemWord + '上');
-        else if(isLevel4Tabletop()) setActionPrompt('患手對準', '停在' + getTheme().itemWord + '上');
-        else if(isShoulderFlexionLevel()) setActionPrompt('患手在舒適起點', '停在' + getTheme().itemWord + '上');
+        else if(isLevel4Tabletop()) setActionPrompt('隻手對準', '停在' + getTheme().itemWord + '上');
+        else if(isShoulderFlexionLevel()) setActionPrompt('訓練手在舒適起點', '停在' + getTheme().itemWord + '上');
         else if(isChopsticksMode()) setActionPrompt('筷子尖對準', getTheme().itemWord);
         else setActionPrompt('移動食指', '移到' + getTheme().itemWord + '上');
       }
@@ -21623,9 +21622,9 @@ function updateLevel2LateralGame(){
   if(!level3Lateral.valid){
     const reason=String(level3Lateral.reason||'');
     if(reason.startsWith('missing-')||reason==='invalid-torso-reference'){
-      setActionPrompt('暫停：患側肩、肘、腕及軀幹要入鏡','');
+      setActionPrompt('暫停：訓練側肩、肘、腕及軀幹要入鏡','');
     }else if(reason==='not-at-midline'){
-      setActionPrompt('患手返回中線','');
+      setActionPrompt('訓練手返回中線','');
     }else if(reason.startsWith('torso-')){
       setActionPrompt('暫停：身體保持正中','');
     }else{
@@ -21634,11 +21633,11 @@ function updateLevel2LateralGame(){
   }else if(!level3Lateral.newFrame){
     setActionPrompt('等待鏡頭','');
   }else if(level3Lateral.reason==='hold-at-midline'){
-    setActionPrompt('患手保持中線','重新對位');
+    setActionPrompt('隻手保持中線','重新對位');
   }else if(level3Lateral.phase==='return'){
     setActionPrompt('好！返回中線','');
   }else{
-    setActionPrompt('向患側外滑','');
+    setActionPrompt('向訓練側外滑','');
   }
 }
 
@@ -22072,7 +22071,7 @@ function updateGraspLogic(){
     // stale landmarks accrue pickup or release dwell. The clocks are paused in
     // updateTracking(), preserving an already-proven open-before-close arm
     // without turning missing frames into evidence for either gesture.
-    setActionPrompt('鏡頭對準', '患手掌心及指尖入鏡');
+    setActionPrompt('鏡頭對準', '掌心及指尖入鏡');
     return;
   }
 
@@ -23314,7 +23313,7 @@ function renderGame(){
   drawLevel6CardsChip(ctx, cw, ch);
 
   // 游標：Level 5–6 以大型膚色手勢 emoji 取代抽象圓點。
-  // 不加外圈，避免患者把圓圈誤解為另一個要對準的目標。
+  // 不加外圈，避免使用者把圓圈誤解為另一個要對準的目標。
   const cursorPoint = displayCursorPoint();
   if(!(cursorPoint.x >= 0 && cursorPoint.y >= 0 && handDetected) && !isShoulderFlexionLevel() && isGraspStyleMode()) level5DrawLastSeenHand(ctx, false);   // v153
   if(cursorPoint.x >= 0 && cursorPoint.y >= 0 && handDetected && !isShoulderFlexionLevel()){
@@ -24289,7 +24288,7 @@ function shop5Reset(){
   shop5.lastAt=null; shop5.backs=0; shop5.onDst=false; shop5.pts=null; shop5.realAt=0;
 }
 function shop5Setup(){ resetSupermarketStory(); shop5Reset(); beginSupermarketStory(); }
-// 場景座標（以右患側計）→ 畫面座標：左患側左右對調
+// 場景座標（以右手計）→ 畫面座標：左手左右對調
 function shop5ScreenPts(){
   const p=shop5.pts;
   if(!p||p.idx!==shopStory.idx) return null;
@@ -24388,7 +24387,7 @@ function shop5RealUpdate(pts,id){
 }
 function shop5Render(ctx){
   const cw=gameCanvas.width, ch=gameCanvas.height;
-  if(shop5Flip()){   // 左患側：成個場景左右調轉（字、購物單照正常方向）
+  if(shop5Flip()){   // 左手：成個場景左右調轉（字、購物單照正常方向）
     ctx.save(); ctx.translate(cw,0); ctx.scale(-1,1); ctx.beginPath();
     storySideFlip.on=true; storySideFlip.cw=cw; ctx.fillText=storySideFlipText;
     try{ drawSupermarketScene(ctx,cw,ch); } finally{ storySideFlipEnd(ctx); }
@@ -24882,14 +24881,14 @@ function updateHeldReleasePrompt(){
     : level6AutoPlaceEnabled()
     // v129: public Level 6 flowers / cards / mahjong place themselves on the target
     ? ((advCurrent === 'mahjong' || advCurrent === 'cards')
-      ? '攞住咗。移到患側外方放牌區停住，就會自動放低。'
+      ? '攞住咗。移到外邊放牌區停住，就會自動放低。'
       : '攞住咗。移到花盤停住，就會自動放低。')
     : isLevel67BareMode()
     ? '捏住咗。請張開三指放低。'
     : (isPegMode()
       ? '夾住咗。移到目標後放鬆打開夾仔。'
     : ((advCurrent === 'mahjong' || advCurrent === 'cards')
-      ? '攞住咗。移到患側外方放牌區，再張開手。'
+      ? '攞住咗。移到外邊放牌區，再張開手。'
       : '攞住咗。移到目標後，請張開手放低。'));
   speakCantonese(research.active ? text : plainHeldSpeech());
 }
@@ -27138,8 +27137,8 @@ function mjPanel(){
     goal: mj.msg || (isLevel4Tabletop()
       ? '在牌上停住，沿中線向前滑，再在放牌區停住。'
       : (state.level === '67'
-        ? activeLevel67ToolProfile().actionCue + ' · 移到患側外方放牌區'
-        : '從中間握住牌，移到患側外方放牌區，再張開手。')),
+        ? activeLevel67ToolProfile().actionCue + ' · 移到外邊放牌區'
+        : '從中間握住牌，移到外邊放牌區，再張開手。')),
     metric: nextTierFan ? '下一個目標：累積 ' + nextTierFan + ' 番' : '已達上限級別',
     pct: 1 - mjNeed() / Math.max(1, (14 - mj.def.base.length)),
     buttons:[
@@ -27603,8 +27602,8 @@ function cardsPanel(){
     goal: cards.msg || (isLevel4Tabletop()
       ? '在牌上停住，沿中線向前滑，再在放牌區停住。'
       : (state.level === '67'
-        ? activeLevel67ToolProfile().actionCue + ' · 移到患側外方放牌區'
-        : '從中間拿牌，移到患側外方放牌區，再張開手。')),
+        ? activeLevel67ToolProfile().actionCue + ' · 移到外邊放牌區'
+        : '從中間拿牌，移到外邊放牌區，再張開手。')),
     metric:'下一階段：完成 ' + Math.max(0, (cardsTierFor(cards.rounds) === 3 ? 0 :
       [2,4,6][cardsTierFor(cards.rounds)] - cards.rounds)) + ' 輪後升級',
     pct: cards.got / cards.need,
@@ -27962,7 +27961,7 @@ function laundryRefill(){
     if(single) return { x:single.garment.x, y:single.garment.y };
     const row = Math.floor(index / cols), col = index % cols;
     const rowCount = Math.min(cols, cfg.items-row*cols);
-    // 衣物由中線附近開始；運送方向只向患側外下方。
+    // 衣物由中線附近開始；運送方向只向訓練側外下方。
     const x = cw/2 + (col-(rowCount-1)/2) *
       Math.min(size*(patientLarge?1.35:1.05),cw*(patientLarge?.25:.16));
     const top = ch*(isLevel4Tabletop() ? 0.69
@@ -29024,10 +29023,10 @@ function advUpdate(){
   if(isLevel6DigiflexTask()){
     // v131: squeeze/relax prompts come from cookDigiflexDetect; between steps
     // (outcome card / ready pause) ask the patient to relax the exerciser.
-    if(!handDetected) setActionPrompt('患手入鏡', '');
+    if(!handDetected) setActionPrompt('隻手入鏡', '');
     else if(nowMs() < cook.outcomeUntil || nowMs() < cook.readyAt) setActionPrompt('放鬆', '');
   }else if(!handDetected){
-    setActionPrompt('患手入鏡', '');
+    setActionPrompt('隻手入鏡', '');
   }else{
     const advancedHeld = !!(carrier.heldId || picker.heldId);
     const advancedHover = !!(carrier.hoverId || picker.hoverId);
@@ -31035,7 +31034,7 @@ window.__qa = {
       const pts=laundryCarryScreenPts(laundryPegPoints(L,s),gameCanvas.width);
       return pts?{ src:pts.src, dst:pts.dst, reach:pts.dst?laundryPegDstReach(L,pts.dst):0, cssScale:L.g.cssScale, bannerY:L.g.bannerY, panelRight:L.g.panelRight }:null;
     },
-    // v152 QA：外展排位——view() 係洗衣機／衫籃滑動進度；layout() 係場景座標（以右患側計），flip＝左患側左右調轉
+    // v152 QA：外展排位——view() 係洗衣機／衫籃滑動進度；layout() 係場景座標（以右手計），flip＝左手左右調轉
     view(){ return laundryCarryView(); },
     layout(){
       const cw=gameCanvas.width, L=laundryStoryGeometry(cw,gameCanvas.height), n=Math.max(1,laundryStory.list.length);
@@ -31735,7 +31734,7 @@ window.addEventListener('ychlanguagechange', ()=>{
     "width:min(520px,calc(100vw - 32px))",
     "text-align:center"
   ].join(";");
-  toast.textContent = "重新校準：保持患側肩、手肘及手腕完整入鏡，手臂先穩定不動。";
+  toast.textContent = "重新校準：保持訓練側肩、手肘及手腕完整入鏡，手臂先穩定不動。";
   document.body.appendChild(toast);
 
   let calibrationStartedAt = 0;
@@ -31778,7 +31777,7 @@ window.addEventListener('ychlanguagechange', ()=>{
       return "畫面新鮮但未見完整手臂：暫停計分，終點不會改變";
     }
     if (field(reach, "framingReady") === "false") {
-      return "未完整入鏡：檢查患側肩、手肘、手腕";
+      return "未完整入鏡：檢查訓練側肩、手肘、手腕";
     }
     if (stage === "capture-flexed") return "記錄屈肘起點：手臂放穩不動";
     if (stage === "capture-extended") return "記錄伸直終點：慢慢伸直手肘到最遠";
@@ -31842,7 +31841,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v164-20261208-pause-rest";
+  const LEVEL_APP_BUILD = "v165-20261208-kind-wording";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

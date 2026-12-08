@@ -52,10 +52,10 @@ function load(opts = {}){
 }
 
 test('v164 release markers', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v164-20261208-pause-rest";/);
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v164-20261208-pause-rest";'));
-  assert.match(manifest, /index\.html\?build=v164-20261208-pause-rest/);
-  assert.match(html, /perf v164 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";/);
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v165-20261208-kind-wording";'));
+  assert.match(manifest, /index\.html\?build=v165-20261208-kind-wording/);
+  assert.match(html, /perf v165 {2}/);
 });
 
 test('the top row has one「暫停／休息」button; the separate pause button is gone', () => {
@@ -104,7 +104,7 @@ test('the rest screen has no stuck clock, and the carry-on words are large', () 
   m.api.endRest();
   assert.equal(m.el('sessionRestCount').hidden, false, 'back for the timed break of the other flow');
   assert.match(fnSource('resetSafetyRuntime'), /restCountEl\.hidden = false;/);
-  const btn = html.slice(html.indexOf('id="btnSessionRestResume"'), html.indexOf('患者已準備好，繼續訓練</button>'));
+  const btn = html.slice(html.indexOf('id="btnSessionRestResume"'), html.indexOf('繼續訓練</button>'));
   assert.match(btn, /font-family:inherit;font-weight:900;font-size:clamp\(19px,2\.6vw,24px\);line-height:1\.2;/);
   assert.equal(btn.includes('font:900 19px/1.2 inherit'), false, 'that shorthand was not valid, so the words fell back to the small default');
 });
@@ -127,7 +127,7 @@ test('English wording', () => {
   assert.ok(loc.includes("'暫停／休息':'Pause / Rest',"));
   assert.ok(loc.includes("'暫停或休息':'Pause or rest',"));
   assert.ok(loc.includes("'放下雙手、放鬆肩膀。':'Lower both arms and relax the shoulders.',"));
-  assert.ok(loc.includes("'患者已準備好，繼續訓練':'Patient is ready; continue training',"));
+  assert.ok(loc.includes("'繼續訓練':'Continue training',"));
 });
 
 test('buttons and one screen only: nothing else changed', () => {

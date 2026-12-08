@@ -376,7 +376,7 @@ test('visible mapping and setup copy distinguish Level 2, Level 3 and Level 4 wi
   assert.match(html,/FTHUE Level 2[\s\S]*桌面承托訓練/);
   assert.match(html,/FTHUE Level 3[\s\S]*膊頭屈曲 30–60°/);
   assert.match(html,/FTHUE Level 4[\s\S]*膊頭屈曲 60° 或以上/);
-  assert.match(html,/患側前斜約 30–45°/);
+  assert.match(html,/訓練側前斜約 30–45°/);
   assert.match(html,/並非量角器 ROM/);
   assert.match(html,/相機不量度抓握或捏力/);
   assert.match(html,/const enabled=state\.level==='3'\|\|state\.level==='4'/);
@@ -387,8 +387,8 @@ test('visible mapping and setup copy distinguish Level 2, Level 3 and Level 4 wi
   // v105：Level 3／4 四個示範全部改用治療師卡通 GIF（拿杯／舉棒）；SVG 檔保留
   assert.match(html,/FTHUE Level 3[\s\S]*img\/advanced\/level3_therapist_cup\.gif[\s\S]*img\/advanced\/level3_therapist_bar\.gif/);
   assert.match(html,/FTHUE Level 4[\s\S]*img\/advanced\/level4_therapist_cup\.gif[\s\S]*img\/advanced\/level4_therapist_bar\.gif/);
-  assert.match(html,/患者以患手掌心握住杯身，在三十度左右範圍內重複抬高手臂/);
-  assert.match(html,/患者雙手持黃色訓練棒，手肘伸直，由大腿逐步抬高至肩膊高度再放下/);
+  assert.match(html,/以掌心握住杯身，在三十度左右範圍內重複抬高手臂/);
+  assert.match(html,/雙手持黃色訓練棒，手肘伸直，由大腿逐步抬高至肩膊高度再放下/);
   assert.doesNotMatch(html,/id="shoulderStartOptions"/);
   assert.doesNotMatch(html,/Level 4：[^<\n]*(桌面承托|滑板|向前滑)/);
 });
@@ -426,9 +426,9 @@ test('setup exposes distinct exact target-hold choices and aligns v51 source ide
   assert.match(html,/id="targetHoldOverlay"[\s\S]*id="targetHoldNumber"/);
   assert.match(html,/holdCountdownActive/);
   assert.match(html,/SHOULDER_HOLD_COUNT_CANTONESE/);
-  assert.match(html,/v164-20261208-pause-rest/);
-  assert.match(manifest,/v164-20261208-pause-rest/);
-  assert.match(worker,/v164-20261208-pause-rest/);
+  assert.match(html,/v165-20261208-kind-wording/);
+  assert.match(manifest,/v165-20261208-kind-wording/);
+  assert.match(worker,/v165-20261208-kind-wording/);
   assert.doesNotMatch(html,/v46-20260825-shoulder-detection-repair/);
   assert.doesNotMatch(manifest,/v46-20260825-shoulder-detection-repair/);
   assert.doesNotMatch(worker,/v46-20260825-shoulder-detection-repair/);

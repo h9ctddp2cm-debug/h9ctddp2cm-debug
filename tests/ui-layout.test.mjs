@@ -240,7 +240,7 @@ test('Level 2 renders one outward-slide activity and never shows elbow calibrati
       assert.equal(patientState.display,'none');
       assert.equal(patientState.barVisible,false);
       assert.match(patientState.rules,/桌面肩水平外展/);
-      assert.match(patientState.rules,/向患側外滑/);
+      assert.match(patientState.rules,/向訓練側外滑/);
       assert.match(patientState.rules,/返回中線/);
       assert.doesNotMatch(patientState.rules,/屈肘|伸肘|拿取|抓|放手|畫圈|前伸/);
   });
@@ -370,7 +370,7 @@ test('Level 4 safety gate uses the approved three-item wording', async (t) => {
     assert.equal(copy.title, '開始前確認（FTHUE Level 4）');
     assert.deepEqual(copy.items, [
       '治療師全程監督。',
-      '坐穩，患臂離桌，抬至目標。',
+      '坐穩，手臂離桌，抬至目標。',
       '先試 3 次；慢、穩。',
     ]);
     assert.equal(copy.supervisionHidden, true, 'duplicate supervision line is hidden');
@@ -421,7 +421,7 @@ test('Level 6 safety gate uses no angle-selection wording and keeps tool supervi
     });
     assert.equal(copy.title, '開始前確認（FTHUE Level 6）');
     assert.deepEqual(copy.items, [
-      '坐穩；患手三指張開、輕捏拿起、移動，再張開放下。',
+      '坐穩；三指張開、輕捏拿起、移動，再張開放下。',
       '先選擇功能活動；筷子點心或衣夾晾衫才使用真實工具。',
       '先試 3 次。',
       '慢、穩；可休息。',
@@ -459,12 +459,12 @@ test('final FTHUE Level 2–7 movement wording is consistent', async (t) => {
     ]);
     assert.match(copy.level2, /手臂放桌面/);
     assert.match(copy.level2, /肩、肘、腕及路徑入鏡/);
-    assert.match(copy.level3, /患臂離桌/);
+    assert.match(copy.level3, /手臂離桌/);
     assert.match(copy.level3, /軀幹及全臂入鏡/);
-    assert.match(copy.level4, /患臂離桌/);
+    assert.match(copy.level4, /手臂離桌/);
     assert.match(copy.level4, /軀幹及全臂入鏡/);
     assert.match(copy.level5, /伸手、輕合、張手/);
-    assert.match(copy.level67, /患手三指張開、輕捏拿起、移動，再張開放下/);
+    assert.match(copy.level67, /三指張開、輕捏拿起、移動，再張開放下/);
     assert.doesNotMatch(copy.level67, /量角器|60–120|角度|肩|肘|抬高手臂/);
   });
 });

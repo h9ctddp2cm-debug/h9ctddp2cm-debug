@@ -597,11 +597,11 @@
     }
     function guidance() {
       if(state.reason==='frame-stale') return {main:'等待新相機畫面',en:'Waiting for a fresh camera frame'};
-      if(state.reason==='selected-side-mismatch') return {main:'患側設定不一致，請重新開始',en:'Affected-side setting changed; restart'};
-      if(state.reason==='selected-arm-lost') return {main:'請讓已選患側肩、肘及軀幹入鏡',en:'Show the selected affected shoulder, elbow and trunk'};
+      if(state.reason==='selected-side-mismatch') return {main:'訓練側設定不一致，請重新開始',en:'Affected-side setting changed; restart'};
+      if(state.reason==='selected-arm-lost') return {main:'請讓已選訓練側肩、肘及軀幹入鏡',en:'Show the selected affected shoulder, elbow and trunk'};
       if(state.reason==='movement-safeguard-trunk-lean') return {main:'暫停：請治療師檢查軀幹傾斜',en:'Paused: therapist check trunk lean'};
-      if(state.phase==='anchor') return {main:'保持坐姿，已選患側手臂入鏡',en:'Hold sitting position with the selected affected arm visible'};
-      if(state.phase==='capture-baseline') return {main:'患臂自然垂低並停住',en:'Hold the affected arm down and still'};
+      if(state.phase==='anchor') return {main:'保持坐姿，已選訓練側手臂入鏡',en:'Hold sitting position with the selected affected arm visible'};
+      if(state.phase==='capture-baseline') return {main:'手臂自然垂低並停住',en:'Hold the affected arm down and still'};
       if(state.phase==='await-start') return {main:'先到本回合起點 '+state.selectedStartDeg+'° 並停住',en:'First hold the '+state.selectedStartDeg+'° start'};
       if(state.phase==='target-hold' && state.holdInterrupted) return {main:'再抬高 · 保持',en:'Lift and hold again'};
       if(state.phase==='target-hold') return {main:'保持舉高',en:'Keep raised'};

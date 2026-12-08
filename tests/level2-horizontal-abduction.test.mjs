@@ -67,7 +67,7 @@ test('Level 2 exposes exactly one fail-closed tabletop horizontal-abduction game
   assert.match(html,/if\(level === '2'\) return themeId === 'bilateral'/);
   assert.match(html,/if\(level === '2'\)\{\s*return \['bilateral'\]/);
   assert.match(html,/level4SessionThemes:\['bilateral'\]/);
-  assert.match(html,/患臂桌面承托｜由中線向患側外滑，再返回/);
+  assert.match(html,/手臂桌面承托｜由中線向訓練側外滑，再返回/);
   assert.doesNotMatch(html,/level4SessionThemes:\[[^\]]*(mahjongwash|wipewindow|bowling|buspay)/);
 });
 

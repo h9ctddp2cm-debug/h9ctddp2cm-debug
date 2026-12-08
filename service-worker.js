@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v164-20261208-pause-rest";
+const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

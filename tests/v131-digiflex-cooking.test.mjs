@@ -35,7 +35,7 @@ test('v131 source wiring: task profile, routing, constants, calibration copy', (
   assert.match(src, /const off = sc <= d\.peak - riseNow \* frac \|\| sc <= d\.baseline \+ rise \* 0\.5;/);
   // calibration: relaxed hold vs squeeze on the exerciser
   // (v135: calibration is optional for this task; rows are labelled 可選)
-  assert.match(src, /hint\.textContent = '患手揸住握力器，成隻手入鏡。/);
+  assert.match(src, /hint\.textContent = '揸住握力器，成隻手入鏡。/);
   assert.match(src, /openCheck\.textContent = '○ 放鬆揸住握力器（可選）';/);
   assert.match(src, /function digiflexCalibRelaxedQualifies\(vals, value\)/);
   // no pose model for this task, no pose note

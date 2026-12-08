@@ -29,10 +29,10 @@ const BANNED = /[→（）()\[\]【】°·]|治療師|患側|患手|相機|鏡�
 const hasEnglish = zh => localization.includes("'" + zh + "':'");
 
 test('release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v164-20261208-pause-rest";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v164-20261208-pause-rest";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v164-20261208-pause-rest"/);
-  assert.match(html, /perf v164/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v165-20261208-kind-wording";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v165-20261208-kind-wording"/);
+  assert.match(html, /perf v165/);
 });
 
 // ---- the start-line builder, run on its own with every setting combination ----
@@ -129,7 +129,7 @@ test('the other flow keeps its own wording', () => {
   assert.equal(sb.api.storySay('抬高手，攞購物車'), '抬高手，攞購物車');
   // the standard sentences are still in the source for that flow
   assert.ok(html.includes("'先張開手，輕輕合手拿起物件（不用大力握實）。移到相同目標，再張開手放下。'"));
-  assert.ok(html.includes("'攞住咗。移到患側外方放牌區停住，就會自動放低。'"));
+  assert.ok(html.includes("'攞住咗。移到外邊放牌區停住，就會自動放低。'"));
   assert.match(html, /speakCantonese\(research\.active \? text : plainHeldSpeech\(\)\);/);
   assert.match(html, /if\(!research\.active && state\.level !== '2'\) cantoneseMsg = '';/);
 });
