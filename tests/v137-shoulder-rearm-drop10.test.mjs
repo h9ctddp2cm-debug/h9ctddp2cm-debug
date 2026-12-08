@@ -172,8 +172,8 @@ test('index.html: public Level 3/4 prompts carry no degree figures; live readout
 test('v137 release markers', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(html, /const LEVEL_APP_BUILD = "v154-20261207-instant-ready-no-blame";/);
-  assert.match(html, /perf v154/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v154-20261207-instant-ready-no-blame";/);
-  assert.match(manifest, /v154-20261207-instant-ready-no-blame/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v155-20261208-play-choice-in-view";/);
+  assert.match(html, /perf v155/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v155-20261208-play-choice-in-view";/);
+  assert.match(manifest, /v155-20261208-play-choice-in-view/);
 });

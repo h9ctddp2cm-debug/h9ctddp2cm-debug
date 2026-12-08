@@ -243,9 +243,9 @@ test('A: the choice is a therapist setting, defaults to colour baskets, and exis
   assert.match(functionSource('isLaundryStory5Game'), /isLaundry5PlayChoice\(\)\s*&&\s*state\.laundry5Story/);
   // the Level 6 peg game is defined exactly as before
   assert.match(functionSource('isLaundryCarryStoryGame'), /isLaundryPegStoryGame\(\) \|\| isLaundryStory5Game\(\)/);
-  // card lives in the advanced (therapist) section
-  const adv = html.indexOf('進階設定（治療師用）'), card = html.indexOf('id="laundry5PlayCard"');
-  assert.ok(adv > 0 && card > adv, 'card is inside the advanced section');
+  // v155: the card sits on the settings page itself, above the advanced (therapist) section
+  const adv = html.indexOf('<details class="advanced-settings" id="advancedSettings"'), card = html.indexOf('id="laundry5PlayCard"');
+  assert.ok(card > 0 && card < adv, 'card is in view, not inside the advanced section');
   assert.match(html, /data-laundry5-play="colour"[\s\S]{0,200}>\s*衣物分類\s*</);   // v154: renamed by the therapist
   assert.match(html, /data-laundry5-play="story"[\s\S]{0,200}>\s*晾衫\s*</);   // v154: renamed by the therapist
 });
@@ -278,7 +278,7 @@ test('A: settings card shows only for Level 5 laundry and switches the rules pag
   assert.equal(r.defaultText, '衣物分類');
   assert.equal(r.storyText, '晾衫');
   assert.equal(r.storyState, true);
-  for (const line of ['洗衫晾衫', '揸拳頭，攞起件衫', '擺去着燈嗰度', '打開隻手，放低']) assert.ok(r.rules.includes(line), 'rules page shows: ' + line);
+  for (const line of ['晾衫', '揸拳頭，攞起件衫', '擺去着燈嗰度', '打開隻手，放低'])   // v155: the title is the name of the chosen play assert.ok(r.rules.includes(line), 'rules page shows: ' + line);
   assert.equal(r.backState, false);
   assert.equal(r.level5Flowers, false, 'hidden for another Level 5 game');
   assert.equal(r.level3Laundry, false, 'hidden for Level 3');
@@ -658,8 +658,8 @@ test('E: flowers — a fist resting at the pot does not lift a flower; a fist re
 test('v152 release markers', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v154-20261207-instant-ready-no-blame";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v154-20261207-instant-ready-no-blame";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v154-20261207-instant-ready-no-blame"/);
-  assert.match(html, /perf v154 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v155-20261208-play-choice-in-view";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v155-20261208-play-choice-in-view";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v155-20261208-play-choice-in-view"/);
+  assert.match(html, /perf v155 {2}/);
 });

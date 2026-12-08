@@ -34,10 +34,10 @@ const advanced = setup.slice(setup.indexOf('<details class="advanced-settings" i
 const beforeAdvanced = setup.slice(0, setup.indexOf('<details class="advanced-settings" id="advancedSettings"'));
 
 test('v143 release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v154-20261207-instant-ready-no-blame";/);
-  assert.match(manifest, /index\.html\?build=v154-20261207-instant-ready-no-blame/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v154-20261207-instant-ready-no-blame";/);
-  assert.match(html, /perf v154 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v155-20261208-play-choice-in-view";/);
+  assert.match(manifest, /index\.html\?build=v155-20261208-play-choice-in-view/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v155-20261208-play-choice-in-view";/);
+  assert.match(html, /perf v155 {2}/);
 });
 
 test('game time defaults to the longest choice; the shorter ones stay available', () => {
@@ -48,11 +48,14 @@ test('game time defaults to the longest choice; the shorter ones stay available'
   assert.match(setup, /id="preview-duration">15 分鐘</);
 });
 
-test('setup page: only the affected side, the target angle and the game time sit outside the advanced section', () => {
+test('setup page: the affected side, the target angle, the game time and (v155) the two play choices sit outside the advanced section', () => {
   assert.match(beforeAdvanced, /<div class="card simple-card" data-accordion="affected-side">/);
   assert.match(beforeAdvanced, /<div class="card simple-card" id="shoulderTargetCard"/);
   assert.match(beforeAdvanced, /<div class="card simple-card" id="durationCard" data-accordion="duration">/);
-  assert.equal((beforeAdvanced.match(/<div class="card /g) || []).length, 3);
+  // v155: the play choice for Level 5 dim sum / laundry and Level 6 chopsticks is in view too (hidden for every other game)
+  assert.match(beforeAdvanced, /<div class="card simple-card" id="laundry5PlayCard" data-accordion="laundry5-play" hidden>/);
+  assert.match(beforeAdvanced, /<div class="card simple-card" id="dimsumServeCard" data-accordion="dimsum-serve" hidden>/);
+  assert.equal((beforeAdvanced.match(/<div class="card /g) || []).length, 5);
   assert.ok(beforeAdvanced.includes('id="durationOptions"'), 'game time is chosen on the page itself');
   assert.doesNotMatch(beforeAdvanced, /handCheckBlock/);
   for(const id of ['sceneOptionSlot', 'shoulderExerciseModeCard', 'handCheckBlock', 'laundryDifficultyCard', 'fridgeDifficultyCard',

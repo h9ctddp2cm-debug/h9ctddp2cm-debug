@@ -174,7 +174,8 @@ test('activity card, load-size bar and result line describe the new play', () =>
   assert.match(html, /shoulderTitle:'洗衫晾衫'/);
   assert.match(html, /shoulderGoal:'洗衫、晾衫、摺衫、入衣櫃，每舉一下做一件'/);
   // v152: Level 5 「洗衫晾衫」 uses the same title; the Level 3/4 rule is unchanged
-  assert.match(html, /function themeShownTitle\(th\)\{[\s\S]{0,260}return \(isShoulderFlexionLevel\(\)&&!research\.active&&th&&th\.shoulderTitle\)\|\|\(th\?th\.title:''\);\s*\}/);
+  // v155: Level 5 has its own heading names ahead of that rule
+  assert.match(html, /function themeShownTitle\(th\)\{[\s\S]{0,700}return \(isShoulderFlexionLevel\(\)&&!research\.active&&th&&th\.shoulderTitle\)\|\|\(th\?th\.title:''\);\s*\}/);
   assert.match(html, /if\(id==='laundry'&&\(state\.level==='3'\|\|state\.level==='4'\)&&!research\.active\)\{/);
   assert.match(html, /data-laundry-load="'\+k\+'"/);
   assert.match(html, /const laundryLine=\(isLaundryStoryTheme\(\)\|\|isLaundryCarryStoryGame\(\)\)\?laundryStorySummaryText\(\):'';/);
@@ -225,8 +226,8 @@ test('other Level 3/4 scenes and the Level 5/6 laundry games are not rerouted', 
 test('release markers are v139', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(html, /const LEVEL_APP_BUILD = "v154-20261207-instant-ready-no-blame";/);
-  assert.match(html, /perf v154/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v154-20261207-instant-ready-no-blame";/);
-  assert.match(manifest, /v154-20261207-instant-ready-no-blame/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v155-20261208-play-choice-in-view";/);
+  assert.match(html, /perf v155/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v155-20261208-play-choice-in-view";/);
+  assert.match(manifest, /v155-20261208-play-choice-in-view/);
 });

@@ -1899,6 +1899,35 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       <figcaption id="level4ScenarioDemoCaption">動作示範</figcaption>
     </figure>
 
+    <!-- v155：揀邊個玩法直接擺喺設定頁最頂（之前收埋喺「進階設定」入面，搵唔到） -->
+    <div class="card simple-card" id="laundry5PlayCard" data-accordion="laundry5-play" hidden>
+      <h2><span>洗衫</span>
+        <span class="selected-preview" id="preview-laundry5-play">衣物分類</span></h2>
+      <div class="card-body">
+        <div class="option-row" id="laundry5PlayOptions">
+          <button class="option-btn" type="button" data-laundry5-play="story">
+            晾衫
+          </button>
+          <button class="option-btn selected" type="button" data-laundry5-play="colour">
+            衣物分類
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="card simple-card" id="dimsumServeCard" data-accordion="dimsum-serve" hidden>
+      <h2><span>點心</span>
+        <span class="selected-preview" id="preview-dimsum-serve">點心分類</span></h2>
+      <div class="card-body">
+        <div class="option-row" id="dimsumServeOptions">
+          <button class="option-btn" type="button" data-dimsum-serve="teahouse">
+            <span id="dimsumServeTeahouseName">飲茶</span>
+          </button>
+          <button class="option-btn selected" type="button" data-dimsum-serve="classic">
+            <span id="dimsumServeClassicName">點心分類</span>
+          </button>
+        </div>
+      </div>
+    </div>
     <div class="card simple-card" data-accordion="affected-side">
       <h2><span>患側方向</span><span class="selected-preview" id="preview-affected-side">請選擇</span></h2>
       <div class="card-body">
@@ -1992,34 +2021,6 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           <button class="option-btn" type="button" data-laundry-difficulty="sort">
             分類四架
             <small>進階四：上衣、褲、裙、內衣襪各一個架</small>
-          </button>
-        </div>
-      </div>
-    </div>
-    <div class="card collapsible collapsed" id="laundry5PlayCard" data-accordion="laundry5-play" hidden>
-      <h2><span>洗衫</span>
-        <span class="selected-preview" id="preview-laundry5-play">衣物分類</span></h2>
-      <div class="card-body">
-        <div class="option-row" id="laundry5PlayOptions">
-          <button class="option-btn" type="button" data-laundry5-play="story">
-            晾衫
-          </button>
-          <button class="option-btn selected" type="button" data-laundry5-play="colour">
-            衣物分類
-          </button>
-        </div>
-      </div>
-    </div>
-    <div class="card collapsible collapsed" id="dimsumServeCard" data-accordion="dimsum-serve" hidden>
-      <h2><span>點心</span>
-        <span class="selected-preview" id="preview-dimsum-serve">點心分類</span></h2>
-      <div class="card-body">
-        <div class="option-row" id="dimsumServeOptions">
-          <button class="option-btn" type="button" data-dimsum-serve="teahouse">
-            <span id="dimsumServeTeahouseName">飲茶</span>
-          </button>
-          <button class="option-btn selected" type="button" data-dimsum-serve="classic">
-            <span id="dimsumServeClassicName">點心分類</span>
           </button>
         </div>
       </div>
@@ -11753,7 +11754,7 @@ function updateRulesForActivity(){
   if(state.level !== '2'){
     // v146：公開版 Level 3–6 一律用短句口語；畫面大字同讀出嚟嘅一樣
     const rulesPlain = document.getElementById('rulesContent');
-    if(rulesPlain) rulesPlain.innerHTML = plainRulesHtml(themeShownTitle(th));
+    if(rulesPlain) rulesPlain.innerHTML = plainRulesHtml(themePlayTitle(th));
     window.__CURRENT_RULES_CANTONESE = plainStartSpeech();
     return;
   }
@@ -16737,6 +16738,14 @@ function drawPegHolding(ctx, x, y, r, itemDrawer){
 /* ==================== 活動主題註冊表 ==================== */
 const LEVEL_VERB = { '2':'桌面承托慢慢移動', '3':'肩屈曲 30–60°', '4':'肩屈曲 60° 或以上', '5':'輕輕合手拿起', '67':'輕輕捏起' };
 const LEVEL_ACTION = { '2':'桌面承托訓練', '3':'患側肩屈曲 30–60°', '4':'患側肩屈曲 60° 或以上', '5':'患手握放練習', '67':'患手三點捏握功能任務' };
+// v155：規則頁同成績頁寫返揀咗嗰個玩法個名（同設定頁個掣一樣）
+function themePlayTitle(th){
+  if(th&&state.level==='5'&&!research.active){
+    if(th.id==='dimsum') return state.dimsumServe===true?'飲茶':'點心分類';
+    if(th.id==='laundry') return state.laundry5Story===true?'晾衫':'衣物分類';
+  }
+  return themeShownTitle(th);
+}
 const BASE_THEME = {
   verbFor(level){ return LEVEL_VERB[level] || LEVEL_VERB['4']; },
   actionLabelFor(level){ return LEVEL_ACTION[level] || LEVEL_ACTION['4']; },
@@ -16744,6 +16753,11 @@ const BASE_THEME = {
 function mkTheme(def){ return Object.assign(Object.create(BASE_THEME), def); }
 // v139：同一個主題喺 Level 3/4 可以有自己嘅名（例如「衣物分類」→「洗衫晾衫」）
 function themeShownTitle(th){
+  // v155 Level 5：格仔同設定頁嘅大標題叫「點心」「洗衫」，入面先揀「飲茶／點心分類」「晾衫／衣物分類」
+  if(th&&state.level==='5'&&!research.active){
+    if(th.id==='dimsum') return '點心';
+    if(th.id==='laundry') return '洗衫';
+  }
   if(th&&th.id==='laundry'&&th.shoulderTitle&&typeof isLaundryStory5Game==='function'&&isLaundryStory5Game()) return th.shoulderTitle;   // v152 Level 5「洗衫晾衫」
   return (isShoulderFlexionLevel()&&!research.active&&th&&th.shoulderTitle)||(th?th.title:'');
 }
@@ -19678,7 +19692,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v154  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v155  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -23126,7 +23140,7 @@ function endGame(endReason){
   if(rc) rc.textContent = research.active
     ? research.participantId + ' · Session ' + research.sessionNo + ' · ' +
       pilotScenarioName(research.scenarioId) + ' · ' + researchTrackName(research.dualTaskLevel) + ' · ' + currentLevel().tag
-    : currentLevel().tag + ' · ' + (window.YCHLanguage ? window.YCHLanguage.text(themeShownTitle(getTheme())) : themeShownTitle(getTheme()));
+    : currentLevel().tag + ' · ' + (window.YCHLanguage ? window.YCHLanguage.text(themePlayTitle(getTheme())) : themePlayTitle(getTheme()));
   document.getElementById('resScore').textContent = score;
   document.getElementById('resCorrect').textContent = correctCount;
   document.getElementById('resGrabs').textContent = level2Result ? correctCount : grabCount;
@@ -30221,7 +30235,7 @@ window.__qa = {
     updateRulesForActivity();
     if(opts.show) showScreen('rules');
     const el = document.getElementById('rulesContent');
-    return { title: themeShownTitle(getTheme()), rules: Array.from(el.children).map(c=>c.textContent.trim()), tts: window.__CURRENT_RULES_CANTONESE || '' };
+    return { title: themePlayTitle(getTheme()), rules: Array.from(el.children).map(c=>c.textContent.trim()), tts: window.__CURRENT_RULES_CANTONESE || '' };
   },
   level4SessionThemes(){ return [...state.level4SessionThemes]; },
   setLevel4SessionThemes(){
@@ -31409,7 +31423,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v154-20261207-instant-ready-no-blame";
+  const LEVEL_APP_BUILD = "v155-20261208-play-choice-in-view";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

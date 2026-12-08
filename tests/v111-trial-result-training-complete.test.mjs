@@ -21,7 +21,9 @@ test('result context never mentions recording or therapist alerts in trial mode'
   assert.doesNotMatch(html, /no recording or therapist alerts/);
   // trial and training now share the level tag + theme title context line
   // v139: the title goes through themeShownTitle() so Level 3/4 can show a scene-specific name (洗衫晾衫)
-  assert.match(html, /: currentLevel\(\)\.tag \+ ' · ' \+ \(window\.YCHLanguage \? window\.YCHLanguage\.text\(themeShownTitle\(getTheme\(\)\)\) : themeShownTitle\(getTheme\(\)\)\);/);
+  // v155: themePlayTitle() names the play chosen at Level 5 and falls back to themeShownTitle()
+  assert.match(html, /: currentLevel\(\)\.tag \+ ' · ' \+ \(window\.YCHLanguage \? window\.YCHLanguage\.text\(themePlayTitle\(getTheme\(\)\)\) : themePlayTitle\(getTheme\(\)\)\);/);
+  assert.match(html, /function themePlayTitle\(th\)\{[\s\S]{0,400}return themeShownTitle\(th\);\s*\}/);
 });
 
 test('research-mode result context and mode buttons are untouched', () => {

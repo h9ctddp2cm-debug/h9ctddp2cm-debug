@@ -84,9 +84,9 @@ test('the tea house play is a choice: off at the start, only for Level 5 dim sum
   assert.match(functionSource('isTeaServeGame'), /return isDimsumServeChoice\(\)&&state\.dimsumServe===true;/);
   assert.match(functionSource('usesAdvancedThemeModule'), /if\(theme === state\.theme && isTeaServeGame\(\)\) return true;/);
   assert.match(html, /if\(isTeaServeGame\(\)\) advCurrent = 'tea_serve';/);
-  // card lives in the advanced (therapist) section
-  const adv = html.indexOf('進階設定（治療師用）'), card = html.indexOf('id="dimsumServeCard"');
-  assert.ok(adv > 0 && card > adv, 'card is inside the advanced section');
+  // v155: the card sits on the settings page itself, above the advanced (therapist) section
+  const adv = html.indexOf('<details class="advanced-settings" id="advancedSettings"'), card = html.indexOf('id="dimsumServeCard"');
+  assert.ok(card > 0 && card < adv, 'card is in view, not inside the advanced section');
   assert.match(html, /data-dimsum-serve="classic"[\s\S]{0,120}>點心分類</);   // v154: names from the therapist (Level 6: 飲茶 / 夾點心)
   assert.match(html, /data-dimsum-serve="teahouse"[\s\S]{0,120}飲茶/);
 });
@@ -603,8 +603,8 @@ test('Level 6 counts pieces, not baskets', () => {
 test('v153 release markers', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v154-20261207-instant-ready-no-blame";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v154-20261207-instant-ready-no-blame";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v154-20261207-instant-ready-no-blame"/);
-  assert.match(html, /perf v154 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v155-20261208-play-choice-in-view";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v155-20261208-play-choice-in-view";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v155-20261208-play-choice-in-view"/);
+  assert.match(html, /perf v155 {2}/);
 });

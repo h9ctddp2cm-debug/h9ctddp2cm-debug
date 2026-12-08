@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v154-20261207-instant-ready-no-blame";
+const CACHE_VERSION = "fthue-rehab-v155-20261208-play-choice-in-view";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");
