@@ -3,7 +3,7 @@
   "short_name": "FTHUE 復康",
   "description": "治療師監督下使用的中風上肢復康試玩、訓練及研究工具。",
   "lang": "zh-Hant",
-  "start_url": "./index.html?build=v166-20261208-written-chinese",
+  "start_url": "./index.html?build=v167-20261209-level6-gep-voice",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

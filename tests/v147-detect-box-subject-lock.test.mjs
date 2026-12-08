@@ -27,10 +27,10 @@ const require = createRequire(import.meta.url);
 const api = require(path.join(root, 'shoulder-flexion-controller.js'));
 
 test('release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v166-20261208-written-chinese";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v166-20261208-written-chinese"/);
-  assert.match(html, /perf v166/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v167-20261209-level6-gep-voice";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v167-20261209-level6-gep-voice";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v167-20261209-level6-gep-voice"/);
+  assert.match(html, /perf v167/);
 });
 
 test('detection thresholds and frame pacing are untouched', () => {
@@ -452,7 +452,7 @@ test('the switch survives a reload, and ?perf=1 still shows the detailed box', a
       q.startGame({ level: '3', theme: 'bowlinglane', duration: 600, affectedSide: 'right', shoulderTargetDeg: 30, dwellMs: 0 });
       return { tick: q.speedDisplay.tick(), pose: q.speedDisplay.poseDelegate(), cam: q.detectBox.camera() };
     });
-    assert.match(r.tick.text, /^perf v166 {2}/);
+    assert.match(r.tick.text, /^perf v167 {2}/);
     assert.match(r.tick.text, /姿勢模型/);
     assert.match(r.tick.text, /偵測框 .*主角鎖定 .*路人拒絕 \d+/);
     assert.equal(r.pose, 'CPU');

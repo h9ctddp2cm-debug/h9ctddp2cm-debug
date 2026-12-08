@@ -11751,6 +11751,7 @@ const PLAIN_SHOULDER_DO = {
 const PLAIN_TAIL = '慢慢嚟，唔使急';
 // v148 動作動詞集中寫喺呢度：真機試聽讀音唔啱，可以一次過換
 const PLAIN_VERB_PINCH_HOLD = '捏住';       // 三隻手指、衣夾：手到物件上面
+const PLAIN_VERB_PINCH_HOLD_SPOKEN = '夾住';   // v167：讀出嚟就講「夾住」（錄好嘅聲，gep6）；畫面字照舊
 const PLAIN_VERB_PINCH_UP = '捏起';         // 三隻手指攞起
 const PLAIN_VERB_CHOPSTICK_HOLD = '夾住';   // 筷子：手到點心上面
 const PLAIN_VERB_CHOPSTICK_HOLD_TURNS = ['夾住','夾實'];   // v159 治療師指示：呢兩句輪流出（每次只講一句）
@@ -20036,7 +20037,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v166  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v167  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -21834,6 +21835,7 @@ function publicPatientVoiceTarget(item,zones){
     || (isLaundryRackGame()?list.find(z=>z.type==='laundry_rack'):null)
     || null;
 }
+function publicVoiceInEnglish(){ return !!(window.YCHLanguage && window.YCHLanguage.isEnglish()); }
 function publicPatientVoiceSay(phase,itemId,silent=false){
   const phrase=publicPatientVoicePhrase(phase);
   if(!phrase) return '';
@@ -21849,9 +21851,13 @@ function publicPatientVoiceSay(phase,itemId,silent=false){
   // v159：筷子嗰句「夾住」同「夾實」輪流出——真係講出口先至轉下一句
   let say=phrase;
   if(!silent&&phrase===PLAIN_VERB_CHOPSTICK_HOLD) say=PLAIN_VERB_CHOPSTICK_HOLD_TURNS[publicPatientVoiceGuide.holdTurn++%PLAIN_VERB_CHOPSTICK_HOLD_TURNS.length];
-  // v160：衣夾——平時「捏住」，每第三次改講「揸實」
-  else if(!silent&&phase==='contact'&&phrase===PLAIN_VERB_PINCH_HOLD&&isLevel6Peg()
-      &&(++publicPatientVoiceGuide.pegTurn)%PLAIN_VERB_PEG_HOLD_EVERY===0) say=PLAIN_VERB_PEG_HOLD_SOMETIMES;
+  // v160：衣夾每第三次改講「揸實」
+  // v167 治療師指示：Level 6 全部遊戲掂到物件嗰句，都用錄好嘅聲講「夾住」（gep6），唔再由裝置把聲讀「捏住」。
+  //   只係讀出嚟嗰句轉咗：畫面字、偵測、計分冇改；筷子照舊「夾住／夾實」輪流；英文版照舊。
+  else if(!silent&&phase==='contact'&&phrase===PLAIN_VERB_PINCH_HOLD){
+    if(isLevel6Peg()&&(++publicPatientVoiceGuide.pegTurn)%PLAIN_VERB_PEG_HOLD_EVERY===0) say=PLAIN_VERB_PEG_HOLD_SOMETIMES;
+    else if(!publicVoiceInEnglish()) say=PLAIN_VERB_PINCH_HOLD_SPOKEN;
+  }
   publicPatientVoiceGuide.lastPhrase=say;
   if(!silent) speakCantonese(say,{rate:.80});
   return say;
@@ -31841,7 +31847,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v166-20261208-written-chinese";
+  const LEVEL_APP_BUILD = "v167-20261209-level6-gep-voice";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

@@ -81,10 +81,10 @@ async function startTea(page, level){
 }
 
 test('v159 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v166-20261208-written-chinese";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v166-20261208-written-chinese"'));
-  assert.ok(html.includes('perf v166'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v167-20261209-level6-gep-voice";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v167-20261209-level6-gep-voice";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v167-20261209-level6-gep-voice"'));
+  assert.ok(html.includes('perf v167'));
 });
 
 /* ---------------- the put-down circle ---------------- */
@@ -215,7 +215,7 @@ function voiceGuide(phraseFor){
   const sandbox = { Math, Number, String, Set, said, clock: { t: 0 }, phraseFor };
   vm.createContext(sandbox);
   vm.runInContext(
-    "const PLAIN_VERB_CHOPSTICK_HOLD = '夾住', PLAIN_VERB_PINCH_HOLD = '捏住';\n"
+    "const PLAIN_VERB_CHOPSTICK_HOLD = '夾住', PLAIN_VERB_PINCH_HOLD = '捏住', PLAIN_VERB_PINCH_HOLD_SPOKEN = '夾住';\nfunction publicVoiceInEnglish(){ return false; }\n"
     + "const PLAIN_VERB_PEG_HOLD_SOMETIMES = '揸實', PLAIN_VERB_PEG_HOLD_EVERY = 3;\nfunction isLevel6Peg(){ return false; }\n"
     + html.match(/const PLAIN_VERB_CHOPSTICK_HOLD_TURNS = [^\n]*\n/)[0]
     + 'const PUBLIC_PATIENT_VOICE_COOLDOWN_MS = 2800;\n'
@@ -244,9 +244,9 @@ test('the chopsticks cue takes turns: 「夾住」, 「夾實」, 「夾住」 �
   assert.equal(v.guide.lastPhrase, '等一等');
 });
 
-test('fingers keep their own cue (the clothes peg: see v160)', () => {
+test('fingers do not take turns (the clothes peg: see v160; v167: they hear 「夾住」 too)', () => {
   const v = voiceGuide(() => '捏住');
-  assert.deepEqual([v.say('contact', 'a'), v.say('contact', 'b')], ['捏住', '捏住']);
+  assert.deepEqual([v.say('contact', 'a'), v.say('contact', 'b')], ['夾住', '夾住']);
   assert.equal(v.guide.holdTurn, 0);
   assert.ok(html.includes('isLevel6Chopsticks() ? PLAIN_VERB_CHOPSTICK_HOLD : PLAIN_VERB_PINCH_HOLD'));
 });

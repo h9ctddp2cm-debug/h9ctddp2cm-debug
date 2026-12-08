@@ -60,10 +60,10 @@ async function openPage(viewport){
 }
 
 test('v160 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v166-20261208-written-chinese";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v166-20261208-written-chinese"'));
-  assert.ok(html.includes('perf v166'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v167-20261209-level6-gep-voice";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v167-20261209-level6-gep-voice";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v167-20261209-level6-gep-voice"'));
+  assert.ok(html.includes('perf v167'));
 });
 
 /* ---------------- 1. supermarket circles ---------------- */
@@ -200,7 +200,7 @@ function voiceGuide(phraseFor, peg){
   const sandbox = { Math, Number, String, Set, said, clock: { t: 0 }, phraseFor, peg };
   vm.createContext(sandbox);
   vm.runInContext(
-    "const PLAIN_VERB_CHOPSTICK_HOLD = '夾住', PLAIN_VERB_PINCH_HOLD = '捏住';\n"
+    "const PLAIN_VERB_CHOPSTICK_HOLD = '夾住', PLAIN_VERB_PINCH_HOLD = '捏住', PLAIN_VERB_PINCH_HOLD_SPOKEN = '夾住';\nfunction publicVoiceInEnglish(){ return false; }\n"
     + html.match(/const PLAIN_VERB_CHOPSTICK_HOLD_TURNS = [^\n]*\n/)[0]
     + html.match(/const PLAIN_VERB_PEG_HOLD_SOMETIMES = [^\n]*\n/)[0]
     + 'const PUBLIC_PATIENT_VOICE_COOLDOWN_MS = 2800;\n'
@@ -212,25 +212,25 @@ function voiceGuide(phraseFor, peg){
   return { said, say: (phase, id, silent) => { sandbox.clock.t += 3000; return sandbox.say(phase, id, silent); }, guide: sandbox.guide };
 }
 
-test('clothes peg: 「捏住」 as before, 「揸實」 every third time', () => {
+test('clothes peg: 「揸實」 every third time (v167: the other times it is 「夾住」)', () => {
   assert.ok(html.includes("const PLAIN_VERB_PEG_HOLD_SOMETIMES = '揸實', PLAIN_VERB_PEG_HOLD_EVERY = 3;"));
   const v = voiceGuide(phase => phase === 'contact' ? '捏住' : '等一等', true);
   const out = []; for (const id of 'abcdefg') out.push(v.say('contact', id));
-  assert.deepEqual(out, ['捏住', '捏住', '揸實', '捏住', '捏住', '揸實', '捏住']);
+  assert.deepEqual(out, ['夾住', '夾住', '揸實', '夾住', '夾住', '揸實', '夾住']);
   assert.deepEqual(v.said, out, 'one cue at a time');
   // the same piece is not told twice; a cue that is not said aloud does not use up a turn
   assert.equal(v.say('contact', 'g'), '');
   assert.equal(v.say('contact', 'h', true), '捏住');
-  assert.equal(v.say('contact', 'i'), '捏住');
+  assert.equal(v.say('contact', 'i'), '夾住');
   assert.equal(v.say('contact', 'j'), '揸實');
   // other peg cues are as before
   assert.equal(v.say('target', 'j'), '等一等');
 });
 
-test('bare fingers always hear 「捏住」; the chopsticks turns are untouched', () => {
+test('bare fingers never hear 「揸實」 (v167: they hear 「夾住」); the chopsticks turns are untouched', () => {
   const f = voiceGuide(() => '捏住', false);
   const out = []; for (const id of 'abcdef') out.push(f.say('contact', id));
-  assert.deepEqual(out, ['捏住', '捏住', '捏住', '捏住', '捏住', '捏住']);
+  assert.deepEqual(out, ['夾住', '夾住', '夾住', '夾住', '夾住', '夾住']);
   assert.equal(f.guide.pegTurn, 0);
   const c = voiceGuide(() => '夾住', false);
   assert.deepEqual([c.say('contact', 'a'), c.say('contact', 'b'), c.say('contact', 'c')], ['夾住', '夾實', '夾住']);

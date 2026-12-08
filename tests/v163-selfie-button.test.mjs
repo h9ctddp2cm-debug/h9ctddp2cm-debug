@@ -54,10 +54,10 @@ function load(st, opts = {}){
 }
 
 test('v163 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v166-20261208-written-chinese";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v166-20261208-written-chinese"'));
-  assert.ok(html.includes('perf v166'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v167-20261209-level6-gep-voice";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v167-20261209-level6-gep-voice";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v167-20261209-level6-gep-voice"'));
+  assert.ok(html.includes('perf v167'));
 });
 
 const SEE_YOURSELF = [

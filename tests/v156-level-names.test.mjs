@@ -21,10 +21,10 @@ const NAMES = [['小試牛刀', 'A First Taste of Skill'], ['大鵬展翅', 'The
 const SUBS = ['初現曙光，神功開竅', '舉高膊頭，生龍活虎', '揮灑自如，大開大合', '終極境界，彈指神通'];
 
 test('v156 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v166-20261208-written-chinese";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v166-20261208-written-chinese"'));
-  assert.ok(html.includes('perf v166'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v167-20261209-level6-gep-voice";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v167-20261209-level6-gep-voice";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v167-20261209-level6-gep-voice"'));
+  assert.ok(html.includes('perf v167'));
 });
 
 test('v156 source: Level 3 and Level 6 have the new names in Chinese and in English; Level 4 and Level 5 keep theirs', () => {

@@ -35,10 +35,10 @@ function lineConst(name){
 }
 
 test('release markers (current build)', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";/);
-  assert.match(manifest, /index\.html\?build=v166-20261208-written-chinese/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v166-20261208-written-chinese";/);
-  assert.match(html, /perf v166 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v167-20261209-level6-gep-voice";/);
+  assert.match(manifest, /index\.html\?build=v167-20261209-level6-gep-voice/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v167-20261209-level6-gep-voice";/);
+  assert.match(html, /perf v167 {2}/);
 });
 
 test('a new round starts only while the game runs and enough session time is left', () => {
