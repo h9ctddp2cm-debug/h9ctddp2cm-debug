@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v163-20261208-selfie-button";
+const CACHE_VERSION = "fthue-rehab-v164-20261208-pause-rest";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

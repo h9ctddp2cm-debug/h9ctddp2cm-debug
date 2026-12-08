@@ -668,7 +668,6 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
   display:flex; align-items:center; justify-content:center; gap:6px;
 }
 .game-control-btn:active{ transform:scale(.96); }
-.game-control-btn.pause-active{ background:#f5c451; border-color:#8b6500; color:#342600; }
 .game-control-btn.rest-btn{ background:#fff3d1; border-color:#8b6500; color:#5a4200; min-width:104px; font-size:22px; }
 .game-control-btn.stop-btn{ background:#ffe3de; border-color:#a1261b; color:#7d1a12; min-width:104px; font-size:22px; }
 .game-control-btn.therapist-btn{ background:#eef4ff; border-color:#2b4f8c; color:#1e3a68; font-size:15px; min-width:96px; }
@@ -2392,7 +2391,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <strong id="sessionRestTitle">休息</strong>
         <span id="sessionRestBody">放下雙手，放鬆肩膀。</span>
         <div class="session-rest-count" id="sessionRestCount">00:00</div>
-        <button type="button" id="btnSessionRestResume" data-testid="button-session-rest-resume" style="min-height:56px;padding:14px 22px;border:2px solid #fff;border-radius:12px;background:#fff;color:#0C3F35;font:900 19px/1.2 inherit;cursor:pointer;">患者已準備好，繼續訓練</button>
+        <button type="button" id="btnSessionRestResume" data-testid="button-session-rest-resume" style="min-height:56px;padding:14px 22px;border:2px solid #fff;border-radius:12px;background:#fff;color:#0C3F35;font-family:inherit;font-weight:900;font-size:clamp(19px,2.6vw,24px);line-height:1.2;cursor:pointer;">患者已準備好，繼續訓練</button>
       </div>
       <div class="safety-pause" id="safetyPauseOverlay" role="alertdialog" aria-live="assertive"
         data-testid="panel-safety-pause">
@@ -2450,9 +2449,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           data-testid="button-selfie-background" hidden>自拍</button>
         <button class="game-control-btn therapist-btn" id="btnCompObserve" aria-label="治療師代償觀察記錄"
           data-testid="button-compensation-observe">代償觀察</button>
-        <button class="game-control-btn" id="btnPause" aria-label="暫停遊戲">Ⅱ 暫停</button>
-        <button class="game-control-btn rest-btn" id="btnGameRest" aria-label="休息"
-          data-testid="button-game-rest">休息</button>
+        <button class="game-control-btn rest-btn" id="btnGameRest" aria-label="暫停或休息"
+          data-testid="button-game-rest">暫停／休息</button>
         <button class="game-control-btn stop-btn" id="btnGameStop" aria-label="停止這一節"
           data-testid="button-game-stop">停止</button>
       </div>
@@ -9292,8 +9290,12 @@ function startRest(){
   const body = document.getElementById('sessionRestBody');
   if(title) title.textContent = '休息';
   if(body) body.textContent = '放下雙手、放鬆肩膀。';
+  // v164：「暫停／休息」係一個掣。自己撳嘅休息冇倒數，個鐘收埋；暫停次數照舊記低。
+  const count = document.getElementById('sessionRestCount');
+  if(count) count.hidden = true;
   if(overlay) overlay.classList.add('show');
   safetyLog('rest_start', { rest_index: sessionSafety.restCount });
+  if(research.active){ research.pauseCount++; researchLog('pause', {}); }
 }
 function endRest(){
   if(!restPauseActive) return;
@@ -9306,8 +9308,11 @@ function endRest(){
       && pilotCurrentPhase() && pilotCurrentPhase().kind === 'rest')){
     overlay.classList.remove('show');
   }
+  const count = document.getElementById('sessionRestCount');
+  if(count) count.hidden = false;
   if(!safetyPauseActive) state.paused = false;
   safetyLog('rest_end', { rest_index: sessionSafety.restCount, rest_seconds: elapsed });
+  researchLog('resume', {});
 }
 window.startRest = startRest;
 window.endRest = endRest;
@@ -9659,6 +9664,8 @@ function resetSafetyRuntime(){
   closeStopConfirm();
   const restOverlay = document.getElementById('sessionRestOverlay');
   if(restOverlay) restOverlay.classList.remove('show');
+  const restCountEl = document.getElementById('sessionRestCount');
+  if(restCountEl) restCountEl.hidden = false;
   const alertEl = document.getElementById('compAlert');
   if(alertEl){ alertEl.style.display = 'none'; alertEl.textContent = ''; }
   const panel = document.getElementById('compPanel');
@@ -10028,6 +10035,7 @@ function pilotRenderPhaseHud(){
     document.getElementById('sessionRestTitle').textContent = t.restTitle;
     document.getElementById('sessionRestBody').textContent = t.restBody;
     document.getElementById('sessionRestCount').textContent = pilotFormatClock(research.phaseRemaining);
+    document.getElementById('sessionRestCount').hidden = false;
   }
 }
 /* ---- Standardised visual target monitoring task ----
@@ -13176,8 +13184,6 @@ function leaveCurrentGame(){
   document.querySelector('.game-stage')?.classList.remove('public-clean-hud');
   document.querySelector('.game-stage')?.classList.remove('patient-card-instruction');
   document.querySelector('.game-stage')?.classList.remove('patient-level5-instruction');
-  document.getElementById('btnPause').classList.remove('pause-active');
-  document.getElementById('btnPause').textContent = 'Ⅱ 暫停';
   if(wasResearch){
     research.active = false;
     showScreen('research');
@@ -13224,8 +13230,6 @@ function exitToLevelSelection(){
   document.querySelector('.game-stage')?.classList.remove('public-clean-hud');
   document.querySelector('.game-stage')?.classList.remove('patient-card-instruction');
   document.querySelector('.game-stage')?.classList.remove('patient-level5-instruction');
-  document.getElementById('btnPause').classList.remove('pause-active');
-  document.getElementById('btnPause').textContent = 'Ⅱ 暫停';
   document.getElementById('calibChecklist').classList.remove('active');
   research.active = false;
   state.sessionMode = movementRecordingApi.available ? 'training' : 'trial';
@@ -13240,17 +13244,6 @@ document.getElementById('btnSelfieBackground').addEventListener('click', ()=>{
   syncGameBackgroundMode();
 });
 
-document.getElementById('btnPause').addEventListener('click', ()=>{
-  state.paused = !state.paused;
-  if(research.active){
-    if(state.paused) research.pauseCount++;
-    researchLog(state.paused ? 'pause' : 'resume', {});
-  }
-  const pauseBtn = document.getElementById('btnPause');
-  pauseBtn.textContent = state.paused ? '▶ 繼續' : 'Ⅱ 暫停';
-  pauseBtn.classList.toggle('pause-active', state.paused);
-  pauseBtn.setAttribute('aria-label', state.paused ? '繼續遊戲' : '暫停遊戲');
-});
 /* PUBLIC_BUILD_REMOVE_START: research result export and return handlers */
 document.getElementById('btnDownloadResearch').addEventListener('click', downloadResearchCSV);
 document.getElementById('btnReturnSessionRecord').addEventListener('click', ()=>{
@@ -19073,8 +19066,6 @@ function initGame(){
      calibration, so a session started directly (or re-started) begins clean. */
   resetSessionSafety();
   resetSafetyRuntime();
-  document.getElementById('btnPause').textContent = 'Ⅱ 暫停';
-  document.getElementById('btnPause').classList.remove('pause-active');
   if(research.active){
     research.sessionStartedAtMs = nowMs();
     if(research.setupStartedAt){
@@ -20046,7 +20037,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v163  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v164  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -31851,7 +31842,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v163-20261208-selfie-button";
+  const LEVEL_APP_BUILD = "v164-20261208-pause-rest";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

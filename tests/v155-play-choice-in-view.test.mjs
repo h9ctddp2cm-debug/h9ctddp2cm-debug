@@ -30,10 +30,10 @@ function fnSource(name){
 }
 
 test('v155 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v163-20261208-selfie-button";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v163-20261208-selfie-button";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v163-20261208-selfie-button"'));
-  assert.ok(html.includes('perf v163'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v164-20261208-pause-rest";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v164-20261208-pause-rest";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v164-20261208-pause-rest"'));
+  assert.ok(html.includes('perf v164'));
 });
 
 test('v155 source: both play cards are on the settings page itself, above the advanced section, as plain cards', () => {

@@ -74,10 +74,10 @@ function load(opts = {}){
 }
 
 test('v162 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v163-20261208-selfie-button";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v163-20261208-selfie-button";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v163-20261208-selfie-button"'));
-  assert.ok(html.includes('perf v163'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v164-20261208-pause-rest";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v164-20261208-pause-rest";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v164-20261208-pause-rest"'));
+  assert.ok(html.includes('perf v164'));
 });
 
 test('the button is in the game screen, first in the top row; the choose-a-game page has no music switch', () => {
@@ -178,7 +178,7 @@ test('sound and one button only: nothing else changed', () => {
     'THEME_MUSIC_VOL = 0.45, THEME_MUSIC_DUCK = 0.35']){
     assert.ok(html.includes(keep), keep);
   }
-  for(const id of ['btnGameBack', 'btnSelfieBackground', 'btnPause', 'btnGameRest', 'btnGameStop']) assert.ok(html.includes('id="' + id + '"'), id);
+  for(const id of ['btnGameBack', 'btnSelfieBackground', 'btnGameRest', 'btnGameStop']) assert.ok(html.includes('id="' + id + '"'), id);
   assert.match(html, /numHands:\s*2/);
   assert.match(html, /runningMode:\s*"VIDEO"/);
 });
