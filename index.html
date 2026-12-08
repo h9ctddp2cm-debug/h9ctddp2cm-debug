@@ -672,6 +672,20 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 .game-control-btn.rest-btn{ background:#fff3d1; border-color:#8b6500; color:#5a4200; min-width:104px; font-size:22px; }
 .game-control-btn.stop-btn{ background:#ffe3de; border-color:#a1261b; color:#7d1a12; min-width:104px; font-size:22px; }
 .game-control-btn.therapist-btn{ background:#eef4ff; border-color:#2b4f8c; color:#1e3a68; font-size:15px; min-width:96px; }
+.game-control-btn.music-btn[hidden]{ display:none; }
+.game-control-btn.music-btn.music-off{ background:#eef0ef; border-color:#6b7773; color:#46524e; }
+.game-control-btn.music-btn .music-note{ position:relative; display:inline-block; font-size:1.25em; line-height:1; margin-right:.2em; }
+/* 關咗：音符上面有一條斜線（好似靜音標誌） */
+.game-control-btn.music-btn.music-off .music-note::after{ content:""; position:absolute; left:50%; top:50%; width:1.2em; height:.085em; margin:-.0425em 0 0 -.6em; border-radius:.05em; background:#b3261e; transform:rotate(-45deg); }
+/* 直向窄畫面（電話、平板直向）：只出 ♪，唔會逼爆呢行，亦唔會遮住左上角嘅牌 */
+@media (max-width:900px) and (orientation:portrait){
+  .game-control-btn.music-btn{ min-width:48px !important; padding:6px 4px; }
+  .game-control-btn.music-btn .music-word{ display:none; }
+  .game-control-btn.music-btn .music-note{ font-size:1.5em; margin-right:0; }
+}
+@media (max-width:430px){
+  .game-control-btn.music-btn{ min-width:40px !important; }
+}
 
 /* ---- 安全確認畫面（Level 3–6 共用） ---- */
 .safety-screen{ align-items:center; justify-content:flex-start; padding:22px 16px 40px; }
@@ -1881,7 +1895,6 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     </details>
     <div class="activity-grid" id="activityGrid"></div>
     <button class="xmas-season-btn" id="btnXmasSeason" type="button" data-testid="button-xmas-season" hidden>聖誕主題：開</button>
-    <button class="xmas-season-btn" id="btnThemeMusic" type="button" data-testid="button-theme-music">背景音樂：開</button>
     <button class="nav-back" id="btnBackToLevel">返回主頁</button>
   </div>
 
@@ -2429,6 +2442,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         </div>
       </div>
       <div class="game-controls">
+        <button class="game-control-btn music-btn" id="btnGameMusic" type="button" aria-label="背景音樂" aria-pressed="true"
+          data-testid="button-game-music" hidden><span class="music-note" aria-hidden="true">♪</span><span class="music-word">關音樂</span></button>
         <button class="game-control-btn" id="btnGameBack" aria-label="返回活動選擇">← 返回</button>
         <button class="game-control-btn" id="btnSelfieBackground" aria-label="切換至自拍背景"
           data-testid="button-selfie-background" hidden>自拍</button>
@@ -11273,7 +11288,6 @@ function renderActivityLibrary(){
     grid.appendChild(btn);
   });
   syncXmasSeasonButton();
-  syncThemeMusicButton();   // v161 背景音樂開關
 }
 // v149 季節掣：只喺有聖誕樹嘅 Level 出；一撳就開／關，喺呢部機記住
 function syncXmasSeasonButton(){
@@ -12575,8 +12589,9 @@ function cueVoicePlay(text, opts, rank){
    - 遊戲進行中先播；暫停、休息、完結即停，繼續玩就由停低嗰度接返落去。
    - 一次只載入一段（遊戲開始後先載入，唔阻開局）；一段播完停一停先播同一主題嘅下一段，唔會成日重複同一首。
    - 載入唔到就冇音樂，遊戲照玩（聖誕樹會用返原本嘅合成音樂）。
-   - 揀遊戲頁有「背景音樂：開／關」，喺呢部機記住。 */
-const THEME_MUSIC_STORAGE_KEY = 'fthue.themeMusic.v161';
+   - v162：每局一開始都有音樂（預設）；遊戲畫面右上有「關音樂／播音樂」掣，玩緊隨時撳。
+     揀遊戲頁冇掣、亦唔記住：關咗只關今局，下一局照樣有音樂。
+   - v162：節奏快嘅一組（保齡球／籃球）用八成音量，費事越玩越興奮、越心急。 */
 const THEME_MUSIC_VOL = 0.45, THEME_MUSIC_DUCK = 0.35, THEME_MUSIC_FADE_S = 0.12, THEME_MUSIC_STOP_S = 0.45;
 const THEME_MUSIC_GAP_MS = 2500, THEME_MUSIC_TICK_MS = 250, THEME_MUSIC_LOAD_TRIES = 2;
 const THEME_MUSIC_GROUPS = {
@@ -12587,6 +12602,7 @@ const THEME_MUSIC_GROUPS = {
   flower: ['flower_scene', 'flower_rain_1', 'spring', 'flower_rain_2'],
   home:   ['uke_smile', 'bossa', 'uke_pacific'],
 };
+const THEME_MUSIC_GROUP_VOL = { sport:0.8 };   // v162：快歌細聲啲（其餘 1）
 const THEME_MUSIC_BY_THEME = {
   xmastree:'xmas',
   bowlinglane:'sport', basketball:'sport', bowling:'sport',
@@ -12596,13 +12612,11 @@ const THEME_MUSIC_BY_THEME = {
   laundry:'home', peg_laundry:'home', fridge:'home', cooking:'home', cards:'home', tsuenwan:'home',
   wipewindow:'home', buspay:'home', bilateral:'home',
 };
-let themeMusic = { group:'', turn:{}, file:'', buffer:null, loading:'', fails:{}, item:null, offset:0, waitUntil:0, timer:0 };
-function themeMusicOn(){
-  try{ return localStorage.getItem(THEME_MUSIC_STORAGE_KEY)!=='off'; }catch(_e){ return true; }
-}
-function setThemeMusicOn(on){
-  try{ localStorage.setItem(THEME_MUSIC_STORAGE_KEY,on?'on':'off'); }catch(_e){}
-}
+let themeMusic = { group:'', turn:{}, file:'', buffer:null, loading:'', fails:{}, item:null, offset:0, waitUntil:0, timer:0, muted:false, label:'' };
+function themeMusicOn(){ return !themeMusic.muted; }
+function setThemeMusicOn(on){ themeMusic.muted = !on; }
+// 新一局：一定由「有音樂」開始
+function themeMusicFresh(){ themeMusic.muted = false; syncThemeMusicButton(); }
 function themeMusicFile(name){ return 'audio/bgm/' + name + '.mp3'; }
 function themeMusicGroup(){
   if(research.active) return '';
@@ -12683,7 +12697,8 @@ function themeMusicStart(actx){
   const gain = actx.createGain(); gain.gain.setValueAtTime(0, actx.currentTime);
   src.connect(gain); gain.connect(actx.destination);
   const from = Math.min(Math.max(0, themeMusic.offset), Math.max(0, buf.duration - 0.5));
-  const it = { src, gain, actx, startedAt:actx.currentTime, from, duration:buf.duration, level:-1, halted:false, file:themeMusic.file };
+  const it = { src, gain, actx, startedAt:actx.currentTime, from, duration:buf.duration, level:-1, halted:false, file:themeMusic.file,
+    vol:THEME_MUSIC_VOL * (THEME_MUSIC_GROUP_VOL[themeMusic.group] || 1) };
   src.onended = ()=>{
     if(it.halted || themeMusic.item !== it) return;
     themeMusic.item = null;                     // 自己播完：停一停，再播下一段
@@ -12700,10 +12715,11 @@ function themeMusicLevel(level){
   try{
     const t = it.actx.currentTime;
     it.gain.gain.cancelScheduledValues(t);
-    it.gain.gain.setTargetAtTime(THEME_MUSIC_VOL * level, t, THEME_MUSIC_FADE_S);
+    it.gain.gain.setTargetAtTime(it.vol * level, t, THEME_MUSIC_FADE_S);
   }catch(_e){}
 }
 function themeMusicTick(){
+  try{ syncThemeMusicButton(); }catch(_e){}
   try{
     if(!themeMusicWanted()){ if(themeMusic.item) themeMusicHalt(); return; }
     const group = themeMusicGroup();
@@ -12721,19 +12737,25 @@ function themeMusicTick(){
     themeMusicLevel(xmasBgSpeaking() ? THEME_MUSIC_DUCK : 1);
   }catch(_e){}
 }
+// 遊戲畫面嘅音樂掣：有音樂嗰陣寫「關音樂」，關咗就寫「播音樂」（撳落去會做嘅事）
 function syncThemeMusicButton(){
-  const b = document.getElementById('btnThemeMusic');
+  const b = document.getElementById('btnGameMusic');
   if(!b) return;
-  b.hidden = research.active;
-  const on = themeMusicOn();
-  b.textContent = dealText(on ? '背景音樂：開' : '背景音樂：關', on ? 'Background music: On' : 'Background music: Off');
-  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const show = !research.active && !!themeMusicGroup();
+  if(b.hidden === show) b.hidden = !show;
+  const on = themeMusicOn(), label = on ? dealText('關音樂','Stop music') : dealText('播音樂','Play music');
+  if(themeMusic.label !== label){
+    themeMusic.label = label;
+    const w = b.querySelector('.music-word');
+    if(w) w.textContent = label;
+    b.classList.toggle('music-off', !on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
   if(!b.dataset.bound){
     b.dataset.bound = '1';
     b.addEventListener('click', ()=>{
       setThemeMusicOn(!themeMusicOn());
-      if(!themeMusicOn()) themeMusicHalt();
-      syncThemeMusicButton();
+      themeMusicTick();
     });
   }
 }
@@ -19044,6 +19066,7 @@ function initGame(){
 
   state.running = true;
   state.paused = false;
+  try{ themeMusicFresh(); }catch(_e){}   // v162：每局一開始都有音樂
   trackPromptReset(true);
   /* Safety counters are per game session: reset here as well as on entering
      calibration, so a session started directly (or re-started) begins clean. */
@@ -20022,7 +20045,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v161  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v162  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -23393,7 +23416,7 @@ function roundRect(ctx, x, y, w, h, r){
 function endGame(endReason){
   const reason = endReason || 'time_up';
   try{ xmasBgStop(); }catch(_e){}
-  try{ themeMusicNext(); }catch(_e){}   // v161：完結即停，下一局由同一主題嘅下一段開始
+  try{ themeMusicNext(); themeMusicFresh(); }catch(_e){}   // v161：完結即停，下一局由同一主題嘅下一段開始；v162：關音樂只關今局
   try{ trackPromptReset(false); stepRepeatClear(); }catch(_e){}
   try{ recordHandDelegatePerformance(); }catch(_e){}
   if(typeof sessionSafety === 'object'){
@@ -31024,10 +31047,10 @@ window.__qa = {
   themeMusic:{
     // v161 QA：主題背景音樂狀態；tick() 即時行一次
     state(){ const it=themeMusic.item; return { on:themeMusicOn(), wanted:themeMusicWanted(), group:themeMusicGroup(), file:themeMusic.file, loading:themeMusic.loading,
-      playing:it?it.file:'', level:it?it.level:0, seconds:themeMusic.buffer?+themeMusic.buffer.duration.toFixed(1):0, offset:+themeMusic.offset.toFixed(2),
+      playing:it?it.file:'', level:it?it.level:0, vol:it?it.vol:0, seconds:themeMusic.buffer?+themeMusic.buffer.duration.toFixed(1):0, offset:+themeMusic.offset.toFixed(2),
       turn:Object.assign({},themeMusic.turn), fails:Object.assign({},themeMusic.fails), coversXmas:themeMusicCoversXmas(), synthOn:xmasBg.on }; },
     tick(){ themeMusicTick(); return window.__qa.themeMusic.state(); },
-    set(on){ setThemeMusicOn(!!on); syncThemeMusicButton(); themeMusicTick(); return window.__qa.themeMusic.state(); },
+    set(on){ setThemeMusicOn(!!on); themeMusicTick(); return window.__qa.themeMusic.state(); },
     next(){ themeMusicNext(); return window.__qa.themeMusic.state(); },
   },
   cueVoice:{
@@ -31810,7 +31833,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v161-20261208-theme-music";
+  const LEVEL_APP_BUILD = "v162-20261208-music-button";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

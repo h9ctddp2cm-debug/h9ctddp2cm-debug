@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 //     up from the same place afterwards. One part is loaded at a time, after the game has started.
 //   - If a file cannot be loaded the game simply has no music (the Christmas tree keeps its own
 //     built-in tune in that case).
-//   - One switch on the choose-a-game page: 「背景音樂：開／關」, remembered on the device.
+//   - v162: the switch moved into the game screen (see tests/v162-music-button.test.mjs).
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -57,7 +57,7 @@ function load(opts = {}){
     setInterval: () => 1, console,
   };
   vm.createContext(sandbox);
-  vm.runInContext(src + '\nthis.api={ THEME_MUSIC_VOL, THEME_MUSIC_DUCK, THEME_MUSIC_GROUPS, THEME_MUSIC_BY_THEME, THEME_MUSIC_GAP_MS, THEME_MUSIC_STORAGE_KEY,' +
+  vm.runInContext(src + '\nthis.api={ THEME_MUSIC_VOL, THEME_MUSIC_DUCK, THEME_MUSIC_GROUPS, THEME_MUSIC_BY_THEME, THEME_MUSIC_GAP_MS, THEME_MUSIC_GROUP_VOL, themeMusicFresh, syncThemeMusicButton,' +
     ' themeMusic, themeMusicTick, themeMusicWanted, themeMusicOn, setThemeMusicOn, themeMusicNext, themeMusicCoversXmas, themeMusicGroup };', sandbox);
   const settle = async () => { for(let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
   return { sandbox, api: sandbox.api, actx, sources, gains, fetched, store, settle,
@@ -65,10 +65,10 @@ function load(opts = {}){
 }
 
 test('v161 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v161-20261208-theme-music";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v161-20261208-theme-music";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v161-20261208-theme-music"'));
-  assert.ok(html.includes('perf v161'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v162-20261208-music-button";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v162-20261208-music-button";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v162-20261208-music-button"'));
+  assert.ok(html.includes('perf v162'));
 });
 
 test('every game on the choose-a-game pages has a music theme, and every theme has files that ship', () => {
@@ -173,7 +173,7 @@ test('a part that finishes is followed, after a short gap, by the next part for 
 
 test('the end of a game stops it; the next game starts with the next part; another game gets its own theme', async () => {
   const m = load(); await m.play();
-  assert.match(fnSource('endGame'), /try\{ themeMusicNext\(\); \}catch\(_e\)\{\}/);
+  assert.match(fnSource('endGame'), /try\{ themeMusicNext\(\); themeMusicFresh\(\); \}catch\(_e\)\{\}/);
   m.api.themeMusicNext(); m.sandbox.state.running = false; m.api.themeMusicTick();
   assert.ok(m.sources[0].stopped);
   m.sandbox.state.running = true; await m.play();
@@ -187,20 +187,19 @@ test('the end of a game stops it; the next game starts with the next part; anoth
   assert.ok(m.sources[2].stopped);
 });
 
-test('the switch: off means no music at all, and the choice is remembered', async () => {
+test('the switch: off means no music at all (v162: it sits in the game screen and is not remembered)', async () => {
   const m = load(); await m.play();
   assert.equal(m.api.themeMusicOn(), true, 'on unless somebody turned it off');
   m.api.setThemeMusicOn(false); m.api.themeMusicTick();
-  assert.equal(m.store[m.api.THEME_MUSIC_STORAGE_KEY], 'off');
+  assert.deepEqual(m.store, {}, 'nothing is saved on the device');
   assert.ok(m.sources[0].stopped);
   for(let i = 0; i < 5; i++) m.api.themeMusicTick();
   assert.equal(m.sources.length, 1);
   assert.equal(m.api.themeMusicCoversXmas(), true, 'the built-in Christmas tune is switched off with it');
   m.api.setThemeMusicOn(true); m.api.themeMusicTick();
   assert.equal(m.sources.length, 2);
-  assert.match(html, /<button class="xmas-season-btn" id="btnThemeMusic" type="button" data-testid="button-theme-music">背景音樂：開<\/button>/);
-  assert.match(fnSource('syncThemeMusicButton'), /'背景音樂：開' : '背景音樂：關', on \? 'Background music: On' : 'Background music: Off'/);
-  assert.match(fnSource('renderActivityLibrary'), /syncThemeMusicButton\(\);/);
+  assert.doesNotMatch(html, /btnThemeMusic|背景音樂：開/);
+  assert.match(html, /id="btnGameMusic"/);
 });
 
 test('files that cannot be loaded: no music, no error, and the game carries on', async () => {
