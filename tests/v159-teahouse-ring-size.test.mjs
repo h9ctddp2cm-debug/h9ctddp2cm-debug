@@ -81,10 +81,10 @@ async function startTea(page, level){
 }
 
 test('v159 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v159-20261208-teahouse-ring-size";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v159-20261208-teahouse-ring-size";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v159-20261208-teahouse-ring-size"'));
-  assert.ok(html.includes('perf v159'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v160-20261208-supermarket-ring-size";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v160-20261208-supermarket-ring-size";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v160-20261208-supermarket-ring-size"'));
+  assert.ok(html.includes('perf v160'));
 });
 
 /* ---------------- the put-down circle ---------------- */
@@ -215,10 +215,11 @@ function voiceGuide(phraseFor){
   const sandbox = { Math, Number, String, Set, said, clock: { t: 0 }, phraseFor };
   vm.createContext(sandbox);
   vm.runInContext(
-    "const PLAIN_VERB_CHOPSTICK_HOLD = '夾住';\n"
+    "const PLAIN_VERB_CHOPSTICK_HOLD = '夾住', PLAIN_VERB_PINCH_HOLD = '捏住';\n"
+    + "const PLAIN_VERB_PEG_HOLD_SOMETIMES = '揸實', PLAIN_VERB_PEG_HOLD_EVERY = 3;\nfunction isLevel6Peg(){ return false; }\n"
     + html.match(/const PLAIN_VERB_CHOPSTICK_HOLD_TURNS = [^\n]*\n/)[0]
     + 'const PUBLIC_PATIENT_VOICE_COOLDOWN_MS = 2800;\n'
-    + "const publicPatientVoiceGuide = { cycle:0, spoken:new Set(), lastSpokenAt:-Infinity, lastPhrase:'', holdTurn:0 };\n"
+    + "const publicPatientVoiceGuide = { cycle:0, spoken:new Set(), lastSpokenAt:-Infinity, lastPhrase:'', holdTurn:0, pegTurn:0 };\n"
     + 'function nowMs(){ return clock.t; }\nfunction publicPatientVoicePhrase(phase){ return phraseFor(phase); }\n'
     + 'function speakCantonese(text, opts){ said.push(text); }\n'
     + functionSource('publicPatientVoiceSay')
@@ -243,7 +244,7 @@ test('the chopsticks cue takes turns: 「夾住」, 「夾實」, 「夾住」 �
   assert.equal(v.guide.lastPhrase, '等一等');
 });
 
-test('fingers and the clothes peg keep their own cue', () => {
+test('fingers keep their own cue (the clothes peg: see v160)', () => {
   const v = voiceGuide(() => '捏住');
   assert.deepEqual([v.say('contact', 'a'), v.say('contact', 'b')], ['捏住', '捏住']);
   assert.equal(v.guide.holdTurn, 0);

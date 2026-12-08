@@ -586,6 +586,7 @@
     '捏起':'Pinch it',
     '夾住':'Hold it with the chopsticks',
     '夾實':'Hold it firmly with the chopsticks',
+    '揸實':'Squeeze it firmly',
     '鬆開筷子':'Release the chopsticks',
     '舉高隻手':'Lift your arm',
     '揸拳頭':'Make a fist',

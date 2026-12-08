@@ -29,10 +29,10 @@ const BANNED = /[→（）()\[\]【】°·]|治療師|患側|患手|相機|鏡�
 const hasEnglish = zh => localization.includes("'" + zh + "':'");
 
 test('release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v159-20261208-teahouse-ring-size";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v159-20261208-teahouse-ring-size";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v159-20261208-teahouse-ring-size"/);
-  assert.match(html, /perf v159/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v160-20261208-supermarket-ring-size";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v160-20261208-supermarket-ring-size";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v160-20261208-supermarket-ring-size"/);
+  assert.match(html, /perf v160/);
 });
 
 // ---- the start-line builder, run on its own with every setting combination ----

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v159-20261208-teahouse-ring-size";
+const CACHE_VERSION = "fthue-rehab-v160-20261208-supermarket-ring-size";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

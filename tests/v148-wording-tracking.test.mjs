@@ -47,10 +47,10 @@ function block(name){
 }
 
 test('release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v159-20261208-teahouse-ring-size";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v159-20261208-teahouse-ring-size";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v159-20261208-teahouse-ring-size"/);
-  assert.match(html, /perf v159 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v160-20261208-supermarket-ring-size";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v160-20261208-supermarket-ring-size";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v160-20261208-supermarket-ring-size"/);
+  assert.match(html, /perf v160 {2}/);
 });
 
 // ---------------------------------------------------------------- start lines

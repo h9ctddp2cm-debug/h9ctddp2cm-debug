@@ -3,7 +3,7 @@
   "short_name": "FTHUE 復康",
   "description": "治療師監督下使用的中風上肢復康試玩、訓練及研究工具。",
   "lang": "zh-Hant",
-  "start_url": "./index.html?build=v159-20261208-teahouse-ring-size",
+  "start_url": "./index.html?build=v160-20261208-supermarket-ring-size",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

@@ -48,10 +48,10 @@ const laundry = new Function([
 const ids = list => list.map(l => l.id);
 
 test('v142 release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v159-20261208-teahouse-ring-size";/);
-  assert.match(manifest, /index\.html\?build=v159-20261208-teahouse-ring-size/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v159-20261208-teahouse-ring-size";/);
-  assert.match(html, /perf v159 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v160-20261208-supermarket-ring-size";/);
+  assert.match(manifest, /index\.html\?build=v160-20261208-supermarket-ring-size/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v160-20261208-supermarket-ring-size";/);
+  assert.match(html, /perf v160 {2}/);
 });
 
 test('storyRoundPick walks through the pool round by round and wraps around', () => {
