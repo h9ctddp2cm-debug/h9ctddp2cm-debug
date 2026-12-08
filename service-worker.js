@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v155-20261208-play-choice-in-view";
+const CACHE_VERSION = "fthue-rehab-v156-20261208-level-names";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

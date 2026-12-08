@@ -1507,7 +1507,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <button class="level-select has-shoulder-demos" id="btnLevel3" data-level="3">
           <div class="level-copy">
             <span class="lv-tag">FTHUE Level 3</span>
-            <h3 class="kungfu">佛光初現</h3>
+            <h3 class="kungfu">旭日初升</h3>
             <p class="lv-kungfu-sub">初現曙光，神功開竅</p>
             <p class="lv-clinical">膊頭屈曲 30–60°</p>
           </div>
@@ -1623,7 +1623,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <button class="level-select" id="btnLevel67" data-level="67">
           <div class="level-copy">
             <span class="lv-tag">FTHUE Level 6</span>
-            <h3 class="kungfu">萬佛朝宗</h3>
+            <h3 class="kungfu">登峰造極</h3>
             <p class="lv-kungfu-sub">終極境界，彈指神通</p>
             <p class="lv-action">三指張開 → 輕捏拿起 → 移動 → 張開放下</p>
           </div>
@@ -19692,7 +19692,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v155  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v156  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -31423,7 +31423,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v155-20261208-play-choice-in-view";
+  const LEVEL_APP_BUILD = "v156-20261208-level-names";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 
