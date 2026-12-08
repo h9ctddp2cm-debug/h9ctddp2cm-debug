@@ -77,7 +77,7 @@ test('v135 e2e: Digi-Flex calibration is optional in public mode and the rows sa
   assert.equal(r.cooking.closeCheck, '○ 揸實握力器（可選）');
   assert.match(r.cooking.hint, /「偵測」打咗剔/);
   assert.equal(r.peg.optional, false);
-  assert.equal(r.peg.openCheck, '○ 鬆開衣夾');
+  assert.equal(r.peg.openCheck, '○ 放鬆');   // v158 wording
 });
 
 test('v135 e2e: uncalibrated start uses the default range (rise 0.04) and a modest slow squeeze still counts', async t => {

@@ -448,7 +448,7 @@ test('final FTHUE Level 2–7 movement wording is consistent', async (t) => {
     // v102：卡片 h3 改為港式神功名稱；臨床名稱移到 .lv-clinical（Level 2 卡片收埋但仍在 DOM）
     assert.deepEqual(copy.headings, [
       '桌面承托訓練',
-      '旭日初升',
+      '小試牛刀',
       '大鵬展翅',
       '如來神掌',
       '登峰造極',

@@ -35,7 +35,7 @@ test('v130 source wiring: idle reopen rule, gate, prompt and voice', () => {
   // (v140: not in cards / mahjong, where a squeezing hand resting on the item picks it up)
   assert.match(src, /\? \(\(level6AutoPlaceEnabled\(\) \|\| level6Strict\(\)\) && !advancedArmed && !level6QuickReadyEnabled\(\) \? '先打開隻手' : '捏住'\)/);
   // v157: on the hardest tier the same reminder is spoken too (auto placing is off there)
-  assert.match(src, /if\(phase === 'reopen'\) return level6AutoPlaceEnabled\(\) \? '打開隻手'\n\s*: \(level6Strict\(\) \? \(isLevel6Peg\(\) \? '鬆開衣夾' : \(isXmas6Game\(\) \? '鬆開' : '打開隻手'\)\) : ''\);/);
+  assert.match(src, /if\(phase === 'reopen'\) return level6AutoPlaceEnabled\(\) \? '打開隻手'\n\s*: \(level6Strict\(\) \? \(isLevel6Peg\(\) \? '放鬆' : \(isXmas6Game\(\) \? '鬆開' : '打開隻手'\)\) : ''\);/);
   assert.match(src, /if\(s\.touching&&isGrasping&&\(level6AutoPlaceEnabled\(\)\|\|level6Strict\(\)\)&&!level6QuickReadyEnabled\(\)\) return publicPatientVoiceSay\('reopen',itemId,!!s\.silent\);/);
   // peg / chopsticks / Level 5 excluded through level6AutoPlaceEnabled()
   assert.match(src, /function level6AutoPlaceEnabled\(\)\{\n(?:\s*if\(level6Strict\(\)\) return false;[^\n]*\n)?\s*return !research\.active && typeof isLevel6 === 'function' && isLevel6\(\)\n\s*&& isGraspStyleMode\(\) && !isLevel6RealToolTask\(\)/);

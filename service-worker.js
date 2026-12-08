@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v157-20261208-level6-difficulty";
+const CACHE_VERSION = "fthue-rehab-v158-20261208-peg-relax-wording";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

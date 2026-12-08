@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const loc = fs.readFileSync(path.join(root, 'localization.js'), 'utf8');
-const BUILD = 'v157-20261208-level6-difficulty';
+const BUILD = 'v158-20261208-peg-relax-wording';
 
 test('v102+ build markers are aligned across index, service worker and manifest', () => {
   const sw = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
@@ -16,7 +16,7 @@ test('v102+ build markers are aligned across index, service worker and manifest'
   assert.match(html, new RegExp(`LEVEL_APP_BUILD\\s*=\\s*['"]${BUILD}['"]`));
   assert.match(sw, new RegExp(`CACHE_VERSION\\s*=\\s*"fthue-rehab-${BUILD}"`));
   assert.match(manifest, new RegExp(`start_url[^\\n]*${BUILD}`));
-  assert.match(html, /perf v157 {2}/);
+  assert.match(html, /perf v158 {2}/);
 });
 
 test('landing title block: service title above and larger than the kung-fu brand line', () => {
@@ -45,7 +45,7 @@ test('Level 2 card is archived (hidden) but not deleted; Level 2 code paths rema
 
 test('Levels 3–6 cards carry kung-fu names, slogans and the clinical name', () => {
   const pairs = [
-    ['旭日初升', '初現曙光，神功開竅', '膊頭屈曲 30–60°'],
+    ['小試牛刀', '初現曙光，神功開竅', '膊頭屈曲 30–60°'],
     ['大鵬展翅', '舉高膊頭，生龍活虎', '膊頭屈曲 60° 或以上'],
     ['如來神掌', '揮灑自如，大開大合', null],
     ['登峰造極', '終極境界，彈指神通', null],
@@ -105,7 +105,7 @@ test('certificate.html exists, is linked from the landing page, and carries the 
     '仁濟醫院職業治療師', '鄧姑娘', '列印／儲存 PDF', 'img/cert/yan_chai_logo_full.png',
   ]) assert.ok(cert.includes(s), `certificate contains ${s}`);
   assert.doesNotMatch(cert, /10日完成證書|十日完成證書/);
-  assert.doesNotMatch(cert, /旭日初升|大鵬展翅|如來神掌|登峰造極/, 'no stage names on the certificate');
+  assert.doesNotMatch(cert, /小試牛刀|大鵬展翅|如來神掌|登峰造極/, 'no stage names on the certificate');
   assert.doesNotMatch(cert, /祝賀[^<]*<span class="line"/, 'no line after 祝賀');
   assert.doesNotMatch(cert, /\bresearch\b|\bpilot\b|研究/i);
   assert.match(cert, /@page\s*\{[^}]*size\s*:\s*A4 landscape/);

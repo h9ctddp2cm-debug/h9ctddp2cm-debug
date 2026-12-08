@@ -21,10 +21,10 @@ const has = s => src.includes(s);
 test('v157 markers', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v157-20261208-level6-difficulty";'));
-  assert.ok(has('const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v157-20261208-level6-difficulty"'));
-  assert.ok(has('perf v157'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v158-20261208-peg-relax-wording";'));
+  assert.ok(has('const LEVEL_APP_BUILD = "v158-20261208-peg-relax-wording";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v158-20261208-peg-relax-wording"'));
+  assert.ok(has('perf v158'));
 });
 
 test('v157 source: one setting, easy is the default and keeps every existing number', () => {
@@ -336,12 +336,12 @@ test('v157 e2e: the opening instructions — hard asks the patient to let go; ea
     '三隻手指，捏起枝花|擺去花瓶|打開隻手，放低',
     '睇上面要邊隻花|三隻手指，捏起張牌|擺去放牌區，打開隻手',
     '揀一組牌|三隻手指，捏起佢|擺去放牌區，打開隻手',
-    '隻手去着燈嗰度|捏住衣夾，攞起件衫|擺到目的地，鬆開衣夾',
-    '捏住衣夾，攞起件衫|舉高，擺去衫架|鬆開衣夾，就掛好',
+    '隻手去着燈嗰度|捏住衣夾，攞起件衫|擺到目的地，放鬆',
+    '捏住衣夾，攞起件衫|舉高，擺去衫架|放鬆，就掛好',
     '捏住，攞燈飾|鬆開，掛燈飾',
   ]);
   assert.ok(!r.hard.slice(0, 6).some(x => x.includes('等一等')), 'no wait-a-moment line on hard');
   assert.deepEqual(r.hard.slice(6), r.easy.slice(6), 'egg fried rice and chopstick dim sum read the same on every tier');
   const loc = readFileSync(new URL('../localization.js', import.meta.url), 'utf8');
-  for(const line of ['擺到目的地，鬆開衣夾', '鬆開衣夾，就掛好', '捏住，攞燈飾', '鬆開，掛燈飾']) assert.ok(loc.includes("'" + line + "':"), line + ' has an English line');
+  for(const line of ['擺到目的地，放鬆', '放鬆，就掛好', '捏住，攞燈飾', '鬆開，掛燈飾']) assert.ok(loc.includes("'" + line + "':"), line + ' has an English line');
 });

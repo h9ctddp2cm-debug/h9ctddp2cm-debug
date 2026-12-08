@@ -1507,7 +1507,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <button class="level-select has-shoulder-demos" id="btnLevel3" data-level="3">
           <div class="level-copy">
             <span class="lv-tag">FTHUE Level 3</span>
-            <h3 class="kungfu">旭日初升</h3>
+            <h3 class="kungfu">小試牛刀</h3>
             <p class="lv-kungfu-sub">初現曙光，神功開竅</p>
             <p class="lv-clinical">膊頭屈曲 30–60°</p>
           </div>
@@ -3285,7 +3285,7 @@ function level6ToolWords(){
   // v150 聖誕樹：手上嘅工具由治療師揀（網頁唔識別實體工具），所以只講動作
   if(state.level6Task === 'xmastree') return { noun:'', open:'鬆開', close:'捏住', holding:'復康夾或者手指練習器' };
   return state.level6Task === 'peg'
-    ? { noun:'衣夾', open:'鬆開', close:'揸實' }
+    ? { noun:'衣夾', open:'放鬆', close:'揸實', openFull:'放鬆' }   // v158：治療師要求「鬆開衣夾」改做「放鬆」
     : { noun:'筷子', open:'揸開', close:'合埋' };
 }
 function affectedDirectionLabel(){
@@ -10569,8 +10569,8 @@ const LEVEL6_TASKS = {
     id:'peg', theme:'peg_laundry',
     gameType:'pinch',
     label:'衣夾晾衫', labelEn:'Cloth-Peg Laundry',
-    hint:'患手揸住真衣夾。捏住衣夾攞起衣物，舉高移到晾衫架等一等，就會自動掛上（放鬆衣夾亦可放下）；返到衫籃先鬆開衣夾再攞下一件',
-    actionCue:'鬆開衣夾 → 捏住衣夾攞起 → 舉高到衣架 → 等一等自動掛上',
+    hint:'患手揸住真衣夾。捏住衣夾攞起衣物，舉高移到晾衫架等一等，就會自動掛上（放鬆衣夾亦可放下）；返到衫籃先放鬆再攞下一件',
+    actionCue:'放鬆 → 捏住衣夾攞起 → 舉高到衣架 → 等一等自動掛上',
   },
   cards:{
     id:'cards', theme:'cards',
@@ -11580,6 +11580,7 @@ async function enterCalibrationFlow(){
   // Unlock AudioContext on first interaction (Safari).
   try{ const c = getAudioCtx(); if(c.state === 'suspended') await c.resume(); }catch(e){}
   try{ praiseVoicePreload(); }catch(e){}   // v150 讚好人聲：開始校準嗰陣預先載入
+  try{ cueVoicePreload(); }catch(e){}      // v158 指示短句人聲（「夾住」）
   let trackingModelReady = false;
   if(isGrossTabletop() && !isLevel6ToolGestureTask()){
     // Levels 2–4 are Pose-driven. Normal Level 6 remains in the legacy gross
@@ -11758,8 +11759,8 @@ function plainStartLines(){
     const strict = (typeof level6Strict === 'function') && level6Strict();
     if(task === 'peg'){
       if(strict) return state.laundryPegStory !== false
-        ? ['隻手去着燈嗰度', '捏住衣夾，攞起件衫', '擺到目的地，鬆開衣夾']
-        : ['捏住衣夾，攞起件衫', '舉高，擺去衫架', '鬆開衣夾，就掛好'];
+        ? ['隻手去着燈嗰度', '捏住衣夾，攞起件衫', '擺到目的地，放鬆']
+        : ['捏住衣夾，攞起件衫', '舉高，擺去衫架', '放鬆，就掛好'];
       return state.laundryPegStory !== false
         ? ['隻手去着燈嗰度', '捏住衣夾，攞起件衫', '擺到目的地，等一等']
         : ['捏住衣夾，攞起件衫', '舉高，擺去衫架', '等一等，就掛好'];
@@ -12500,6 +12501,66 @@ function praiseVoicePlay(text, opts, rank){
   }catch(e){ return false; }
 }
 /* v150-praise-voice:end */
+/* v158-cue-voice:start */
+/* 指示短句人聲：裝置把聲讀唔啱音嘅短句，改用本地音檔（audio/cue/*.mp3，電腦合成人聲，唔係真人把聲）。
+   治療師指示：「夾住」要讀 gep6（口語讀法）；裝置把聲揀唔到讀音，所以呢一句用音檔。
+   同讚好人聲一樣，經已解鎖嘅 AudioContext 播放；未載入好、播唔到或者英文版，就照舊用裝置把聲讀。 */
+const CUE_VOICE_LINES = { '夾住':'audio/cue/gep6_zyu6.mp3' };
+const CUE_VOICE_LOAD_TRIES = 2;
+let cueVoice = { buffers:{}, loading:false, tries:0 };
+function cueVoiceFile(text){
+  const key = String(text == null ? '' : text).replace(/[。！!\s]+$/, '');
+  return Object.prototype.hasOwnProperty.call(CUE_VOICE_LINES, key) ? CUE_VOICE_LINES[key] : '';
+}
+function cueVoicePreload(){
+  if(cueVoice.loading || cueVoice.tries >= CUE_VOICE_LOAD_TRIES) return;
+  const todo = Object.keys(CUE_VOICE_LINES).map(k=>CUE_VOICE_LINES[k]).filter(f=>!cueVoice.buffers[f]);
+  if(!todo.length) return;
+  let actx;
+  try{ actx = getAudioCtx(); }catch(e){ return; }
+  cueVoice.loading = true; cueVoice.tries++;
+  let left = todo.length, ok = 0;
+  const one = ()=>{ if(--left <= 0){ cueVoice.loading = false; if(ok) cueVoice.tries = 0; } };
+  todo.forEach(file=>{
+    try{
+      fetch(file)
+        .then(r=>{ if(!r.ok) throw new Error('audio fetch failed'); return r.arrayBuffer(); })
+        .then(b=>actx.decodeAudioData(b))
+        .then(buf=>{ cueVoice.buffers[file] = buf; ok++; one(); })
+        .catch(()=>{ one(); });
+    }catch(e){ one(); }
+  });
+}
+// 播到就回 true；播唔到回 false（由裝置把聲讀）。同讚好人聲共用「播緊」嗰格，所以新一句一嚟就會停。
+function cueVoicePlay(text, opts, rank){
+  const file = cueVoiceFile(text);
+  if(!file) return false;
+  let actx;
+  try{ actx = getAudioCtx(); }catch(e){ return false; }
+  if(!actx || actx.state !== 'running'){ cueVoicePreload(); return false; }
+  const buf = cueVoice.buffers[file];
+  if(!buf){ cueVoicePreload(); return false; }
+  try{
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const g = actx.createGain(); g.gain.value = PRAISE_VOICE_GAIN;
+    src.connect(g); g.connect(actx.destination);
+    const token = speechNow.token + 1;
+    speechNow = { rank, token, until: performance.now() + buf.duration * 1000 + PRAISE_VOICE_TAIL_MS };
+    const item = { src, token, kind:'cue', key:file };
+    src.onended = ()=>{
+      if(praiseVoice.playing === item) praiseVoice.playing = null;
+      if(speechNow.token === token){
+        speechNow.rank = 0;
+        if(speechWaiting) setTimeout(speechFlushWaiting, SPEECH_WAIT_GAP_MS);
+      }
+      if(opts && opts.onend) opts.onend();
+    };
+    src.start();
+    praiseVoice.playing = item;
+    return true;
+  }catch(e){ return false; }
+}
+/* v158-cue-voice:end */
 function speechFlushWaiting(){
   const w = speechWaiting;
   if(!w) return;
@@ -12529,6 +12590,7 @@ function speakCantonese(text, opts){
   const english = !!(window.YCHLanguage && window.YCHLanguage.isEnglish());
   const praise = !!(opts && opts.priority === 'praise');
   if(praise && !english && praiseVoicePlay(text, opts, rank)) return null;
+  if(!praise && !english && typeof cueVoicePlay === 'function' && cueVoicePlay(text, opts, rank)) return null;   // v158：「夾住」讀 gep6
   const numbered = !english && speechHasNumber(text);
   const spokenText = english ? window.YCHLanguage.translateToEnglish(text)
     : cantoSpokenNumbers(window.YCHLanguage?.text(text) || text);
@@ -15638,7 +15700,7 @@ function updateCalibrationCopy(){
   }else if(isLevel6RealToolTask()){
     const w = level6ToolWords();
     hint.textContent = '患手揸住' + (w.holding || w.noun) + '入鏡。慢慢' + w.open + '、' + w.close + '幾次。';
-    openCheck.textContent = '○ ' + w.open + w.noun;
+    openCheck.textContent = '○ ' + (w.openFull || (w.open + w.noun));
     closeCheck.textContent = '○ ' + w.close + w.noun;
   }else if(isLevel6DigiflexTask()){
     // v131: hand-grip exerciser in hand; judge against the participant's own range.
@@ -19782,7 +19844,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v157  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v158  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -21545,7 +21607,7 @@ function publicPatientVoicePhrase(phase){
   if(phase === 'contact' && isXmas6Game()) return '';   // v150：聖誕樹只講「攞…」「掛…」兩句
   if(phase === 'contact') return state.level === '5' ? '揸拳頭' : (isLevel6Chopsticks() ? PLAIN_VERB_CHOPSTICK_HOLD : PLAIN_VERB_PINCH_HOLD);
   if(phase === 'reopen') return level6AutoPlaceEnabled() ? '打開隻手'
-    : (level6Strict() ? (isLevel6Peg() ? '鬆開衣夾' : (isXmas6Game() ? '鬆開' : '打開隻手')) : '');   // v157「難」：捏住嚟到要先鬆開
+    : (level6Strict() ? (isLevel6Peg() ? '放鬆' : (isXmas6Game() ? '鬆開' : '打開隻手')) : '');   // v157「難」：捏住嚟到要先鬆開
   if(phase === 'raise') return isXmas5Game() ? xmas6HangSay() : '舉高隻手';   // v150：棵樹（Level 5、Level 6）呢句係「掛燈飾」
   if(phase === 'target'){
     if(state.level === '5') return '打開隻手';
@@ -21718,7 +21780,7 @@ function setActionPrompt(main, detail){
 function graspPrompt(key){
   if(laundryAutoHangEnabled() && isLevel6RealToolTask()){
     // v129: the garment hangs itself at the rack; no release instruction there.
-    if(key === 'prep') return '鬆開衣夾';
+    if(key === 'prep') return '放鬆';
     if(key === 'hold') return '捏住衣夾攞起';
     if(key === 'carry') return '舉高去衣架';
     return '對準衣架，自動掛上';
@@ -21730,10 +21792,10 @@ function graspPrompt(key){
   }
   if(isLevel6RealToolTask()){
     const w = level6ToolWords();
-    if(key === 'prep') return w.open + w.noun;
+    if(key === 'prep') return w.openFull || (w.open + w.noun);
     if(key === 'hold') return state.level6Task === 'peg' ? '捏住衣夾攞起' : w.close + w.noun + '拿起';
     if(key === 'carry') return '保持夾住';
-    return w.open + w.noun + '放下';
+    return w.openFull || (w.open + w.noun + '放下');
   }
   if(isLevel6() || isLevel67BareMode()){
     if(key === 'prep') return '張開三指';
@@ -24582,7 +24644,7 @@ function updateHeldReleasePrompt(){
   if(key === heldPromptKey) return;
   heldPromptKey = key;
   const text = isLevel6RealToolTask()
-    ? ('夾住咗。移到目標後' + level6ToolWords().open + level6ToolWords().noun + '放低。')
+    ? ('夾住咗。移到目標後' + (level6ToolWords().openFull || (level6ToolWords().open + level6ToolWords().noun + '放低')) + '。')
     : level6AutoPlaceEnabled()
     // v129: public Level 6 flowers / cards / mahjong place themselves on the target
     ? ((advCurrent === 'mahjong' || advCurrent === 'cards')
@@ -24642,7 +24704,7 @@ function advHeldPromptShown(text){
   if(!simpleScreenText()) return text;
   const short = String(text).replace(/^已[拿夾捏]住 · /,'').replace(/，停住自動放低$/,'');
   // v146 口語短句，同讀出嚟嘅字一樣
-  const plain = {'請張開手放下':'打開隻手', '移到放牌區':'擺去放牌區', '移到花瓶':'擺去花瓶', '請放鬆夾仔':'擺過去，放鬆衣夾', '鬆開衣夾放下':'擺過去，放鬆衣夾'};
+  const plain = {'請張開手放下':'打開隻手', '移到放牌區':'擺去放牌區', '移到花瓶':'擺去花瓶', '請放鬆夾仔':'擺過去，放鬆衣夾', '鬆開衣夾放下':'擺過去，放鬆衣夾', '放鬆衣夾放下':'擺過去，放鬆衣夾'};
   return plain[short] || short;
 }
 
@@ -28745,8 +28807,8 @@ function advUpdate(){
         setActionPrompt(advancedHeld ? (laundryPeg.onDst ? '打開隻手' : '擺去着燈嗰度') : (advancedHover ? '揸拳頭' : '隻手去着燈嗰度'), '');
       }else
       setActionPrompt(advancedHeld
-        ? (level6Strict() ? (laundryPeg.onDst ? '鬆開衣夾' : '移到目的地') : '移到目的地，等一等')   // v157「難」：一次一句，到咗先叫鬆開
-        : (advancedHover ? (level6Strict() && isGrasping && !picker.armed ? '先鬆開衣夾' : '捏住衣夾') : '移手去着燈位置'), '');
+        ? (level6Strict() ? (laundryPeg.onDst ? '放鬆' : '移到目的地') : '移到目的地，等一等')   // v157「難」：一次一句，到咗先叫鬆開
+        : (advancedHover ? (level6Strict() && isGrasping && !picker.armed ? '先放鬆' : '捏住衣夾') : '移手去着燈位置'), '');
     }else if(advancedHeld){
       // v129: public Level 6 flowers / cards / mahjong place themselves on the target
       setActionPrompt(level6AutoPlaceEnabled() ? '移到目標，等一等' : (isGrasping ? '保持捏住' : '打開隻手放低'), '');
@@ -30753,9 +30815,13 @@ window.__qa = {
     state(){ const p=praiseVoice.playing; return { loaded:Object.keys(praiseVoice.buffers).length, loading:praiseVoice.loading, tries:praiseVoice.tries, turn:praiseVoice.turn,
       playing:p?p.kind+'_'+p.key:'', busyRank:speechBusyRank(), ctx:(()=>{ try{ return getAudioCtx().state; }catch(e){ return 'none'; } })(),
       seconds:Object.keys(praiseVoice.buffers).sort().map(k=>k+':'+praiseVoice.buffers[k].duration.toFixed(2)) }; },
-    async unlock(){ try{ const c=getAudioCtx(); if(c.state==='suspended') await c.resume(); }catch(e){} praiseVoicePreload(); return window.__qa.praiseVoice.state(); },
+    async unlock(){ try{ const c=getAudioCtx(); if(c.state==='suspended') await c.resume(); }catch(e){} praiseVoicePreload(); cueVoicePreload(); return window.__qa.praiseVoice.state(); },
     say(text,opts){ speakCantonese(text,opts); return window.__qa.praiseVoice.state(); },
     end(){ const p=praiseVoice.playing; if(p&&p.src.onended){ const f=p.src.onended; try{ p.src.onended=null; p.src.stop(); }catch(e){} f(); } return window.__qa.praiseVoice.state(); },
+  },
+  cueVoice:{
+    // v158 QA：指示短句人聲（「夾住」）載入狀態
+    state(){ const p=praiseVoice.playing; return { loaded:Object.keys(cueVoice.buffers), loading:cueVoice.loading, tries:cueVoice.tries, playing:(p&&p.kind==='cue')?p.key:'' }; },
   },
   xmasStory:{
     // v149 QA：聖誕樹故事狀態；trigger() 模擬一次抬臂達標，finishAnim()／skipScene() 將動畫／過場即時完結
@@ -31533,7 +31599,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty";
+  const LEVEL_APP_BUILD = "v158-20261208-peg-relax-wording";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

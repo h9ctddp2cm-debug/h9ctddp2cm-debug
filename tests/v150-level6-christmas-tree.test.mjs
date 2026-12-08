@@ -411,8 +411,8 @@ test('the dance break asks to relax the hand instead of putting the hand down', 
 });
 
 test('release markers (current build)', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v157-20261208-level6-difficulty";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v157-20261208-level6-difficulty"/);
-  assert.match(html, /perf v157 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v158-20261208-peg-relax-wording";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v158-20261208-peg-relax-wording";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v158-20261208-peg-relax-wording"/);
+  assert.match(html, /perf v158 {2}/);
 });

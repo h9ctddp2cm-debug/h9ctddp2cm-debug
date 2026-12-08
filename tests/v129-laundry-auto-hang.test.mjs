@@ -33,7 +33,7 @@ test('v129 source wiring: auto-hang constant, gate, releasing, resets, prompts',
   assert.match(src, /if\(key === 'carry'\) return '舉高去衣架';/);
   assert.match(src, /return '對準衣架，自動掛上';/);
   assert.match(src, /if\(isLevel6Peg\(\)\) return \(\(laundryAutoHangEnabled\(\) \|\| isLaundryPegStoryGame\(\)\) && !level6Strict\(\)\) \? '等一等' : '放手';/);
-  assert.match(src, /actionCue:'鬆開衣夾 → 捏住衣夾攞起 → 舉高到衣架 → 等一等自動掛上'/);
+  assert.match(src, /actionCue:'放鬆 → 捏住衣夾攞起 → 舉高到衣架 → 等一等自動掛上'/);
   // next pick-up still needs a positively opened hand (unchanged)
   assert.match(src, /const openPrep = isLevel6ToolGestureTask\(\) \? handOpenPrep/);
 });
