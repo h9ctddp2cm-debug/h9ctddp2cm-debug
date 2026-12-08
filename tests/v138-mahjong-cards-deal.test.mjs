@@ -177,10 +177,10 @@ test('the centre tick no longer covers the revealed tile; the chime stays', () =
 test('release markers are v138', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(html, /const LEVEL_APP_BUILD = "v165-20261208-kind-wording";/);
-  assert.match(html, /perf v165/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";/);
-  assert.match(manifest, /v165-20261208-kind-wording/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v166-20261208-written-chinese";/);
+  assert.match(html, /perf v166/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";/);
+  assert.match(manifest, /v166-20261208-written-chinese/);
 });
 
 test('every new on-canvas and spoken string has an English counterpart', () => {
@@ -197,13 +197,13 @@ test('every new on-canvas and spoken string has an English counterpart', () => {
   });
   ['字一色','清一色','混一色','大三元','小三元','大四喜','小四喜','對對糊','平糊','雞糊'].forEach(name =>
     assert.ok(block.includes("'" + name + "':'"), name + ' has an English fan name'));
-  assert.ok(localization.includes("'每舉一下摸一隻牌，摸齊就食糊':'Each lift draws one tile. Complete the hand to win.'"));
-  assert.ok(localization.includes("'每舉一下揭一張牌，五張睇牌型':'Each lift reveals one card. Five cards show the hand.'"));
+  assert.ok(localization.includes("'每舉一次摸一隻牌，摸齊便食糊':'Each lift draws one tile. Complete the hand to win.'"));
+  assert.ok(localization.includes("'每舉一次揭一張牌，五張看牌型':'Each lift reveals one card. Five cards show the hand.'"));
 });
 
 test('activity cards and the result screen describe the new play', () => {
-  assert.match(html, /shoulderGoal:'每舉一下摸一隻牌，摸齊就食糊'/);
-  assert.match(html, /shoulderGoal:'每舉一下揭一張牌，五張睇牌型'/);
+  assert.match(html, /shoulderGoal:'每舉一次摸一隻牌，摸齊便食糊'/);
+  assert.match(html, /shoulderGoal:'每舉一次揭一張牌，五張看牌型'/);
   assert.ok(html.includes("const goalText = (isShoulderFlexionLevel() && th.shoulderGoal) || (state.level === '5' && !research.active && th.level5Goal) || th.goal;"));   // v153: Level 5 supermarket has its own line
   assert.match(html, /<p id="dealResultSummary" hidden /);
   assert.match(html, /const dealLine=isDealTableTheme\(\)\?dealTableSummaryText\(\):'';/);

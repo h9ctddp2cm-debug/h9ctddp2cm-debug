@@ -179,7 +179,7 @@ test('settings: Level 5 lists the supermarket last with the shopping-list length
     assert.notEqual(out.default5, 'supermarket');
     assert.equal(out.theme, 'supermarket');
     assert.equal(out.sizeShown, true, 'shopping-list length can be chosen');
-    assert.match(out.sizeText, /次攞放/);
+    assert.match(out.sizeText, /次取放/);
     assert.doesNotMatch(out.sizeText, /抬手/);
     assert.equal(out.level3, true);
     assert.equal(out.level6, false);
@@ -233,7 +233,7 @@ test('every step ends with an opened hand, except the real Octopus card and the 
   const text = functionSource('shop5StepText');
   assert.ok(text.includes("c.say='揸拳頭攞架購物車，再打開隻手'"));
   assert.ok(text.includes("t('攞返環保袋','','Take the shopping bag back','')") && !text.includes("'揸拳頭，'+pick"), 'no fist is asked for the bag');
-  assert.ok(html.includes('八達通同環保袋：可以畀病人揸住真嘅卡同袋。嗰幾下唔使揸拳頭，亦唔使打開手。'));
+  assert.ok(html.includes('八達通及環保袋：可以手持真卡及真袋。這幾個步驟無須握拳，亦無須張開手。'));
 });
 
 test('left side mirrors the scene; Level 3 / 4 supermarket is not switched to the Level 5 way', { timeout: 120000 }, async (t) => {

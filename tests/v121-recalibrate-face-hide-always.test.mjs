@@ -29,10 +29,10 @@ function functionSource(name){
 /* ---------- release markers ---------- */
 
 test('v121 release markers', () => {
-  assert.match(html, /const LEVEL_APP_BUILD = "v165-20261208-kind-wording";/);
-  assert.match(html, /perf v165/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";/);
-  assert.match(manifest, /v165-20261208-kind-wording/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v166-20261208-written-chinese";/);
+  assert.match(html, /perf v166/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";/);
+  assert.match(manifest, /v166-20261208-written-chinese/);
 });
 
 /* ---------- 重新校準 button ---------- */
@@ -173,7 +173,7 @@ test('v121 clicking 重新校準 clears the personal tool calibration and disabl
     assert.equal(r.btnText, '重新校準');
     assert.equal(r.pinchAfter, null);
     assert.equal(r.startDisabled, true);
-    assert.equal(r.status, '已重設 · 鏡頭對緊…');   // v154 wording
+    assert.equal(r.status, '已重設 · 鏡頭對準中…');   // v154 wording
     assert.equal(r.forceStartHidden, true);
   });
 });

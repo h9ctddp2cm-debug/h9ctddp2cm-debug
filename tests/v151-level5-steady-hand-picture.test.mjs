@@ -320,8 +320,8 @@ test('a new game and a recalibration start with a clean memory; a brief tracking
 test('v151 block is still shipped in the current build (markers move with each release)', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v165-20261208-kind-wording";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v165-20261208-kind-wording"/);
-  assert.match(html, /perf v165 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v166-20261208-written-chinese";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v166-20261208-written-chinese"/);
+  assert.match(html, /perf v166 {2}/);
 });

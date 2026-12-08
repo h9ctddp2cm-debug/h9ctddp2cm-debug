@@ -47,10 +47,10 @@ function block(name){
 }
 
 test('release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v165-20261208-kind-wording";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v165-20261208-kind-wording"/);
-  assert.match(html, /perf v165 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v166-20261208-written-chinese";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v166-20261208-written-chinese"/);
+  assert.match(html, /perf v166 {2}/);
 });
 
 // ---------------------------------------------------------------- start lines
@@ -358,7 +358,7 @@ test('cooking: fewer squeezes, a rest between plates, one sound per step', () =>
   // the completion line the patients like stays
   assert.ok(html.includes('蛋炒飯煮好喇！好叻呀！'));
   // settings page counts in「下」, the patient hears「次」
-  assert.ok(html.includes('少（13 下）') && html.includes('中（22 下）') && html.includes('多（35 下）'));
+  assert.ok(html.includes('少（13 次）') && html.includes('中（22 次）') && html.includes('多（35 次）'));
 });
 
 // ------------------------------------------------------------------ dim sum
@@ -795,7 +795,7 @@ test('browser: the therapist is told when the device has no Cantonese voice', as
   assert.equal(without.missing, true);
   assert.equal(without.shown, true);
   assert.equal(without.hidden, false);
-  assert.equal(without.text, '提提姑娘：呢部機搵唔到廣東話語音，指示可能會用其他語音讀出。');
+  assert.equal(without.text, '提示：此裝置找不到廣東話語音，指示可能會以其他語音讀出。');
   assert.equal(english, false, 'not needed in English mode');
   assert.equal(empty, false, 'no warning before the voice list has loaded');
   assert.equal(withVoice.missing, false);

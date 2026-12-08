@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";
+const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

@@ -166,13 +166,13 @@ test('every on-canvas and spoken string has an English counterpart', () => {
   ["'洗衫晾衫':'Laundry Day'", "'衫量':'Load size'", "'少（3 件）':'Small (3 garments)'",
     "'中（4 件）':'Medium (4 garments)'", "'多（6 件）':'Large (6 garments)'",
     "'約 19 次抬手':'About 19 lifts'", "'約 25 次抬手':'About 25 lifts'", "'約 37 次抬手':'About 37 lifts'",
-    "'洗衫、晾衫、摺衫、入衣櫃，每舉一下做一件':'Wash, hang, fold and store. Each lift handles one garment.'",
+    "'洗衫、晾衫、摺衫、放入衣櫃，每舉一次完成一件':'Wash, hang, fold and store. Each lift handles one garment.'",
   ].forEach(entry => assert.ok(localization.includes(entry), entry));
 });
 
 test('activity card, load-size bar and result line describe the new play', () => {
   assert.match(html, /shoulderTitle:'洗衫晾衫'/);
-  assert.match(html, /shoulderGoal:'洗衫、晾衫、摺衫、入衣櫃，每舉一下做一件'/);
+  assert.match(html, /shoulderGoal:'洗衫、晾衫、摺衫、放入衣櫃，每舉一次完成一件'/);
   // v152: Level 5 「洗衫晾衫」 uses the same title; the Level 3/4 rule is unchanged
   // v155: Level 5 has its own heading names ahead of that rule
   assert.match(html, /function themeShownTitle\(th\)\{[\s\S]{0,700}return \(isShoulderFlexionLevel\(\)&&!research\.active&&th&&th\.shoulderTitle\)\|\|\(th\?th\.title:''\);\s*\}/);
@@ -180,7 +180,7 @@ test('activity card, load-size bar and result line describe the new play', () =>
   assert.match(html, /data-laundry-load="'\+k\+'"/);
   assert.match(html, /const laundryLine=\(isLaundryStoryTheme\(\)\|\|isLaundryCarryStoryGame\(\)\)\?laundryStorySummaryText\(\):'';/);
   const summary = fnSource('laundryStorySummaryText');
-  assert.match(summary, /全部做齊/);
+  assert.match(summary, /全部完成/);
   assert.match(summary, /下次繼續/);
   // the summary only reports this session — no comparison with earlier sessions
   assert.doesNotMatch(summary, /上次|比較|進步|退步|last time|previous/i);
@@ -226,8 +226,8 @@ test('other Level 3/4 scenes and the Level 5/6 laundry games are not rerouted', 
 test('release markers are v139', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(html, /const LEVEL_APP_BUILD = "v165-20261208-kind-wording";/);
-  assert.match(html, /perf v165/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";/);
-  assert.match(manifest, /v165-20261208-kind-wording/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v166-20261208-written-chinese";/);
+  assert.match(html, /perf v166/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";/);
+  assert.match(manifest, /v166-20261208-written-chinese/);
 });

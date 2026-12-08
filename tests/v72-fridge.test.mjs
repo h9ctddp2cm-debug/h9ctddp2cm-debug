@@ -397,7 +397,7 @@ test('basic mode ignores zones: no zone order, any interior release accepted', (
 test('zone mode wiring: settings card, QA state, drawing and the research gate', () => {
   assert.match(publicSource, /id="fridgeDifficultyCard"/);
   assert.match(publicSource, /data-fridge-difficulty="basic"[\s\S]{0,120}任何位置/);
-  assert.match(publicSource, /data-fridge-difficulty="zones"[\s\S]{0,200}着燈六格/);
+  assert.match(publicSource, /data-fridge-difficulty="zones"[\s\S]{0,200}亮燈六格/);
   assert.match(publicSource, /fridgeDifficulty: 'basic'/);
   assert.match(publicSource, /return isFridgeGame\(\) && state\.fridgeDifficulty === 'zones';/);
   assert.match(publicSource, /if\(isFridgeZoneMode\(\)\) drawFridgeZones\(ctx, rect\);/);

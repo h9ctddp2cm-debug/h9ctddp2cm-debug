@@ -282,7 +282,7 @@ test('15 seconds of waiting hangs the decoration automatically, counted separate
   assert.equal(api.xmasStory.waitMs, 0);
   assert.equal(api.xmasStory.autoReps, 1);
   assert.equal(api.xmasStory.totalReps, 2);
-  assert.match(api.xmasSummaryText(), /自動掛好：1 下。/);
+  assert.match(api.xmasSummaryText(), /自動掛好：1 次。/);
   assert.equal(api.XMAS_AUTO_HANG_MS, 15000);
 });
 
@@ -325,7 +325,7 @@ test('time up always ends with the lights on, whatever was reached', () => {
   assert.equal(mid.sandbox.ended, 0, 'the result page waits for the lights');
   mid.tick(100); mid.api.updateXmasStory(); mid.api.updateXmasStory();
   assert.equal(mid.sandbox.ended, 1);
-  assert.match(mid.api.xmasSummaryText(), /今次掛咗 2 件（一棵樹 10 件），聖誕樹已經開燈。自動掛好：0 下。/);
+  assert.match(mid.api.xmasSummaryText(), /今次掛上 2 件（一棵樹 10 件），聖誕樹已經亮燈。自動掛好：0 次。/);
 
   const done = loadModule();
   done.api.beginXmasStory();
@@ -333,7 +333,7 @@ test('time up always ends with the lights on, whatever was reached', () => {
   assert.equal(done.api.xmasTimeUp(), true);
   assert.equal(done.api.xmasStory.finale.kind, 'photo');
   assert.equal(done.said[done.said.length - 1].text, '開燈喇，一齊影相！');
-  assert.match(done.api.xmasSummaryText(), /今次佈置好 1 棵聖誕樹。自動掛好：0 下。聖誕快樂！/);
+  assert.match(done.api.xmasSummaryText(), /今次佈置好 1 棵聖誕樹。自動掛好：0 次。聖誕快樂！/);
 
   // a lift that is still flying when time runs out is kept
   const fly = loadModule();
@@ -636,7 +636,7 @@ test('the scene is on the game list with a cover picture and English text', () =
   assert.match(html, /xmastree: mkTheme\(\{[\s\S]{0,200}id:'xmastree',title:'佈置聖誕樹'/);
   assert.match(html, /thumbnail:'img\/xmas\/cover\.jpg'/);
   assert.match(html, /xmastree:'掛聖誕飾物'/);
-  for(const zh of ['佈置聖誕樹', '聖誕主題：開', '聖誕主題：關', '每舉一下掛一件：圍燈飾、掛飾物、放禮物，最後放大星星上樹頂',
+  for(const zh of ['佈置聖誕樹', '聖誕主題：開', '聖誕主題：關', '每舉一次掛一件：圍燈飾、掛飾物、放禮物，最後把大星星放上樹頂',
     '舉高隻手，圍一圈燈飾', '舉高隻手，掛一件飾物', '舉高隻手，放一份禮物', '舉高隻手，升高粒星星', '放低隻手抖一抖。',
     '聖誕樹佈置好喇，聖誕快樂！', '做得好，再佈置多一棵。', '仲有少少時間。', '幫隔離棵細聖誕樹掛星星。', '開燈喇，一齊影相！',
     '時間到喇，聖誕樹開燈！', '好靚呀！', '好嘢！', '繼續加油！', '啱晒位！']){
@@ -1359,7 +1359,7 @@ test('Level 5: 15 seconds without hanging it and the device hangs it — from th
   assert.ok(sandbox.voice.includes('drop') && sandbox.holdEnds === 1);
   assert.equal(api.xmasStory.autoReps, 2);
   assert.ok(api.XMAS_AUTO_HANG_MS < 30000, 'well before the long-hold safety pause');
-  assert.match(api.xmasSummaryText(), /自動掛好：2 下。/);
+  assert.match(api.xmasSummaryText(), /自動掛好：2 次。/);
 });
 
 test('Level 5: one instruction at a time on the banner', () => {
@@ -1380,11 +1380,11 @@ test('Level 5: one instruction at a time on the banner', () => {
   assert.equal(en.api.xmas5BannerText(en.api.xmasCurrentStep(), 0, false), 'Pick up the lights');
   { const enItem = en.api.xmas5LiveItem(); enItem.held = true; const q = en.at(0, 0.6); enItem.x = q.x; enItem.y = q.y;
     assert.equal(en.api.xmas5BannerText(en.api.xmasCurrentStep(), 0, false), 'Open your hand to hang the lights'); }
-  for(const zh of ['揸拳頭攞起飾物，擺上聖誕樹，打開隻手就掛好', '揸拳頭，攞燈飾', '打開隻手，掛燈飾',
+  for(const zh of ['握拳拿起飾物，放上聖誕樹，張開手便掛好', '揸拳頭，攞燈飾', '打開隻手，掛燈飾',
     '攞燈飾。', '攞飾物。', '攞禮物。', '攞星星。', '攞大星星。', '掛燈飾', '掛飾物', '掛禮物', '掛星星', '掛大星星', '打開隻手', '揸拳頭', '掛好喇！', '放好喇！']){
     assert.ok(localization.includes("'" + zh + "':"), 'English for ' + zh);
   }
-  assert.match(html, /goal:'揸拳頭攞起飾物，擺上聖誕樹，打開隻手就掛好'/);
+  assert.match(html, /goal:'握拳拿起飾物，放上聖誕樹，張開手便掛好'/);
   assert.match(html, /if\(theme === 'xmastree'\) return \['揸拳頭，攞燈飾', '打開隻手，掛燈飾'\];/);
   // v150：Level 5 都係「攞…」→「掛…」，每款飾物一樣；到咗棵樹先出「打開隻手」
   const names = { lights: ['燈飾'], orn: ['飾物'], gift: ['禮物'], star: ['星星', '大星星'], small: ['星星'] };
@@ -1415,7 +1415,7 @@ test('Level 5: the table slides away for the picture at the end', () => {
 test('the result page of the tree game never shows a percentage', () => {
   assert.match(html, /if\(isXmasAnyGame\(\)\)\{\s*const xAuto=Math\.max\(0,Math\.min\(correctCount,xmasStory\.autoReps\|\|0\)\);/);
   assert.match(html, /resultCorrectLabel'\)\.textContent = resultEnglish \? 'Items hung' : '掛好件數';/);
-  assert.match(html, /resultGrabsLabel'\)\.textContent = resultEnglish \? 'By yourself' : '自己掛好';/);
+  assert.match(html, /resultGrabsLabel'\)\.textContent = resultEnglish \? 'By yourself' : '自行掛好';/);
   assert.match(html, /resultAccuracyLabel'\)\.textContent = resultEnglish \? 'Hung for you' : '自動掛好';/);
   assert.match(html, /getElementById\('resGrabs'\)\.textContent = correctCount-xAuto;\s*document\.getElementById\('resAccuracy'\)\.textContent = xAuto;/);
 });

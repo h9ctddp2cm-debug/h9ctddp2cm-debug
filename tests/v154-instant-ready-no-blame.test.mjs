@@ -203,11 +203,11 @@ test('v154 removed sentences: none of them is left in the page or the translatio
 });
 
 test('v154 calibration page: neutral wording, and the start-anyway button after 3 seconds', () => {
-  assert.ok(html.includes("const CALIB_WAIT_TEXT = '鏡頭對緊…';"));
+  assert.ok(html.includes("const CALIB_WAIT_TEXT = '鏡頭對準中…';"));
   assert.ok(html.includes("function calibIdleText(){ return research.active ? '尚未偵測' : CALIB_WAIT_TEXT; }"));
   assert.ok(html.includes('const CALIB_FORCE_START_AFTER_MS = 3000;'));
   assert.ok(html.includes("'鏡頭要影到成隻手：部機可以擺遠少少。'"));
-  for(const zh of ['鏡頭對緊…', '已重設 · 鏡頭對緊…', '鏡頭重新連接緊…', '鏡頭要影到成隻手：部機可以擺遠少少。']){
+  for(const zh of ['鏡頭對準中…', '已重設 · 鏡頭對準中…', '鏡頭重新連接中…', '鏡頭要影到成隻手：部機可以擺遠少少。']){
     assert.ok(localization.includes("'" + zh + "':"), zh + ' has an English line');
   }
 });
@@ -231,10 +231,10 @@ test('v154 Level 5/6: shorter waits before the hand is followed again; the detec
 });
 
 test('v154 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v165-20261208-kind-wording";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v165-20261208-kind-wording"'));
-  assert.ok(html.includes('perf v165'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v166-20261208-written-chinese";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v166-20261208-written-chinese"'));
+  assert.ok(html.includes('perf v166'));
 });
 
 // ------------------------------------------------------------ browser
@@ -339,7 +339,7 @@ test('browser v154 Level 5 and Level 6 (six games): 20 seconds without a hand in
   }
 });
 
-test('browser v154 calibration page: waiting text is "鏡頭對緊…" (patients never read "尚未偵測")', async t => {
+test('browser v154 calibration page: waiting text is "鏡頭對準中…" (patients never read "尚未偵測")', async t => {
   if(!browser) return t.skip('playwright unavailable');
   const { context, page, errors } = await openPage({ width: 1180, height: 820 });
   const r = await page.evaluate(() => {
@@ -351,14 +351,14 @@ test('browser v154 calibration page: waiting text is "鏡頭對緊…" (patients
   });
   await context.close();
   assert.deepEqual(errors, []);
-  assert.equal(r.afterReset, '已重設 · 鏡頭對緊…');
+  assert.equal(r.afterReset, '已重設 · 鏡頭對準中…');
 });
 
 test('v154 calibration page: what the waiting line can say in patient play', () => {
   // run the real function with patient play on / off
   const src = fnSource('calibNotDetectedText');
   const make = (active, diag, level) => new Function('research', 'handAdmitDiag', 'state', 'isLevel6', 'calibStall', 'CALIB_WAIT_TEXT',
-    src + '; return calibNotDetectedText;')({ active }, diag, { level }, () => level === '67', { busy: false }, '鏡頭對緊…');
+    src + '; return calibNotDetectedText;')({ active }, diag, { level }, () => level === '67', { busy: false }, '鏡頭對準中…');
   const diags = [{ hands: 0, path: '', check: 'on' }, { hands: 1, path: 'size', check: 'on' }, { hands: 1, path: 'far', check: 'on' },
     { hands: 1, path: '', check: 'on' }, { hands: 1, path: '', check: 'off' }];
   const seen = new Set();
@@ -369,9 +369,9 @@ test('v154 calibration page: what the waiting line can say in patient play', () 
       assert.equal(/尚未偵測|未見到手|請|保持距離|回到原位|入鏡/.test(text), false, text);
     }
   }
-  assert.deepEqual([...seen].sort(), ['鏡頭對緊…', '鏡頭對緊…（可將「左右手檢查」設為「關」）', '鏡頭重新連接緊…'].sort());
+  assert.deepEqual([...seen].sort(), ['鏡頭對準中…', '鏡頭對準中…（可將「左右手檢查」設為「關」）', '鏡頭重新連接中…'].sort());
   // the other flow keeps its own wording
-  assert.equal(make(true, diags[0], '5')({ reason: 'no-hand-detected' }, null), '尚未偵測 · 未見到手，請將隻手放入畫面');
+  assert.equal(make(true, diags[0], '5')({ reason: 'no-hand-detected' }, null), '尚未偵測 · 未見到手，請將手放入畫面');
 });
 
 test('browser v154 Level 6: a hand with an unclear left/right label is followed when the only other hand is clearly the other side', async t => {

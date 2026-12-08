@@ -35,8 +35,8 @@ test('v131 source wiring: task profile, routing, constants, calibration copy', (
   assert.match(src, /const off = sc <= d\.peak - riseNow \* frac \|\| sc <= d\.baseline \+ rise \* 0\.5;/);
   // calibration: relaxed hold vs squeeze on the exerciser
   // (v135: calibration is optional for this task; rows are labelled 可選)
-  assert.match(src, /hint\.textContent = '揸住握力器，成隻手入鏡。/);
-  assert.match(src, /openCheck\.textContent = '○ 放鬆揸住握力器（可選）';/);
+  assert.match(src, /hint\.textContent = '手持握力器，整隻手入鏡。/);
+  assert.match(src, /openCheck\.textContent = '○ 放鬆握力器（可選）';/);
   assert.match(src, /function digiflexCalibRelaxedQualifies\(vals, value\)/);
   // no pose model for this task, no pose note
   assert.match(src, /if\(state\.theme === 'cooking' && !isLevel6DigiflexTask\(\)\)\{\n\s*const pose = await ensurePoseLandmarker\(\)/);
@@ -58,7 +58,7 @@ test('v131 totals (v148 counts): 少 13 / 中 22 / 多 35 squeezes (per-step min
   assert.equal(total(0.5), 13);
   assert.equal(total(1), 22);
   assert.equal(total(1.5), 35);
-  assert.match(src, /less:'少（13 下）', normal:'中（22 下）', more:'多（35 下）'/);
+  assert.match(src, /less:'少（13 次）', normal:'中（22 次）', more:'多（35 次）'/);
 });
 
 let browser = null;
@@ -173,6 +173,6 @@ test('Level 6 cooking e2e: calibration copy speaks of relaxing / squeezing the e
     return out;
   }));
   assert.equal(r.cardHidden, false);
-  assert.equal(r.preview, '中（22 下）');
+  assert.equal(r.preview, '中（22 次）');
   assert.equal(r.hiddenForOthers, true);
 });

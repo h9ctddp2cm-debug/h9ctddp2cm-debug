@@ -22,9 +22,9 @@ test('v135 source wiring: optional Digi-Flex calibration, default range, copy', 
   assert.match(src, /const DIGIFLEX_DEFAULT_GAP = 0\.16;/);
   assert.match(src, /const calibrated = Number\.isFinite\(state\.personalGraspEnter\) && Number\.isFinite\(state\.personalGraspExit\);/);
   assert.match(src, /const gap = calibrated \? Math\.max\(0\.03, \(enter - exit\) \/ 0\.25\) : DIGIFLEX_DEFAULT_GAP;/);
-  assert.match(src, /openCheck\.textContent = '○ 放鬆揸住握力器（可選）';/);
-  assert.match(src, /closeCheck\.textContent = '○ 揸實握力器（可選）';/);
-  assert.match(src, /「偵測」打咗剔就可以按「開始遊戲」/);
+  assert.match(src, /openCheck\.textContent = '○ 放鬆握力器（可選）';/);
+  assert.match(src, /closeCheck\.textContent = '○ 握緊握力器（可選）';/);
+  assert.match(src, /「偵測」出現剔號便可按「開始遊戲」/);
   // the other calibration paths are untouched
   assert.match(src, /const requiredOpenHoldMs = isLevel6RealToolTask\(\) \? 450 : 750;/);
   assert.match(src, /const DIGIFLEX_CALIB_MIN_RANGE = 0\.02;/);
@@ -73,9 +73,9 @@ test('v135 e2e: Digi-Flex calibration is optional in public mode and the rows sa
   }));
   assert.equal(r.cooking.optional, true);
   assert.equal(r.cooking.research, false);
-  assert.equal(r.cooking.openCheck, '○ 放鬆揸住握力器（可選）');
-  assert.equal(r.cooking.closeCheck, '○ 揸實握力器（可選）');
-  assert.match(r.cooking.hint, /「偵測」打咗剔/);
+  assert.equal(r.cooking.openCheck, '○ 放鬆握力器（可選）');
+  assert.equal(r.cooking.closeCheck, '○ 握緊握力器（可選）');
+  assert.match(r.cooking.hint, /「偵測」出現剔號/);
   assert.equal(r.peg.optional, false);
   assert.equal(r.peg.openCheck, '○ 放鬆');   // v158 wording
 });

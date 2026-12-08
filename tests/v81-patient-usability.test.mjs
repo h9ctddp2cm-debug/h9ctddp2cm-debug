@@ -35,12 +35,12 @@ test('laundry offers basic and two four-rack modes with tremor-tolerant pickup',
   // (着燈四架 / 分類四架); the old 'complex' value still maps to 'zones'.
   assert.match(source, /id="laundryDifficultyCard"/);
   assert.match(source, /data-laundry-difficulty="basic"[\s\S]{0,180}基本/);
-  assert.match(source, /data-laundry-difficulty="zones"[\s\S]{0,180}着燈四架/);
+  assert.match(source, /data-laundry-difficulty="zones"[\s\S]{0,180}亮燈四架/);
   assert.match(source, /data-laundry-difficulty="sort"[\s\S]{0,180}分類四架/);
   assert.doesNotMatch(source, /data-laundry-difficulty="complex"/);
   assert.match(source, /laundryDifficulty: 'basic'/);
   assert.match(source, /if\(d === 'complex' \|\| d === 'zones' \|\| d === 'zones2'\) return 'zones';/);
-  assert.match(source, /data-laundry-difficulty="zones2"[\s\S]{0,180}着燈兩架/);
+  assert.match(source, /data-laundry-difficulty="zones2"[\s\S]{0,180}亮燈兩架/);
   assert.match(source, /data-laundry-difficulty="sort2"[\s\S]{0,180}分類兩架/);
   assert.match(source, /return isLaundryRackGame\(\) && laundryDifficultyMode\(\) === 'basic';/);
   assert.match(source, /return isLaundryRackGame\(\) && laundryDifficultyMode\(\) === 'zones';/);

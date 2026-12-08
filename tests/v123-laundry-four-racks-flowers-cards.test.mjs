@@ -47,8 +47,8 @@ function constSource(name){
 
 test('v123 laundry difficulty card offers a 1 → 2 → 4 rack ladder and no complex mode', () => {
   assert.match(html, /data-laundry-difficulty="basic"[\s\S]{0,180}基本：一架/);
-  assert.match(html, /data-laundry-difficulty="zones2"[\s\S]{0,180}着燈兩架/);
-  assert.match(html, /data-laundry-difficulty="zones"[\s\S]{0,180}着燈四架/);
+  assert.match(html, /data-laundry-difficulty="zones2"[\s\S]{0,180}亮燈兩架/);
+  assert.match(html, /data-laundry-difficulty="zones"[\s\S]{0,180}亮燈四架/);
   assert.match(html, /data-laundry-difficulty="sort2"[\s\S]{0,180}分類兩架/);
   assert.match(html, /data-laundry-difficulty="sort"[\s\S]{0,180}分類四架/);
   // Buttons appear in ladder order: 1 rack → 2 lit → 4 lit → 2 sort → 4 sort.

@@ -27,10 +27,10 @@ const require = createRequire(import.meta.url);
 const api = require(path.join(root, 'shoulder-flexion-controller.js'));
 
 test('release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v165-20261208-kind-wording";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v165-20261208-kind-wording"/);
-  assert.match(html, /perf v165/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v166-20261208-written-chinese";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v166-20261208-written-chinese"/);
+  assert.match(html, /perf v166/);
 });
 
 test('detection thresholds and frame pacing are untouched', () => {
@@ -63,7 +63,7 @@ test('wasted effects are removed, the visible camera stays blurred', () => {
 });
 
 test('new on-screen wording has English', () => {
-  for(const zh of ['偵測範圍（綠框）', '病人坐喺綠框入面。框外嘅人唔會被追蹤。', '左邊界', '右邊界',
+  for(const zh of ['偵測範圍（綠框）', '請坐在綠框內。框外的人不會被追蹤。', '左邊界', '右邊界',
     '還原預設（中間 76%）', '顯示速度', '關（預設）', '開（顯示）']){
     assert.ok(html.includes(zh), zh + ' is on the page');
     assert.ok(localization.includes("'" + zh + "':'"), zh + ' has English');
@@ -452,7 +452,7 @@ test('the switch survives a reload, and ?perf=1 still shows the detailed box', a
       q.startGame({ level: '3', theme: 'bowlinglane', duration: 600, affectedSide: 'right', shoulderTargetDeg: 30, dwellMs: 0 });
       return { tick: q.speedDisplay.tick(), pose: q.speedDisplay.poseDelegate(), cam: q.detectBox.camera() };
     });
-    assert.match(r.tick.text, /^perf v165 {2}/);
+    assert.match(r.tick.text, /^perf v166 {2}/);
     assert.match(r.tick.text, /姿勢模型/);
     assert.match(r.tick.text, /偵測框 .*主角鎖定 .*路人拒絕 \d+/);
     assert.equal(r.pose, 'CPU');

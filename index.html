@@ -593,7 +593,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
   font-size:clamp(19px,2vw,25px); line-height:1.2;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-/* v143 病人畫面精簡字眼 */
+/* v143 遊戲畫面精簡字眼 */
 .game-stage.simple-words .patient-game-instruction{ display:none !important; }
 .game-stage.simple-words.public-clean-hud.patient-card-instruction .adv-panel{ display:none !important; }
 .game-stage.simple-words .adaptive-streak{ display:none !important; }
@@ -1627,7 +1627,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           <summary>詳情</summary>
           <p class="lv-note">
             <span class="lv-line">坐在椅子或輪椅，手臂離開桌面</span>
-            <span class="lv-line">伸出隻手 → 輕輕合手 → 張開手</span>
+            <span class="lv-line">伸出手 → 輕輕合手 → 張開手</span>
             <span class="lv-line">空手模擬，不拿實物</span>
             <span class="lv-line">身體保持正中，避免過度側彎</span>
           </p>
@@ -1673,8 +1673,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             <span class="lv-line">六款活動都使用三點捏握，不需肩或肘角度</span>
             <span class="lv-line">六個功能活動：插花／筷子點心／衣夾晾衫／啤牌／麻雀／煮蛋炒飯</span>
             <span class="lv-line">先張開三指，輕輕合手拿起；用手的位置移動，再張開放下</span>
-            <span class="lv-line">筷子點心／衣夾晾衫：揸住真筷子／衣夾，校準時一齊揸住開合幾次</span>
-            <span class="lv-line">只偵測已選嗰隻手的可見開合，不識別工具或量度力度</span>
+            <span class="lv-line">筷子點心／衣夾晾衫：手持真筷子／衣夾，校準時一同開合數次</span>
+            <span class="lv-line">只偵測已選那隻手的可見開合，不識別工具或量度力度</span>
           </p>
         </details>
       </article>
@@ -1703,12 +1703,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         Wing1990hk（Tak Wah Park，CC BY 3.0）。完整來源及授權網址：
         <a href="image-sources.json">image-sources.json</a></p>
         <p>香港地標相片（Level 3／4「香港遊」，共 77 張，全部來自 Wikimedia Commons，
-        授權為 CC0／公有領域／CC BY／CC BY-SA，相片經裁剪及縮細）攝影者：
+        授權為 CC0／公有領域／CC BY／CC BY-SA，相片經裁剪及縮小）攝影者：
         Alexkom000、Mk2010、Diego Delso、LN9267、EditQ、Béria Lima de Rodríguez、Sparktour、Underwaterbuffalo、Wpcpey、Aethelfirth、Smallpei、Rehman Abubakr、Suicasmo、WiNG、Jan Kranendonk、Ank Kumar、姒姓賢寧、Deror_avi、Photo by TonySKTO、MyPlace2015 mm、Wing1990hk、Tusginewko、Katie Chan、Enochlau、Hankt、Kārlis Dambrāns from Latvia、Spielvogel (Spielvogel Archiv)、Bernard Spragg. NZ、Chong Fat、Yumeto、British Hker、Rob Young from United Kingdom、HK Arun、Minghong、Andrew Martin、Rutger van der Maar、Husyewl Lmsiuyu RAUOM、Lord Jaraxxus、xiquinhosilva、SH6188、N509FZ、Masanchuen、Qwer132477、Prosperity Horizons、Benh LIEU SONG (Flickr)、李家宇、User:Ahleong、Baycrest、C J B Scholten at English Wikipedia、FHKE (Flickr)、山民主義、Erc Chw、Krimuk2.0、hkgalbert、MAUOSREEGU DAVMUR。
-        每張相嘅標題、攝影者、授權及來源網址：
+        每張相片的標題、攝影者、授權及來源網址：
         <a href="image-sources.json">image-sources.json</a></p>
-        <p>Level 3／4「茶樓飲茶」嘅 30 款點心、蒸籠同四位屋企人插圖（img/dimsum/）全部係電腦生成圖像，
-        唔係真實相片，亦唔係真人。</p>
+        <p>Level 3／4「茶樓飲茶」的 30 款點心、蒸籠及四位家人插圖（img/dimsum/）全部是電腦生成圖像，
+        並非真實相片，亦非真人。</p>
       </details>
     </footer>
   </div>
@@ -1993,7 +1993,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       </div>
     </div>
     <details class="advanced-settings" id="advancedSettings" data-testid="details-advanced-settings">
-      <summary><span>進階設定（治療師用）</span><small>難度等，一般唔使改</small></summary>
+      <summary><span>進階設定（治療師用）</span><small>難度等，一般無須更改</small></summary>
       <div class="advanced-body">
     <div id="sceneOptionSlot" data-testid="slot-scene-options"></div>
     <div class="card collapsible collapsed" id="shoulderExerciseModeCard" data-accordion="shoulder-exercise-mode" hidden>
@@ -2032,19 +2032,19 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <div class="option-row" id="laundryDifficultyOptions">
           <button class="option-btn selected" type="button" data-laundry-difficulty="story">
             故事版（預設）
-            <small>洗衫 → 晾衫 → 摺衫 → 入櫃；手移到着燈位置，再夾</small>
+            <small>洗衫 → 晾衫 → 摺衫 → 入櫃；手移到亮燈位置，再夾</small>
           </button>
           <button class="option-btn" type="button" data-laundry-difficulty="basic">
             舊版衫架（基本：一架）
             <small>任何衣物可放到晾衫架任何位置</small>
           </button>
           <button class="option-btn" type="button" data-laundry-difficulty="zones2">
-            着燈兩架
-            <small>進階一：左右兩個架，擺到着燈嗰個架先算啱</small>
+            亮燈兩架
+            <small>進階一：左右兩個架，放到亮燈的架才算正確</small>
           </button>
           <button class="option-btn" type="button" data-laundry-difficulty="zones">
-            着燈四架
-            <small>進階二：四個架（2×2），擺到着燈嗰個架先算啱</small>
+            亮燈四架
+            <small>進階二：四個架（2×2），放到亮燈的架才算正確</small>
           </button>
           <button class="option-btn" type="button" data-laundry-difficulty="sort2">
             分類兩架
@@ -2067,27 +2067,27 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             <small>食物可放到雪櫃內任何位置</small>
           </button>
           <button class="option-btn" type="button" data-fridge-difficulty="zones">
-            進階：着燈六格
-            <small>雪櫃分六格，每次隨機着燈一格，要放入着燈嗰格；練習向唔同高度及角度遞手</small>
+            進階：亮燈六格
+            <small>雪櫃分六格，每次隨機亮燈一格，須放入亮燈的一格；練習向不同高度及角度伸手</small>
           </button>
         </div>
       </div>
     </div>
     <div class="card collapsible collapsed" id="cookSqueezeCard" data-accordion="cook-squeeze" hidden>
-      <h2><span>煮飯：握力器揸幾多下</span>
-        <span class="selected-preview" id="preview-cook-squeeze">中（22 下）</span></h2>
+      <h2><span>煮飯：握力器按壓次數</span>
+        <span class="selected-preview" id="preview-cook-squeeze">中（22 次）</span></h2>
       <div class="card-body">
         <div class="option-row" id="cookSqueezeOptions">
           <button class="option-btn" type="button" data-cook-squeeze="less">
-            少（13 下）
-            <small>每步次數約減半（最少 1 下），適合手較易攰嘅病人</small>
+            少（13 次）
+            <small>每步次數約減半（最少 1 次），適合手部較易疲倦時使用</small>
           </button>
           <button class="option-btn selected" type="button" data-cook-squeeze="normal">
-            中（22 下）
+            中（22 次）
             <small>抓鬆飯 3 → 打蛋 4 → 拌蛋 4 → 洗蔥 3 → 切蔥 5 → 熱鍋 2 → 落油 2 → 倒飯 3 → 落鹽 4 → 落蔥花 5 → 熄火 1 → 上碟 8</small>
           </button>
           <button class="option-btn" type="button" data-cook-squeeze="more">
-            多（35 下）
+            多（35 次）
             <small>每步次數約 ×1.5</small>
           </button>
         </div>
@@ -2154,7 +2154,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       <h2><span>字體大小</span><span class="selected-preview" id="preview-font">中</span></h2>
       <div class="card-body">
       <div class="option-row" id="fontOptions">
-        <button class="option-btn" data-font="24">細</button>
+        <button class="option-btn" data-font="24">小</button>
         <button class="option-btn selected" data-font="36">中</button>
         <button class="option-btn" data-font="52">大</button>
         <button class="option-btn" data-font="70">特大</button>
@@ -2170,7 +2170,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <button class="option-btn" type="button" data-speed-display="on" data-testid="button-speed-display-on">開（顯示）</button>
       </div>
       <p style="margin:8px 0 0;color:#555;text-align:center;font-weight:700;">
-        開咗之後，遊戲畫面左下角會顯示每秒幀數、追蹤時間同鏡頭解像度。
+        開啟後，遊戲畫面左下角會顯示每秒幀數、追蹤時間及鏡頭解像度。
       </p>
       </div>
     </div>
@@ -2228,7 +2228,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <h1 style="font-size:20px;">相機校準</h1>
       </div>
       <div class="calib-info">
-        <span class="pixel-count" id="pixelCount" aria-live="polite">鏡頭對緊…</span>
+        <span class="pixel-count" id="pixelCount" aria-live="polite">鏡頭對準中…</span>
       </div>
       <div class="calib-hint" id="calibHint">
         鏡頭對準
@@ -2237,7 +2237,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         style="padding:9px;margin-top:8px;">左右反轉</button>
       <div class="detect-box-card" id="detectBoxCard" data-testid="panel-detect-box" hidden>
         <div class="detect-box-title">偵測範圍（綠框）<span id="detectBoxWidthLabel" data-testid="text-detect-box-width">闊 76%</span></div>
-        <p class="detect-box-note">病人坐喺綠框入面。框外嘅人唔會被追蹤。</p>
+        <p class="detect-box-note">請坐在綠框內。框外的人不會被追蹤。</p>
         <label class="detect-box-row"><span>左邊界</span>
           <input type="range" id="detectBoxLeft" data-testid="range-detect-box-left" min="0" max="45" step="1" value="12" aria-label="偵測範圍左邊界"></label>
         <label class="detect-box-row"><span>右邊界</span>
@@ -3836,9 +3836,9 @@ function yumChaEatenUnique(){
 function yumChaSummaryText(){
   if(!yumCha.table.length&&!yumCha.eaten.length) return '';
   const n=yumCha.eaten.length, m=yumCha.bills;
-  if(n>0&&m>0) return dealText('飲茶：今次同屋企人食咗 '+n+' 籠點心，埋咗 '+m+' 次單。','Yum cha: '+n+' baskets of dim sum shared and '+m+(m>1?' bills':' bill')+' paid today.');
-  if(n>0) return dealText('飲茶：今次同屋企人食咗 '+n+' 籠點心。','Yum cha: '+n+(n>1?' baskets':' basket')+' of dim sum shared today.');
-  return dealText('飲茶：差少少就揭到第一籠，下次繼續。','Yum cha: almost opened the first basket. Continue next time.');
+  if(n>0&&m>0) return dealText('飲茶：今次與家人吃了 '+n+' 籠點心，結帳 '+m+' 次。','Yum cha: '+n+' baskets of dim sum shared and '+m+(m>1?' bills':' bill')+' paid today.');
+  if(n>0) return dealText('飲茶：今次與家人吃了 '+n+' 籠點心。','Yum cha: '+n+(n>1?' baskets':' basket')+' of dim sum shared today.');
+  return dealText('飲茶：差一點便揭開第一籠，下次繼續。','Yum cha: almost opened the first basket. Continue next time.');
 }
 /* 完成頁：今次食過嘅點心（用返閃咭相簿個格仔位） */
 function renderYumChaSummary(){
@@ -4666,8 +4666,8 @@ function restartSupermarketRound(){
 // v141 成績頁一句：今次完成咗幾多轉（未做完一轉就唔顯示，同以前一樣）
 function shopStorySummaryText(){
   if(shopStory.rounds<=0) return '';
-  return '去超市買餸：今次完成咗 '+shopStory.rounds+' 轉（由入超市買餸到返屋企收好）'+
-    (shopStory.repsDone>0?'，第 '+(shopStory.rounds+1)+' 轉做到一半，下次繼續。':'。');
+  return '去超市買餸：今次完成了 '+shopStory.rounds+' 輪（由進入超市購物到回家收好）'+
+    (shopStory.repsDone>0?'，第 '+(shopStory.rounds+1)+' 輪完成了一半，下次繼續。':'。');
 }
 function shopCurrentStep(){ return shopStory.steps[shopStory.idx]||null; }
 function shopNextRepStep(){
@@ -6119,15 +6119,15 @@ function xmasTimeUp(){
 function xmasSummaryText(){
   const r=xmasStory.rounds, part=xmasStory.repsDone, stars=xmasStory.smallStars, auto=xmasStory.autoReps;
   if(r<=0&&xmasStory.totalReps<=0) return '';
-  const autoZh='自動掛好：'+auto+' 下。', autoEn=' Hung automatically: '+auto+'.';
+  const autoZh='自動掛好：'+auto+' 次。', autoEn=' Hung automatically: '+auto+'.';
   if(r>=1){
     const zh='佈置聖誕樹：今次佈置好 '+r+' 棵聖誕樹'
-      +(xmasStory.small?(stars>0?'，仲幫細聖誕樹掛咗 '+stars+' 粒星星':''):(part>0?'，第 '+(r+1)+' 棵掛咗 '+part+' 件':''))+'。'+autoZh+'聖誕快樂！';
+      +(xmasStory.small?(stars>0?'，還為小聖誕樹掛上 '+stars+' 顆星星':''):(part>0?'，第 '+(r+1)+' 棵掛上 '+part+' 件':''))+'。'+autoZh+'聖誕快樂！';
     const en='Christmas tree: '+r+' tree'+(r>1?'s':'')+' decorated today'
       +(xmasStory.small?(stars>0?', plus '+stars+' star'+(stars>1?'s':'')+' on the small tree':''):(part>0?'; tree '+(r+1)+' has '+part+' decoration'+(part>1?'s':''):''))+'.'+autoEn+' Merry Christmas!';
     return dealText(zh,en);
   }
-  return dealText('佈置聖誕樹：今次掛咗 '+part+' 件（一棵樹 '+XMAS_TREE_REPS+' 件），聖誕樹已經開燈。'+autoZh,
+  return dealText('佈置聖誕樹：今次掛上 '+part+' 件（一棵樹 '+XMAS_TREE_REPS+' 件），聖誕樹已經亮燈。'+autoZh,
     'Christmas tree: '+part+' of '+XMAS_TREE_REPS+' decorations hung today, and the tree lights are on.'+autoEn);
 }
 /* ---------- 聲音：全部由程式合成，冇聲音檔 ---------- */
@@ -7043,18 +7043,18 @@ function laundryStorySummaryText(){
   const n=laundryStory.list.length, r=laundryStory.rounds;
   // v141 自動再玩：做齊兩轉或以上，或者新一轉已經開始做，就講埋轉數
   if(r>=1&&!laundryStory.completed&&laundryStory.repsDone>0){
-    return dealText('洗衫晾衫：今次做齊 '+r+' 轉（每轉 '+n+' 件衫，由洗衫到入衣櫃），第 '+(r+1)+' 轉做到「'+LAUNDRY_STAGES[Math.min(6,laundryStory.stage)].zh+'」呢一步。',
+    return dealText('洗衫晾衫：今次完成 '+r+' 輪（每輪 '+n+' 件衣物，由洗衫到放入衣櫃），第 '+(r+1)+' 輪做到「'+LAUNDRY_STAGES[Math.min(6,laundryStory.stage)].zh+'」這一步。',
       'Laundry: '+r+' full round(s) today ('+n+' garments each, from washing to the wardrobe); round '+(r+1)+' reached the "'+LAUNDRY_STAGES[Math.min(6,laundryStory.stage)].en+'" step.');
   }
   if(r>=2){
-    return dealText('洗衫晾衫：今次做齊 '+r+' 轉，每轉 '+n+' 件衫由洗衫、晾衫、摺衫到放入衣櫃。',
+    return dealText('洗衫晾衫：今次完成 '+r+' 輪，每輪 '+n+' 件衣物由洗衫、晾衫、摺衫到放入衣櫃。',
       'Laundry: '+r+' full rounds today, '+n+' garments each, washed, dried, folded and put away.');
   }
   if(laundryStory.completed||r>=1){
-    return dealText('洗衫晾衫：今次 '+n+' 件衫由洗衫、晾衫、摺衫到放入衣櫃，全部做齊。',
+    return dealText('洗衫晾衫：今次 '+n+' 件衣物由洗衫、晾衫、摺衫到放入衣櫃，全部完成。',
       'Laundry: all '+n+' garments were washed, dried, folded and put away today.');
   }
-  return dealText('洗衫晾衫：今次做到「'+LAUNDRY_STAGES[Math.min(6,laundryStory.stage)].zh+'」呢一步，下次繼續。',
+  return dealText('洗衫晾衫：今次做到「'+LAUNDRY_STAGES[Math.min(6,laundryStory.stage)].zh+'」這一步，下次繼續。',
     'Laundry: reached the "'+LAUNDRY_STAGES[Math.min(6,laundryStory.stage)].en+'" step today. Carry on next time.');
 }
 function laundryItemImg(id){ const it=LAUNDRY_STORY_ITEMS[id]; const im=it&&it.img(); return (im&&im.complete&&im.naturalWidth>0)?im:null; }
@@ -8056,14 +8056,14 @@ function dealTableSummaryText(){
       return dealText('麻雀：今次食糊 '+dealTable.wins+' 鋪（最大：'+dealMahjongFanText(dealTable.best&&dealTable.best.result)+'）。',
         'Mahjong: '+dealTable.wins+' winning hand(s) today (best: '+dealMahjongFanText(dealTable.best&&dealTable.best.result)+').');
     }
-    return dealText('麻雀：今鋪仲差 '+left+' 隻就食糊，下次繼續。','Mahjong: '+left+' more tile(s) to win this hand. Carry on next time.');
+    return dealText('麻雀：這一鋪尚差 '+left+' 隻便食糊，下次繼續。','Mahjong: '+left+' more tile(s) to win this hand. Carry on next time.');
   }
   if(dealTable.wins>0){
     const best=dealTable.best&&dealTable.best.result;
-    return dealText('啤牌：今次揭齊 '+dealTable.wins+' 手牌（最好：'+(best?best.zh:'')+'）。',
+    return dealText('啤牌：今次揭完 '+dealTable.wins+' 手牌（最好：'+(best?best.zh:'')+'）。',
       'Cards: '+dealTable.wins+' hand(s) revealed today (best: '+(best?best.en:'')+').');
   }
-  return dealText('啤牌：今手仲有 '+left+' 張未揭，下次繼續。','Cards: '+left+' more card(s) to reveal in this hand. Carry on next time.');
+  return dealText('啤牌：這一手尚有 '+left+' 張未揭，下次繼續。','Cards: '+left+' more card(s) to reveal in this hand. Carry on next time.');
 }
 function playDealClack(){
   // 麻雀／啤牌「啪」一聲（WebAudio 合成，無外部音檔）
@@ -8534,8 +8534,8 @@ function photoCardCollectedUnique(){
 function photoCardSummaryText(){
   if(!photoCards.card&&!photoCards.collected.length) return '';
   const n=photoCards.collected.length;
-  if(n>0) return dealText('香港遊：今次去咗 '+n+' 個地方，集到 '+n+' 張風景卡。','Hong Kong tour: '+n+' places visited and '+n+' scenery cards collected today.');
-  return dealText('香港遊：差少少就影到第一張風景卡，下次繼續。','Hong Kong tour: almost got the first scenery card. Continue next time.');
+  if(n>0) return dealText('香港遊：今次到過 '+n+' 個地方，收集了 '+n+' 張風景卡。','Hong Kong tour: '+n+' places visited and '+n+' scenery cards collected today.');
+  return dealText('香港遊：差一點便拍到第一張風景卡，下次繼續。','Hong Kong tour: almost got the first scenery card. Continue next time.');
 }
 function renderPhotoCardAlbumSummary(){
   const box=document.getElementById('cardAlbumSummary');
@@ -10807,7 +10807,7 @@ function renderFridgeDifficultySettings(){
   card.hidden=!enabled;
   if(!enabled)return;
   const zones=state.fridgeDifficulty==='zones';
-  document.getElementById('preview-fridge-difficulty').textContent=zones?'進階：着燈六格':'基本';
+  document.getElementById('preview-fridge-difficulty').textContent=zones?'進階：亮燈六格':'基本';
   document.querySelectorAll('#fridgeDifficultyOptions [data-fridge-difficulty]').forEach(button=>{
     const selected=button.dataset.fridgeDifficulty===state.fridgeDifficulty;
     button.classList.toggle('selected',selected);
@@ -11347,7 +11347,7 @@ function renderSceneOptionBars(){
     bar.dataset.shopListBar='1';
     bar.innerHTML='<span class="dm-label">購物單長度</span>'
       +Object.keys(SHOP_LIST_SIZES).map(k=>'<button type="button" class="dm-btn" data-shop-list="'+k+'">'+SHOP_LIST_LABELS[k]
-        +'<small style="display:block;font-weight:600;font-size:12px">約 '+shopRepCount(buildShopSteps(buildShopList(k)))+(isShop5Game()?' 次攞放':' 次抬手')+'</small></button>').join('');
+        +'<small style="display:block;font-weight:600;font-size:12px">約 '+shopRepCount(buildShopSteps(buildShopList(k)))+(isShop5Game()?' 次取放':' 次抬手')+'</small></button>').join('');
     const syncBar=()=>bar.querySelectorAll('.dm-btn').forEach(b=>b.classList.toggle('selected',b.dataset.shopList===shopListSizeKey()));
     bar.addEventListener('click',e=>{
       const b=e.target.closest('[data-shop-list]');
@@ -11362,7 +11362,7 @@ function renderSceneOptionBars(){
       const note=document.createElement('div');
       note.dataset.shop5RealNote='1';
       note.style.cssText='margin-top:6px;font-size:13px;font-weight:600;line-height:1.4;color:#5a4a36';
-      note.textContent=dealText('八達通同環保袋：可以畀病人揸住真嘅卡同袋。嗰幾下唔使揸拳頭，亦唔使打開手。','Octopus card and shopping bag: the patient may hold a real card and bag. Those steps need no fist and no open hand.');
+      note.textContent=dealText('八達通及環保袋：可以手持真卡及真袋。這幾個步驟無須握拳，亦無須張開手。','Octopus card and shopping bag: the patient may hold a real card and bag. Those steps need no fist and no open hand.');
       slot.appendChild(note);
     }
   }
@@ -11440,8 +11440,8 @@ document.getElementById('affectedSideOptions').addEventListener('click', e=>{
    Default ON. OFF admits any hand in view but the hand locked at calibration is
    still tracked preferentially, so a passer-by or the assisting hand does not
    take over while the participant's hand is visible. */
-const HAND_CHECK_NOTE_ON = '預設：只接納訓練手。校準後會鎖定病人隻手繼續追蹤，標籤不穩定時亦不會突然跳去其他手。';
-const HAND_CHECK_NOTE_OFF = '關閉後畫面內任何一隻手都可以操作（仍會優先鎖定校準時嗰隻手）。只適合認知清醒、明白要用訓練手、而且治療師在旁監督嘅病人。';
+const HAND_CHECK_NOTE_ON = '預設：只接納訓練手。校準後會鎖定訓練手繼續追蹤，標籤不穩定時亦不會突然跳到另一隻手。';
+const HAND_CHECK_NOTE_OFF = '關閉後畫面內任何一隻手都可以操作（仍會優先鎖定校準時的那隻手）。只適合認知清醒、明白要使用訓練手，並有治療師在旁監督時使用。';
 function handCheckSettingAvailable(){ return state.level === '5' || state.level === '67'; }
 function renderHandCheckSettings(){
   const block = document.getElementById('handCheckBlock');
@@ -11640,9 +11640,9 @@ window.enterCalibrationFlow = enterCalibrationFlow;
 document.getElementById('btnGoCalib').addEventListener('click', async ()=>{
   research.active = false;
   if(!state.affectedSide){
-    document.getElementById('affectedSideError').textContent = '請先揀左手定右手';
+    document.getElementById('affectedSideError').textContent = '請先選擇左手或右手';
     const goCalibError = document.getElementById('goCalibError');
-    if(goCalibError) goCalibError.textContent = '請先在上方揀左手定右手';
+    if(goCalibError) goCalibError.textContent = '請先在上方選擇左手或右手';
     const card = document.querySelector('[data-accordion="affected-side"]');
     if(card){
       card.classList.remove('collapsed');
@@ -11651,7 +11651,7 @@ document.getElementById('btnGoCalib').addEventListener('click', async ()=>{
       card.classList.add('attention-flash');
       card.scrollIntoView({behavior:'smooth', block:'center'});
     }
-    try{ speakCantonese('請先揀左手定右手'); }catch(_e){}
+    try{ speakCantonese('請先選擇左手或右手'); }catch(_e){}
     return;
   }
   const goCalibError = document.getElementById('goCalibError');
@@ -12981,7 +12981,7 @@ function showLevelUpBanner(){
 }
 
 /* v148：部機有語音但冇廣東話語音 → 喺校準頁提治療師一句（唔好靜靜雞用其他語音讀） */
-const VOICE_WARNING_TEXT = '提提姑娘：呢部機搵唔到廣東話語音，指示可能會用其他語音讀出。';
+const VOICE_WARNING_TEXT = '提示：此裝置找不到廣東話語音，指示可能會以其他語音讀出。';
 const VOICE_WARNING_TEXT_EN = 'Note for therapist: no Cantonese voice was found on this device. Instructions may be read in another voice.';
 function cantoneseVoiceMissing(voices, english){
   const list = Array.isArray(voices) ? voices : [];
@@ -15892,18 +15892,18 @@ function updateCalibrationCopy(){
     hint.textContent = '已選訓練側肩、手肘及軀幹入鏡；手臂自然垂低。';
   }else if(isLevel6RealToolTask()){
     const w = level6ToolWords();
-    hint.textContent = '揸住' + (w.holding || w.noun) + '入鏡。慢慢' + w.open + '、' + w.close + '幾次。';
+    hint.textContent = '手持' + (w.holding || w.noun) + '入鏡。慢慢' + w.open + '、' + w.close + '數次。';
     openCheck.textContent = '○ ' + (w.openFull || (w.open + w.noun));
     closeCheck.textContent = '○ ' + w.close + w.noun;
   }else if(isLevel6DigiflexTask()){
     // v131: hand-grip exerciser in hand; judge against the participant's own range.
     // v135: tracking only has to see the hand; the relax/squeeze rows are optional.
-    hint.textContent = '揸住握力器，成隻手入鏡。「偵測」打咗剔就可以按「開始遊戲」。想更貼合自己手力，可以先放鬆、揸實幾次（可選）。';
-    openCheck.textContent = '○ 放鬆揸住握力器（可選）';
-    closeCheck.textContent = '○ 揸實握力器（可選）';
+    hint.textContent = '手持握力器，整隻手入鏡。「偵測」出現剔號便可按「開始遊戲」。如想更貼合個人手力，可先放鬆、握緊數次（可選）。';
+    openCheck.textContent = '○ 放鬆握力器（可選）';
+    closeCheck.textContent = '○ 握緊握力器（可選）';
   }else if(isChopsticksMode()){
     // v117: Level 6 chopsticks is a dwell task; say exactly what to show the camera.
-    hint.textContent = '揸住筷子入鏡（手背向鏡頭）；見綠點即可按「開始遊戲」。';
+    hint.textContent = '手持筷子入鏡（手背向鏡頭）；見綠點即可按「開始遊戲」。';
   }else if(isLevel6() || isLevel67BareMode()){
     hint.textContent = '拇指、食指、中指入鏡。先張開，再輕捏。';
     openCheck.textContent = '○ 張開三指';
@@ -15977,9 +15977,9 @@ function digiflexCalibRelaxedQualifies(vals, value){
 function calibOpenStageHint(){
   if(isLevel6RealToolTask()){
     const w = level6ToolWords();
-    return '請慢慢' + w.open + '同' + w.close + w.noun + '幾次。';
+    return '請慢慢' + w.open + '及' + w.close + w.noun + '數次。';
   }
-  if(isLevel6DigiflexTask()) return '請揸住握力器，放鬆、揸實幾次。';
+  if(isLevel6DigiflexTask()) return '請手持握力器，放鬆、握緊數次。';
   if(isPegMode()) return '請先放鬆打開。';
   return isPinchMode() ? '請先張開手指。' : '請先張開手。';
 }
@@ -16516,11 +16516,11 @@ function calibCameraStallWatchdog(frame, now){
    the page only says that the camera is getting ready. It no longer tells the
    patient to keep a distance, to go back to a place or to put the hand in
    view: a camera that is slow to find the hand is the camera's problem. */
-const CALIB_WAIT_TEXT = '鏡頭對緊…';
+const CALIB_WAIT_TEXT = '鏡頭對準中…';
 function calibIdleText(){ return research.active ? '尚未偵測' : CALIB_WAIT_TEXT; }
 function calibNotDetectedText(res, frame){
   if(!research.active){
-    if(frame && !frame.fresh) return '鏡頭重新連接緊…';
+    if(frame && !frame.fresh) return '鏡頭重新連接中…';
     const d = handAdmitDiag;
     const sideUnsure = (isLevel6() || state.level === '5')
       && ((res && res.reason) || '') === 'affected-hand-not-detected'
@@ -16535,13 +16535,13 @@ function calibNotDetectedText(res, frame){
   const reason = (res && res.reason) || '';
   const d = handAdmitDiag;
   if(reason === 'affected-hand-not-detected' && d.hands > 0){
-    if(d.path === 'size') return '尚未偵測 · 見到手，但距離同先前唔同，請保持距離';
+    if(d.path === 'size') return '尚未偵測 · 見到手，但距離與先前不同，請保持距離';
     if(d.path === 'far') return '尚未偵測 · 見到手，請回到原位';
     return d.check === 'on'
-      ? '尚未偵測 · 見到手，但未確認係訓練側（可將「左右手檢查」設為「關」）'
+      ? '尚未偵測 · 見到手，但未確認是訓練側（可將「左右手檢查」設為「關」）'
       : '尚未偵測 · 見到手，請只讓訓練手入鏡';
   }
-  if(reason === 'no-hand-detected') return '尚未偵測 · 未見到手，請將隻手放入畫面';
+  if(reason === 'no-hand-detected') return '尚未偵測 · 未見到手，請將手放入畫面';
   return '尚未偵測';
 }
 function resetCalibrationView(statusText){
@@ -17132,7 +17132,7 @@ const THEMES = {
   tsuenwan: mkTheme({
     id:'tsuenwan',title:'荃灣街景相片',goal:'把荃灣街景相片送到同名的大型相片目標',
     shoulderTitle:'香港遊', // v144 Level 3／4：坐車到站，舉起望遠鏡睇風景，集地標閃咭
-    shoulderGoal:'到站落車，舉起望遠鏡睇風景，望清楚就影到一張風景卡',
+    shoulderGoal:'到站下車，舉起望遠鏡觀賞風景，看清楚便拍下一張風景卡',
     shoulderThumbnail:'img/advanced/hk_tour_thumb.jpg',shoulderThumbnailAlt:'望遠鏡同三張香港風景卡',
     itemWord:'街景相片',difficulty:'容易至中等',targetStyle:'panel',
     thumbnail:'img/advanced/tsuenwan_market_street.jpg',thumbnailAlt:'荃灣街市街真實街景相片',
@@ -17144,29 +17144,29 @@ const THEMES = {
     }));},
   }),
   bowlinglane: mkTheme({
-    id:'bowlinglane',title:'荃灣保齡球場',goal:'抬高手臂到目標角度，保齡球就會滾上球道，撞冧全部樽',
+    id:'bowlinglane',title:'荃灣保齡球場',goal:'抬高手臂到目標角度，保齡球便會滾上球道，擊倒全部球瓶',
     itemWord:'保齡球',difficulty:'肩前屈抬臂',targetStyle:'panel',
     thumbnail:'img/bowling_alley_bg.png',thumbnailAlt:'懷舊荃灣保齡球場木球道同十個保齡球樽',
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.bowlinglane; },
   }),
   basketball: mkTheme({
-    id:'basketball',title:'荃灣籃球場',goal:'抬高手臂到目標角度，籃球就會飛上籃框，好波入咗！',
+    id:'basketball',title:'荃灣籃球場',goal:'抬高手臂到目標角度，籃球便會飛向籃框入籃',
     itemWord:'籃球',difficulty:'肩前屈抬臂',targetStyle:'panel',
     thumbnail:'img/bball_court.png',thumbnailAlt:'荃灣屋邨籃球場，兩邊住宅大廈，遠處山景',
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.basketball; },
   }),
   xmastree: mkTheme({
     // v149 佈置聖誕樹：Level 3/4 每舉一下掛一件（純視覺獎勵層，不改互動判定）
-    id:'xmastree',title:'佈置聖誕樹',goal:'揸拳頭攞起飾物，擺上聖誕樹，打開隻手就掛好',
-    level6Goal:'捏住攞起飾物，擺上聖誕樹，等一等就掛好',   // v150 Level 6
-    shoulderGoal:'每舉一下掛一件：圍燈飾、掛飾物、放禮物，最後放大星星上樹頂',
+    id:'xmastree',title:'佈置聖誕樹',goal:'握拳拿起飾物，放上聖誕樹，張開手便掛好',
+    level6Goal:'捏住拿起飾物，放上聖誕樹，稍等便掛好',   // v150 Level 6
+    shoulderGoal:'每舉一次掛一件：圍燈飾、掛飾物、放禮物，最後把大星星放上樹頂',
     itemWord:'飾物',difficulty:'肩前屈抬臂',targetStyle:'panel',
     thumbnail:'img/xmas/cover.jpg',thumbnailAlt:'佈置好嘅聖誕樹，樹頂有粒大星星，樹底有禮物',
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.xmastree; },
   }),
   supermarket: mkTheme({
-    id:'supermarket',title:'去超市買餸',goal:'抬高手臂到目標角度就攞到一件貨：跟購物單買齊、拍卡俾錢、返屋企放入雪櫃同廚櫃',
-    level5Goal:'揸拳頭攞起貨品，擺去着燈嗰度，打開隻手放低：買齊、拍卡、返屋企收好',
+    id:'supermarket',title:'去超市買餸',goal:'抬高手臂到目標角度便取得一件貨品：按購物單買齊、拍卡付款、回家放入雪櫃及廚櫃',
+    level5Goal:'握拳拿起貨品，放到亮燈位置，張開手放下：買齊、拍卡、回家收好',
     itemWord:'貨品',difficulty:'肩前屈抬臂',targetStyle:'panel',
     thumbnail:'img/shop_aisle_bg.jpg',thumbnailAlt:'超市貨架通道，高架上有貨品',
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.supermarket; },
@@ -17225,7 +17225,7 @@ const THEMES = {
   }),
   dimsum: mkTheme({
     id:'dimsum', title:'茶樓飲茶', goal:'基本前伸：將手穩定送到目標',
-    shoulderGoal:'舉手揭蒸籠，睇下今籠係咩點心；同屋企人剔滿點心紙就埋單', // v145 Level 3／4 飲茶
+    shoulderGoal:'舉手揭開蒸籠，看看這一籠是甚麼點心；與家人剔滿點心紙便結帳', // v145 Level 3／4 飲茶
     shoulderThumbnail:'img/dimsum/yum_cha_thumb.jpg',shoulderThumbnailAlt:'揭開緊嘅蒸籠同五籠點心',
     itemWord:'點心', difficulty:'容易', targetStyle:'steamer',
     thumbnail:'img/siumai.png', thumbnailAlt:'燒賣點心',
@@ -17238,13 +17238,13 @@ const THEMES = {
     },
   }),
   chopstick_dimsum: mkTheme({
-    id:'chopstick_dimsum', title:'筷子點心', goal:'揸住真筷子，夾起點心並放到目標',
+    id:'chopstick_dimsum', title:'筷子點心', goal:'手持真筷子，夾起點心並放到目標',
     itemWord:'點心', difficulty:'三點捏握運送', targetStyle:'panel',
     thumbnail:'img/hargau.png', thumbnailAlt:'蝦餃點心，代表筷子點心任務',
     verbFor(){ return isDimsumBasicGame()
       ? '可夾任何點心，移到中央大碟，再張開放下'
-      : '睇落單指示，三指輕捏拿起點心，移到中央大碟，再張開放下'; },
-    actionLabelFor(){ return '三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選嗰隻手'; },
+      : '按落單指示，三指輕捏拿起點心，移到中央大碟，再張開放下'; },
+    actionLabelFor(){ return '三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選的手'; },
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.chopstick_dimsum; },
   }),
   peg_laundry: mkTheme({
@@ -17252,7 +17252,7 @@ const THEMES = {
     itemWord:'衣物', difficulty:'三點捏握運送', targetStyle:'panel',
     thumbnail:'img/advanced/g_tshirt_blue.png', thumbnailAlt:'上衣待晾，代表衣夾晾衫任務',
     verbFor(){ return '三指輕捏拿起衣物，移到晾衫繩，再張開放下'; },
-    actionLabelFor(){ return '三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選嗰隻手'; },
+    actionLabelFor(){ return '三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選的手'; },
     categoriesFor(){ return LEVEL3_THEME_VARIANTS.peg_laundry; },
   }),
   /* PUBLIC_BUILD_REMOVE_START: research-only theme variants */
@@ -17290,7 +17290,7 @@ const THEMES = {
   mahjong: mkTheme({
     id:'mahjong', title:'麻雀',
     goal:'選一組牌食糊',
-    shoulderGoal:'每舉一下摸一隻牌，摸齊就食糊', // v138 Level 3／4 牌局
+    shoulderGoal:'每舉一次摸一隻牌，摸齊便食糊', // v138 Level 3／4 牌局
     itemWord:'麻雀牌', difficulty:'中等', targetStyle:'panel',
     thumbnail:'img/advanced/real_mahjong_tiles.png', thumbnailAlt:'真實香港麻雀牌',
     categoriesFor(){
@@ -17307,7 +17307,7 @@ const THEMES = {
   cards: mkTheme({
     id:'cards', title:'啤牌',
     goal:'收集相同花色的啤牌',
-    shoulderGoal:'每舉一下揭一張牌，五張睇牌型', // v138 Level 3／4 牌局
+    shoulderGoal:'每舉一次揭一張牌，五張看牌型', // v138 Level 3／4 牌局
     itemWord:'啤牌', difficulty:'容易至中等', targetStyle:'panel',
     thumbnail:'img/advanced/thumb_card_heart.png', thumbnailAlt:'紅心啤牌',
     categoriesFor(){
@@ -17357,7 +17357,7 @@ const THEMES = {
     id:'laundry', title:'衣物分類',
     goal:'將衣物放到相同顏色的洗衣籃',
     shoulderTitle:'洗衫晾衫',
-    shoulderGoal:'洗衫、晾衫、摺衫、入衣櫃，每舉一下做一件',
+    shoulderGoal:'洗衫、晾衫、摺衫、放入衣櫃，每舉一次完成一件',
     itemWord:'衣物', difficulty:'容易至中等', targetStyle:'panel',
     thumbnail:'img/advanced/g_tshirt_red.png', thumbnailAlt:'紅色上衣',
     categoriesFor(){
@@ -17373,7 +17373,7 @@ const THEMES = {
   }),
   fridge: mkTheme({
     id:'fridge', title:'雪櫃收納',
-    goal:'將買返嚟嘅餸菜逐樣放入雪櫃',
+    goal:'將買回來的食物逐一放入雪櫃',
     itemWord:'食物', difficulty:'中等', targetStyle:'panel',
     thumbnail:'img/fridge_open.png', thumbnailAlt:'雪櫃',
     categoriesFor(){
@@ -20036,7 +20036,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v165  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v166  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -23521,7 +23521,7 @@ function endGame(endReason){
   if(isXmasAnyGame()){
     const xAuto=Math.max(0,Math.min(correctCount,xmasStory.autoReps||0));
     document.getElementById('resultCorrectLabel').textContent = resultEnglish ? 'Items hung' : '掛好件數';
-    document.getElementById('resultGrabsLabel').textContent = resultEnglish ? 'By yourself' : '自己掛好';
+    document.getElementById('resultGrabsLabel').textContent = resultEnglish ? 'By yourself' : '自行掛好';
     document.getElementById('resultAccuracyLabel').textContent = resultEnglish ? 'Hung for you' : '自動掛好';
     document.getElementById('resGrabs').textContent = correctCount-xAuto;
     document.getElementById('resAccuracy').textContent = xAuto;
@@ -24852,13 +24852,13 @@ function teaServeRender(ctx){
 function teaServeSummaryText(){
   const n=teaServe.placed, m=yumCha.bills;
   if(teaServeBowls()){   // Level 6：一粒一粒夾
-    if(n>0&&m>0) return dealText('茶樓：今次夾咗 '+n+' 件點心畀屋企人，埋咗 '+m+' 次單。','Tea house: '+n+' pieces of dim sum served and '+m+(m>1?' bills':' bill')+' paid today.');
-    if(n>0) return dealText('茶樓：今次夾咗 '+n+' 件點心畀屋企人。','Tea house: '+n+(n>1?' pieces':' piece')+' of dim sum served today.');
-    return dealText('茶樓：差少少就夾到第一件，下次繼續。','Tea house: almost served the first piece. Continue next time.');
+    if(n>0&&m>0) return dealText('茶樓：今次為家人夾了 '+n+' 件點心，結帳 '+m+' 次。','Tea house: '+n+' pieces of dim sum served and '+m+(m>1?' bills':' bill')+' paid today.');
+    if(n>0) return dealText('茶樓：今次為家人夾了 '+n+' 件點心。','Tea house: '+n+(n>1?' pieces':' piece')+' of dim sum served today.');
+    return dealText('茶樓：差一點便夾到第一件，下次繼續。','Tea house: almost served the first piece. Continue next time.');
   }
-  if(n>0&&m>0) return dealText('茶樓：今次送咗 '+n+' 籠點心畀屋企人，埋咗 '+m+' 次單。','Tea house: '+n+' baskets of dim sum served and '+m+(m>1?' bills':' bill')+' paid today.');
-  if(n>0) return dealText('茶樓：今次送咗 '+n+' 籠點心畀屋企人。','Tea house: '+n+(n>1?' baskets':' basket')+' of dim sum served today.');
-  return dealText('茶樓：差少少就送到第一籠，下次繼續。','Tea house: almost served the first basket. Continue next time.');
+  if(n>0&&m>0) return dealText('茶樓：今次為家人送上 '+n+' 籠點心，結帳 '+m+' 次。','Tea house: '+n+' baskets of dim sum served and '+m+(m>1?' bills':' bill')+' paid today.');
+  if(n>0) return dealText('茶樓：今次為家人送上 '+n+' 籠點心。','Tea house: '+n+(n>1?' baskets':' basket')+' of dim sum served today.');
+  return dealText('茶樓：差一點便送到第一籠，下次繼續。','Tea house: almost served the first basket. Continue next time.');
 }
 
 let heldPromptKey = '';
@@ -25518,7 +25518,7 @@ function cookTh(){ return COOK_TH[state.level] || COOK_TH['4']; }
    次數由少到多遞增；治療師可揀 少／中／多（×0.5／×1／×1.5）。 */
 const COOK_DIGIFLEX_NEED = [2,2,2,2,2,1,1,2,2,2,1,3];   // v148：中 22 下（以前 44）
 const COOK_SQUEEZE_AMOUNTS = { less:0.5, normal:1, more:1.5 };
-const COOK_SQUEEZE_LABELS = { less:'少（13 下）', normal:'中（22 下）', more:'多（35 下）' };
+const COOK_SQUEEZE_LABELS = { less:'少（13 次）', normal:'中（22 次）', more:'多（35 次）' };
 function cookSqueezeAmountKey(){
   return COOK_SQUEEZE_AMOUNTS[state.cookSqueezeAmount] ? state.cookSqueezeAmount : 'normal';
 }
@@ -31841,7 +31841,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v165-20261208-kind-wording";
+  const LEVEL_APP_BUILD = "v166-20261208-written-chinese";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

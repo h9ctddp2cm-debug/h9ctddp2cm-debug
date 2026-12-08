@@ -91,7 +91,7 @@ test('the steamer, its lid, the four family members and the cover picture ship w
     'steamer_closed.png', 'steamer_lid.png', 'yum_cha_thumb.jpg']);
   assert.deepEqual(readdirSync(path.join(root, 'img/dimsum')).filter(n => !expected.has(n)), []);
   // the pictures are drawn by computer, not photos of real food or real people — say so on the credits
-  assert.match(html, /img\/dimsum\/）全部係電腦生成圖像/);
+  assert.match(html, /img\/dimsum\/）全部是電腦生成圖像/);
 });
 
 test('six lifts finish one table: every box is ticked, the bill is paid and a new table starts', () => {
@@ -127,7 +127,7 @@ test('six lifts finish one table: every box is ticked, the bill is paid and a ne
   assert.deepEqual(Array.from(api.yumCha.ticks), [false, false, false, false, false, false]);
   assert.equal(api.yumCha.delivered.length, 0);
   for(const d of api.yumCha.table) assert.equal(first.includes(d.id), false, 'the next table has different dishes');
-  assert.match(api.yumChaSummaryText(), /食咗 6 籠點心，埋咗 1 次單/);
+  assert.match(api.yumChaSummaryText(), /吃了 6 籠點心，結帳 1 次/);
   assert.equal(api.yumChaMemberQuota(0) + api.yumChaMemberQuota(1) + api.yumChaMemberQuota(2) + api.yumChaMemberQuota(3), 6);
 });
 
@@ -204,12 +204,12 @@ test('the scene stays a reward layer on top of the shared detection', () => {
 });
 
 test('the scene card, the result page and the English text are wired up', () => {
-  assert.match(html, /shoulderGoal:'舉手揭蒸籠，睇下今籠係咩點心；同屋企人剔滿點心紙就埋單'/);
+  assert.match(html, /shoulderGoal:'舉手揭開蒸籠，看看這一籠是甚麼點心；與家人剔滿點心紙便結帳'/);
   assert.match(html, /shoulderThumbnail:'img\/dimsum\/yum_cha_thumb\.jpg'/);
   assert.match(html, /const yumLine=isYumChaTheme\(\)\?yumChaSummaryText\(\):'';/);
   assert.match(html, /renderYumChaSummary\(\);/);
   assert.match(html, /\.album-card\.dish-card img\{ object-fit:contain;/);
-  assert.match(localization, /'舉手揭蒸籠，睇下今籠係咩點心；同屋企人剔滿點心紙就埋單':/);
+  assert.match(localization, /'舉手揭開蒸籠，看看這一籠是甚麼點心；與家人剔滿點心紙便結帳':/);
   for(const en of ['Lift to open', 'What is inside\\?', 'Order sheet', 'Bill, please!', 'to go', 'PAID']){
     assert.match(moduleSrc, new RegExp(en));
   }

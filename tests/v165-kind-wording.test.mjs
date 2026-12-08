@@ -31,10 +31,10 @@ function publicPart(source){
 const shown = publicPart(html);
 
 test('v165 release markers', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";/);
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v165-20261208-kind-wording";'));
-  assert.match(manifest, /index\.html\?build=v165-20261208-kind-wording/);
-  assert.match(html, /perf v165 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";/);
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v166-20261208-written-chinese";'));
+  assert.match(manifest, /index\.html\?build=v166-20261208-written-chinese/);
+  assert.match(html, /perf v166 {2}/);
 });
 
 test('the game page and the files it loads no longer contain「患」', () => {
@@ -56,8 +56,8 @@ test('choosing the side:「訓練：」with「左手」and「右手」; what is 
   assert.ok(html.includes('<button class="option-btn" data-side="left" data-testid="button-affected-left">左手</button>'));
   assert.ok(html.includes('<button class="option-btn" data-side="right" data-testid="button-affected-right">右手</button>'));
   assert.ok(html.includes("state.affectedSide === 'right' ? '右手' : '左手'"));
-  assert.ok(html.includes("'請先揀左手定右手'"));
-  assert.ok(html.includes("'請先在上方揀左手定右手'"));
+  assert.ok(html.includes("'請先選擇左手或右手'"));
+  assert.ok(html.includes("'請先在上方選擇左手或右手'"));
 });
 
 test('the stop question keeps its five reasons; only the first label is reworded', () => {
@@ -79,9 +79,9 @@ test('the stop question shows only the question, the five reasons and the two wa
 });
 
 test('what the player reads during a game uses plain words', () => {
-  for(const text of ["setActionPrompt('隻手入鏡', '')", "'尚未偵測 · 未見到手，請將隻手放入畫面'", "'攞住咗。移到外邊放牌區停住，就會自動放低。'",
-    "hint:'揸住握力器（Digi-Flex），成隻手揸一下再放鬆計一次；每一步揸夠次數就煮到'", "hint.textContent = '揸住握力器，成隻手入鏡。",
-    '<span class="lv-line">伸出隻手 → 輕輕合手 → 張開手</span>', '單手主動']){
+  for(const text of ["setActionPrompt('隻手入鏡', '')", "'尚未偵測 · 未見到手，請將手放入畫面'", "'攞住咗。移到外邊放牌區停住，就會自動放低。'",
+    "hint:'揸住握力器（Digi-Flex），成隻手揸一下再放鬆計一次；每一步揸夠次數就煮到'", "hint.textContent = '手持握力器，整隻手入鏡。",
+    '<span class="lv-line">伸出手 → 輕輕合手 → 張開手</span>', '單手主動']){
     assert.ok(shown.includes(text), text);
   }
 });

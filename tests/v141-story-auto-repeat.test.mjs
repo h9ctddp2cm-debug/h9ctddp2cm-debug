@@ -35,10 +35,10 @@ function lineConst(name){
 }
 
 test('release markers (current build)', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v165-20261208-kind-wording";/);
-  assert.match(manifest, /index\.html\?build=v165-20261208-kind-wording/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v165-20261208-kind-wording";/);
-  assert.match(html, /perf v165 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v166-20261208-written-chinese";/);
+  assert.match(manifest, /index\.html\?build=v166-20261208-written-chinese/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v166-20261208-written-chinese";/);
+  assert.match(html, /perf v166 {2}/);
 });
 
 test('a new round starts only while the game runs and enough session time is left', () => {
@@ -86,8 +86,8 @@ test('supermarket: later rounds say which round it is; the story itself is the s
 test('supermarket: result line counts the finished rounds (nothing shown before the first one)', () => {
   const make = shopStory => new Function('shopStory', fnSource('shopStorySummaryText') + '\nreturn shopStorySummaryText();')(shopStory);
   assert.equal(make({ rounds: 0, repsDone: 5 }), '');
-  assert.equal(make({ rounds: 1, repsDone: 0 }), '去超市買餸：今次完成咗 1 轉（由入超市買餸到返屋企收好）。');
-  assert.equal(make({ rounds: 2, repsDone: 3 }), '去超市買餸：今次完成咗 2 轉（由入超市買餸到返屋企收好），第 3 轉做到一半，下次繼續。');
+  assert.equal(make({ rounds: 1, repsDone: 0 }), '去超市買餸：今次完成了 1 輪（由進入超市購物到回家收好）。');
+  assert.equal(make({ rounds: 2, repsDone: 3 }), '去超市買餸：今次完成了 2 輪（由進入超市購物到回家收好），第 3 輪完成了一半，下次繼續。');
 });
 
 test('laundry: the closing scene restarts the story, later rounds are labelled, the rest is identical', () => {
@@ -118,12 +118,12 @@ test('laundry: result line names the rounds and how far the unfinished one got',
     Object.assign({ list: ['a', 'b', 'c'], repsDone: 0, rounds: 0, completed: false, stage: 0 }, st), LAUNDRY_STAGES, (zh, e) => en ? e : zh);
   assert.equal(make({}), '');
   // first round unfinished / just finished: the v139 sentences are unchanged
-  assert.equal(make({ repsDone: 4, stage: 2 }), '洗衫晾衫：今次做到「晾衫」呢一步，下次繼續。');
-  assert.equal(make({ repsDone: 19, rounds: 1, completed: true, stage: 7 }), '洗衫晾衫：今次 3 件衫由洗衫、晾衫、摺衫到放入衣櫃，全部做齊。');
-  assert.equal(make({ rounds: 1 }), '洗衫晾衫：今次 3 件衫由洗衫、晾衫、摺衫到放入衣櫃，全部做齊。');   // round 2 only just started
+  assert.equal(make({ repsDone: 4, stage: 2 }), '洗衫晾衫：今次做到「晾衫」這一步，下次繼續。');
+  assert.equal(make({ repsDone: 19, rounds: 1, completed: true, stage: 7 }), '洗衫晾衫：今次 3 件衣物由洗衫、晾衫、摺衫到放入衣櫃，全部完成。');
+  assert.equal(make({ rounds: 1 }), '洗衫晾衫：今次 3 件衣物由洗衫、晾衫、摺衫到放入衣櫃，全部完成。');   // round 2 only just started
   // second round under way
-  assert.equal(make({ rounds: 1, repsDone: 5, stage: 2 }), '洗衫晾衫：今次做齊 1 轉（每轉 3 件衫，由洗衫到入衣櫃），第 2 轉做到「晾衫」呢一步。');
-  assert.equal(make({ rounds: 2, repsDone: 19, completed: true, stage: 7 }), '洗衫晾衫：今次做齊 2 轉，每轉 3 件衫由洗衫、晾衫、摺衫到放入衣櫃。');
+  assert.equal(make({ rounds: 1, repsDone: 5, stage: 2 }), '洗衫晾衫：今次完成 1 輪（每輪 3 件衣物，由洗衫到放入衣櫃），第 2 輪做到「晾衫」這一步。');
+  assert.equal(make({ rounds: 2, repsDone: 19, completed: true, stage: 7 }), '洗衫晾衫：今次完成 2 輪，每輪 3 件衣物由洗衫、晾衫、摺衫到放入衣櫃。');
   assert.match(make({ rounds: 1, repsDone: 5, stage: 2 }, true), /^Laundry: 1 full round\(s\) today .* round 2 reached the "Hang" step\.$/);
   // still only this session — no comparison with earlier sessions
   assert.doesNotMatch(fnSource('laundryStorySummaryText'), /上次|比較|進步|退步|last time|previous/i);
@@ -248,7 +248,7 @@ for(const [theme, key, level] of [['supermarket', 'shopStory', '3'], ['supermark
       assert.ok(out.lifts.repsDone >= 1);
       assert.equal(out.end.rounds, 2); assert.equal(out.end.ended, true); assert.equal(out.end.screen, 'result');
       assert.equal(out.line.hidden, false);
-      assert.match(out.line.text, theme === 'laundry' ? /^洗衫晾衫：今次做齊 2 轉/ : /^去超市買餸：今次完成咗 2 轉/);
+      assert.match(out.line.text, theme === 'laundry' ? /^洗衫晾衫：今次完成 2 輪/ : /^去超市買餸：今次完成了 2 輪/);
     } finally { await context.close(); }
   });
 }
