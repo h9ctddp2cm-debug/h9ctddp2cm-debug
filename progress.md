@@ -2576,3 +2576,5 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
 - 再多幾個舊測試要跟：`tracking-regression`（捏住位而家經難度助手）、`v76`、`v129`、`v130`（提示／語音嗰行寫法）、`v143`（設定頁多咗一張卡）、`v149`、`v150`（測試用沙盒加返 `level6Strict`，預設＝簡單）。`computeToolPinchState` 入面用 `typeof level6ToolPinchEnter === 'function'` 守住，舊嘅獨立抽出測試（v70／v75／v108／v110／v119）唔使改。
 - 全套測試：第一組 297（294 通過、3 略過、0 失敗）；第二組 811（811 通過、0 失敗）。公開版重建 393 個檔，`__qa` 0，字眼檢查只得 `dist/public/localization.js`。
 - QA 對照表：`ych_rehab_qa_artifacts/v157-qa-level6-difficulty.jpg`。
+- 治療師（8/12 5:06pm）：「唔使描述難度有啲咩分別」→ 三個掣下面嘅細字說明刪走，只留「簡單」「中等」「難」；對應嘅英文字句一併刪走。玩法同門檻冇變。
+- 刪走細字之後再跑全套測試：第一組 297（294 通過、3 略過、0 失敗）；第二組 811（811 通過、0 失敗）。公開版重建 393 個檔，`__qa` 0，字眼檢查只得 `dist/public/localization.js`。

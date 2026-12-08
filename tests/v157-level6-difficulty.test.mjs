@@ -272,8 +272,8 @@ test('v157 e2e: the 難度 card is in view on the settings page for Level 6 (not
       const el = document.getElementById('level6GripCard'), box = el.getBoundingClientRect();
       return { shown: !el.hidden && getComputedStyle(el).display !== 'none', inAdvanced: !!el.closest('details'),
         inView: box.top >= 0 && box.bottom <= innerHeight,
-        buttons: [...el.querySelectorAll('.option-btn')].map(b => b.firstChild.textContent.trim()),
-        selected: el.querySelector('.option-btn.selected').firstChild.textContent.trim(),
+        buttons: [...el.querySelectorAll('.option-btn')].map(b => b.textContent.trim()), small: el.querySelectorAll('.option-btn small').length,
+        selected: el.querySelector('.option-btn.selected').textContent.trim(),
         preview: document.getElementById('preview-level6-grip').textContent };
     };
     const out = {};
@@ -288,6 +288,7 @@ test('v157 e2e: the 難度 card is in view on the settings page for Level 6 (not
   }, null, { width: 1413, height: 653 });
   if(!r) return;
   assert.deepEqual(r.flowers.buttons, ['簡單', '中等', '難']);
+  assert.equal(r.flowers.small, 0, 'the three buttons carry the name only — no describing line underneath');
   assert.equal(r.flowers.shown, true);
   assert.equal(r.flowers.inAdvanced, false);
   assert.equal(r.flowers.inView, true);
