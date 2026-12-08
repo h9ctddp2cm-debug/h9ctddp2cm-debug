@@ -673,6 +673,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 .game-control-btn.stop-btn{ background:#ffe3de; border-color:#a1261b; color:#7d1a12; min-width:104px; font-size:22px; }
 .game-control-btn.therapist-btn{ background:#eef4ff; border-color:#2b4f8c; color:#1e3a68; font-size:15px; min-width:96px; }
 .game-control-btn.music-btn[hidden]{ display:none; }
+#btnSelfieBackground[hidden]{ display:none; }   /* v163：冇鏡頭畫面嘅遊戲唔出「自拍」 */
 .game-control-btn.music-btn.music-off{ background:#eef0ef; border-color:#6b7773; color:#46524e; }
 .game-control-btn.music-btn .music-note{ position:relative; display:inline-block; font-size:1.25em; line-height:1; margin-right:.2em; }
 /* 關咗：音符上面有一條斜線（好似靜音標誌） */
@@ -20045,7 +20046,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v162  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v163  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -21926,16 +21927,33 @@ function usesCameraViewBackground(){
   return ['tsuenwan','dimsum','laundry','flowers','chopstick_dimsum',
     'peg_laundry','cooking'].includes(state.theme);
 }
+/* v163「自拍」掣只喺真係見到自己嘅遊戲先出。
+   有啲遊戲成個畫面都係畫好嘅背景（香港遊、洗衫晾衫故事、茶樓、煮蛋炒飯），
+   鏡頭畫面俾背景遮晒，撳「自拍」乜都唔會變，所以唔出個掣。
+   白色底嗰個設定照舊（usesCameraViewBackground 冇改），只係個掣出唔出唔同咗。 */
+function gameSceneCoversCameraView(){
+  if(state.theme==='tsuenwan') return isPhotoCardTheme();
+  if(state.theme==='cooking') return true;
+  if(isLaundryStoryTheme()) return true;        // Level 3／4 洗衫晾衫
+  if(isLaundryCarryStoryGame()) return true;    // Level 5／6 洗衫晾衫故事
+  if(isTeaServeGame()) return true;             // Level 5／6 茶樓
+  return false;
+}
+function selfieButtonUseful(){
+  return usesCameraViewBackground() && !gameSceneCoversCameraView();
+}
 function syncGameBackgroundMode(){
   const stage=document.querySelector('.game-stage');
   const button=document.getElementById('btnSelfieBackground');
   const eligible=usesCameraViewBackground();
+  const useful=selfieButtonUseful();
+  if(!useful) state.selfieMode=false;
   if(stage){
     stage.classList.toggle('white-game-background',eligible&&!state.selfieMode);
     stage.classList.toggle('selfie-game-background',eligible&&state.selfieMode);
   }
   if(button){
-    button.hidden=!eligible;
+    button.hidden=!useful;
     button.textContent=state.selfieMode?'白色背景':'自拍';
     button.setAttribute('aria-label',state.selfieMode?'切換至白色背景':'切換至自拍背景');
     button.setAttribute('aria-pressed',state.selfieMode?'true':'false');
@@ -31833,7 +31851,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v162-20261208-music-button";
+  const LEVEL_APP_BUILD = "v163-20261208-selfie-button";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

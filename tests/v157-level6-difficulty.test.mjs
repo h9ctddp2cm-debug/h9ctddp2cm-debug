@@ -21,10 +21,10 @@ const has = s => src.includes(s);
 test('v157 markers', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v162-20261208-music-button";'));
-  assert.ok(has('const LEVEL_APP_BUILD = "v162-20261208-music-button";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v162-20261208-music-button"'));
-  assert.ok(has('perf v162'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v163-20261208-selfie-button";'));
+  assert.ok(has('const LEVEL_APP_BUILD = "v163-20261208-selfie-button";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v163-20261208-selfie-button"'));
+  assert.ok(has('perf v163'));
 });
 
 test('v157 source: one setting, easy is the default and keeps every existing number', () => {

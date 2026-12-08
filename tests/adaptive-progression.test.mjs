@@ -332,6 +332,6 @@ test('the therapist card is explicit that no automatic assessment happens', () =
 
 test('the adaptive module ships offline with a bumped cache version', () => {
   assert.match(build, /cp "\$ROOT\/fthue-adaptive-progression\.js" "\$DIST\/fthue-adaptive-progression\.js"/);
-  assert.match(serviceWorker, /fthue-rehab-v162-20261208-music-button/);
+  assert.match(serviceWorker, /fthue-rehab-v163-20261208-selfie-button/);
   assert.match(serviceWorker, /importScripts\("\.\/offline-assets\.js"\)/);
 });

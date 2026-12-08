@@ -81,10 +81,10 @@ async function startTea(page, level){
 }
 
 test('v159 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v162-20261208-music-button";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v162-20261208-music-button";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v162-20261208-music-button"'));
-  assert.ok(html.includes('perf v162'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v163-20261208-selfie-button";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v163-20261208-selfie-button";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v163-20261208-selfie-button"'));
+  assert.ok(html.includes('perf v163'));
 });
 
 /* ---------------- the put-down circle ---------------- */

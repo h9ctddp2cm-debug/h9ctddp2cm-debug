@@ -226,8 +226,8 @@ test('other Level 3/4 scenes and the Level 5/6 laundry games are not rerouted', 
 test('release markers are v139', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(html, /const LEVEL_APP_BUILD = "v162-20261208-music-button";/);
-  assert.match(html, /perf v162/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v162-20261208-music-button";/);
-  assert.match(manifest, /v162-20261208-music-button/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v163-20261208-selfie-button";/);
+  assert.match(html, /perf v163/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v163-20261208-selfie-button";/);
+  assert.match(manifest, /v163-20261208-selfie-button/);
 });
