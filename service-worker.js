@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v167-20261209-level6-gep-voice";
+const CACHE_VERSION = "fthue-rehab-v168-20261210-level6-relax-release";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

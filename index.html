@@ -3262,11 +3262,22 @@ function level6TowardNote(key, zone){
   if(t.d0<0){ t.d0=d; t.best=d; }
   else if(d<t.best) t.best=d;
 }
+function level6TowardNeed(){
+  return Math.min(level6Toward.d0*LEVEL6_TOWARD_SHARE,Math.min(gameCanvas.width,gameCanvas.height)*LEVEL6_TOWARD_FRAC);
+}
 function level6MovedToward(key){
   const t=level6Toward;
   if(key==null||t.key!==key||t.d0<0) return false;
-  const need=Math.min(t.d0*LEVEL6_TOWARD_SHARE,Math.min(gameCanvas.width,gameCanvas.height)*LEVEL6_TOWARD_FRAC);
-  return t.d0-t.best>=need;
+  return t.d0-t.best>=level6TowardNeed();
+}
+/* v168 麻雀：攞起咗一組牌，帶返去原本個位先鬆手＝放返低（唔當係揀咗）。
+   要兩樣都啱先算「返咗原位」：隻手喺嗰組牌原本個位上面，而且而家離放牌區冇比攞起嗰刻近。
+   所以向放牌區郁咗少少就鬆手嘅，照舊算放低（v153 冇改）。 */
+function level6CameBackHome(key, zone, slot){
+  const t=level6Toward;
+  if(key==null||t.key!==key||t.d0<0||!zone||!slot||cursorX<0) return false;
+  return Math.hypot(cursorX-slot.x,cursorY-slot.y)<=(slot.r||0)
+    && level6TowardDist(zone)>t.d0-level6TowardNeed();
 }
 // 聖誕樹：畫面上棵樹嘅中心點（鏡頭推近咗都計返畫面位置）
 function xmas6TreeCentre(){
@@ -14392,6 +14403,11 @@ function interpretHandResults(results, inputMirrored=false, videoEl=null){
           && nowMs() - bareUnpinchedSinceMs >= PUBLIC_BARE_REOPEN_PREP_MS){
         pinch.isPinching = false;
       }
+      // v168: public Level 6 cards / mahjong — a hand that has relaxed while
+      // carrying lets the card go (see level6HeldRelaxStep). Bare hand only.
+      if(!isLevel6RealToolTask() && level6HeldRelaxStep(pinch, nowMs()) && pinch.isPinching){
+        pinch.isPinching = false;
+      }
       // One stabilized state is the source of truth for both carrying and
       // releasing. A raw aperture fluctuation must not release a held pinch.
       const pinchHeld = stabiliseDetectedGesture(pinch.isPinching, 'pinch');
@@ -14746,6 +14762,7 @@ function computePinchState(lm, isPinchingPrev){
     // the calibrated closed posture (enter = closed + .56 gap, exit = closed +
     // .70 gap, so the range is reconstructed from the two thresholds).
     closedNow: bothClearlyClosed || asymmetricLightClose,
+    calRange: Math.max(0.025, (exit - enter) / 0.14),   // v168: the same reconstructed range
     idleReopenMark: (enter - 0.56 * Math.max(0.025, (exit - enter) / 0.14))
       + PUBLIC_BARE_IDLE_REOPEN_RANGE * Math.max(0.025, (exit - enter) / 0.14),
     score: Math.max(0, Math.min(1, 1 - (ratio / Math.max(open,0.001)))),
@@ -14929,6 +14946,90 @@ function level6AnyItemHeld(){
 }
 function level6BareReopenEnabled(){
   return level6AutoPlaceEnabled() && !level6AnyItemHeld();
+}
+/* v168 (therapist, 10 Dec): public Level 6 playing cards / mahjong — the card
+   must really leave the hand when the pinch is let go, above all so that a
+   card picked by mistake can be put back where it was. Until now a held card
+   only dropped after BOTH digits reopened to 70% of the calibrated range; a
+   hand that had simply relaxed (often still holding a real peg) stayed below
+   that, so the card stuck to the hand until it reached the 放牌區.
+   While a card / tile group is held, a RELAXED hand now also lets it go:
+   - the combined aperture is at or above the v130 "relaxed" mark (40% of the
+     calibrated range above the closed posture), AND
+   - it has reopened by 25% of the calibrated range (floor 0.05) above the
+     tightest median-smoothed aperture of THIS hold, with both digits having
+     moved at least half of that (one drifting landmark cannot release).
+   A light but steady pinch therefore never drops the card: it has to open
+   compared with how it was holding. The 70% reopen, the 0.4 s auto-place and
+   every pick-up rule are unchanged; the stabiliser (60 ms) and the 220 ms
+   release hold still apply afterwards. Not used in the「難」tier.
+   After such a release the hand keeps reading as "let go" for up to
+   LEVEL6_HELD_RELAX_LATCH_MS unless it squeezes back at least half-way, so the
+   card just put down does not jump back into a hand that is still relaxing. */
+const LEVEL6_HELD_RELAX_THEMES = ['cards','mahjong'];
+const LEVEL6_HELD_RELAX_RISE = 0.25;
+const LEVEL6_HELD_RELAX_MIN_DELTA = 0.05;
+const LEVEL6_HELD_RELAX_DIGIT_SHARE = 0.5;
+const LEVEL6_HELD_RELAX_SMOOTH_N = 5;
+const LEVEL6_HELD_RELAX_MIN_HOLD_MS = 300;
+const LEVEL6_HELD_RELAX_LATCH_MS = 1000;
+const level6HeldRelax = { hist:[], key:null, base:null, holdSince:0, open:false, latchUntil:0, latchFloor:0 };
+function level6HeldRelaxApplies(){
+  return level6AutoPlaceEnabled() && LEVEL6_HELD_RELAX_THEMES.includes(state.theme);
+}
+function level6HeldRelaxReset(){
+  const r = level6HeldRelax;
+  r.hist.length = 0; r.key = null; r.base = null; r.holdSince = 0;
+  r.open = false; r.latchUntil = 0; r.latchFloor = 0;
+}
+function level6HeldRelaxSmoothed(){
+  const h = level6HeldRelax.hist;
+  if(h.length < LEVEL6_HELD_RELAX_SMOOTH_N) return null;
+  const med = key=>{
+    const v = h.map(x=>x[key]).sort((a,b)=>a-b);
+    return v[(v.length - 1) >> 1];
+  };
+  return { near: med('near'), far: med('far'), combo: med('combo') };
+}
+/* Call once per fresh frame with the bare three-finger pinch reading.
+   Returns true while the hand counts as "let go". */
+function level6HeldRelaxStep(pinch, now){
+  const r = level6HeldRelax;
+  if(!level6HeldRelaxApplies()){ level6HeldRelaxReset(); return false; }
+  r.open = false;
+  if(!pinch || pinch.valid !== true
+      || ![pinch.nearRatio, pinch.farRatio, pinch.ratio, pinch.calRange, pinch.idleReopenMark].every(Number.isFinite)){
+    return false;
+  }
+  r.hist.push({ near: pinch.nearRatio, far: pinch.farRatio, combo: pinch.ratio });
+  while(r.hist.length > LEVEL6_HELD_RELAX_SMOOTH_N) r.hist.shift();
+  const s = level6HeldRelaxSmoothed();
+  const heldId = (typeof picker !== 'undefined' && picker && picker.heldId) || null;
+  if(heldId){
+    if(r.key !== heldId){ r.key = heldId; r.base = null; r.holdSince = now; r.latchUntil = 0; r.latchFloor = 0; }
+    if(!s) return false;
+    if(!r.base) r.base = { ...s };
+    else {
+      r.base.near = Math.min(r.base.near, s.near);
+      r.base.far = Math.min(r.base.far, s.far);
+      r.base.combo = Math.min(r.base.combo, s.combo);
+    }
+    const d = Math.max(pinch.calRange * LEVEL6_HELD_RELAX_RISE, LEVEL6_HELD_RELAX_MIN_DELTA);
+    r.open = now - r.holdSince >= LEVEL6_HELD_RELAX_MIN_HOLD_MS
+      && s.combo >= pinch.idleReopenMark
+      && s.combo >= r.base.combo + d
+      && s.near >= r.base.near + d * LEVEL6_HELD_RELAX_DIGIT_SHARE
+      && s.far >= r.base.far + d * LEVEL6_HELD_RELAX_DIGIT_SHARE;
+    if(r.open){
+      r.latchUntil = now + LEVEL6_HELD_RELAX_LATCH_MS;
+      r.latchFloor = Math.max(pinch.idleReopenMark, r.base.combo + d) - d / 2;
+    }
+    return r.open;
+  }
+  r.key = null; r.base = null; r.holdSince = 0;
+  if(r.latchUntil && now <= r.latchUntil && s && s.combo >= r.latchFloor) return true;
+  r.latchUntil = 0; r.latchFloor = 0;
+  return false;
 }
 /* v136: therapist bedside (19 Nov) — in the peg-held Level 6 games the voice
    kept saying 張開手 although the peg had already been relaxed: the small
@@ -15230,6 +15331,7 @@ function resetToolPinchAdapt(){
   pegUnpinchedSinceMs = 0;
   bareUnpinchedSinceMs = 0;
   pegRelativeReset();
+  level6HeldRelaxReset();   // v168
   chopstickFlexAdapt.index.length = 0;
   chopstickFlexAdapt.middle.length = 0;
   chopstickFlexAdapt.counter = 0;
@@ -20037,7 +20139,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v167  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v168  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -27488,7 +27590,9 @@ function mjUpdate(){
   const heldWas = picker.heldId;
   level6TowardNote(level6ReleaseAnywhere() ? heldWas : null, affectedSelectionZone());
   let hit = picker.poll(items, affectedSelectionZone());
-  if(hit === '__invalid__' && level6ReleaseAnywhere() && level6MovedToward(heldWas)) hit = heldWas;   // v153 Level 6：有向放牌區郁過，中途鬆手都算
+  // v153 Level 6：有向放牌區郁過，中途鬆手都算；v168：帶返去原本個位先鬆手就係放返低
+  if(hit === '__invalid__' && level6ReleaseAnywhere() && level6MovedToward(heldWas)
+      && !level6CameBackHome(heldWas, affectedSelectionZone(), items.find(it=>it.id === heldWas))) hit = heldWas;
   if(hit === '__invalid__'){
     mj.msg = '請將牌移到' + affectedDirectionLabel() + '的放牌區再放手。';
     mjPanel();
@@ -29977,6 +30081,8 @@ window.__qa = {
       level6Task:state.level6Task,gameType:state.gameType,
       affectedSide:activeAffectedSide(),handDetected,isGrasping,handOpenPrep,
       toward:{ d0:Math.round(level6Toward.d0), best:Math.round(level6Toward.best), ok:level6MovedToward(level6Toward.key) },
+      heldRelax:{ applies:level6HeldRelaxApplies(), open:level6HeldRelax.open, base:level6HeldRelax.base&&{...level6HeldRelax.base},
+        now:level6HeldRelaxSmoothed(), latched:level6HeldRelax.latchUntil>0, floor:level6HeldRelax.latchFloor },   // v168
       pinchLive:lastToolPinchLive?{...lastToolPinchLive,ageMs:nowMs()-lastToolPinchLive.at}:null,
       perfTool:framePerfToolSnapshot(),relaxOn:publicPegReleaseRelaxationEnabled(),
       frameGeneration:qaFrameGeneration,
@@ -30013,6 +30119,18 @@ window.__qa = {
     };
   },
   level6Grip(){ return { tier:level6GripTier(), strict:level6Strict(), applies:level6GripApplies() }; },   // v157
+  // v168 QA-only: bare three-finger calibration from a closed / open aperture pair
+  setLevel6PersonalBarePinch(spec){
+    if(!spec){ state.personalPinchEnter=null; state.personalPinchExit=null; state.personalPinchOpen=null; }
+    else{
+      const gap=Math.max(0.025, spec.open-spec.closed);
+      state.personalPinchEnter=spec.closed+gap*0.56;
+      state.personalPinchExit=spec.closed+gap*0.70;
+      state.personalPinchOpen=Math.min(spec.open-gap*0.02, spec.closed+gap*0.80);
+    }
+    resetToolPinchAdapt();
+    return this.level6ToolState();
+  },
   setLevel6PersonalToolCalibration(spec={}){
     state.personalToolPinch=spec.pinch?{...spec.pinch}:null;
     state.personalChopstickFlex=spec.flex?{...spec.flex}:null;
@@ -31847,7 +31965,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v167-20261209-level6-gep-voice";
+  const LEVEL_APP_BUILD = "v168-20261210-level6-relax-release";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

@@ -81,10 +81,10 @@ async function startTea(page, level){
 }
 
 test('v159 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v167-20261209-level6-gep-voice";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v167-20261209-level6-gep-voice";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v167-20261209-level6-gep-voice"'));
-  assert.ok(html.includes('perf v167'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v168-20261210-level6-relax-release";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v168-20261210-level6-relax-release";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v168-20261210-level6-relax-release"'));
+  assert.ok(html.includes('perf v168'));
 });
 
 /* ---------------- the put-down circle ---------------- */

@@ -24,14 +24,16 @@ test('v153 source wiring: one switch for Level 6, chopsticks and the squeeze-cou
   assert.ok(has('function level6ReleaseAnywhere(){ return isLevel6() && !isLevel6Chopsticks() && !isLevel6DigiflexTask(); }'));
   // "moved towards": closest approach since the pick-up, 6% of the short screen edge or 30% of the way, whichever is less
   assert.ok(has('const LEVEL6_TOWARD_FRAC = 0.06, LEVEL6_TOWARD_SHARE = 0.30;'));
-  assert.ok(has('const need=Math.min(t.d0*LEVEL6_TOWARD_SHARE,Math.min(gameCanvas.width,gameCanvas.height)*LEVEL6_TOWARD_FRAC);'));
+  assert.ok(has('return Math.min(level6Toward.d0*LEVEL6_TOWARD_SHARE,Math.min(gameCanvas.width,gameCanvas.height)*LEVEL6_TOWARD_FRAC);'));   // v168: same amount, now in level6TowardNeed()
+  assert.ok(has('return t.d0-t.best>=level6TowardNeed();'));
   // an unseen hand is never measured
   const note = src.slice(src.indexOf('function level6TowardNote('), src.indexOf('function level6MovedToward('));
   assert.ok(note.includes('if(cursorX<0||!handDetected||detectionHeldGrace) return;'));
   // flowers
   assert.ok(has('if(ev.drop && !ev.zone && level6ReleaseAnywhere() && level6MovedToward(carriedWas)) ev.zone = zones[0];'));
   // mahjong
-  assert.ok(has("if(hit === '__invalid__' && level6ReleaseAnywhere() && level6MovedToward(heldWas)) hit = heldWas;"));
+  // v168: a tile group carried back to its own place and let go there is put back instead
+  assert.ok(has("if(hit === '__invalid__' && level6ReleaseAnywhere() && level6MovedToward(heldWas)\n      && !level6CameBackHome(heldWas, affectedSelectionZone(), items.find(it=>it.id === heldWas))) hit = heldWas;"));
   // cards: only the wanted suit is taken; another suit goes back as before
   assert.ok(has("if(hit === '__invalid__' && level6ReleaseAnywhere() && level6MovedToward(heldWas)){"));
   assert.ok(has('if(was && !was.gone && was.suit === cards.suit) hit = heldWas;'));

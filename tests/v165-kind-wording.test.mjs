@@ -31,10 +31,10 @@ function publicPart(source){
 const shown = publicPart(html);
 
 test('v165 release markers', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v167-20261209-level6-gep-voice";/);
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v167-20261209-level6-gep-voice";'));
-  assert.match(manifest, /index\.html\?build=v167-20261209-level6-gep-voice/);
-  assert.match(html, /perf v167 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v168-20261210-level6-relax-release";/);
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v168-20261210-level6-relax-release";'));
+  assert.match(manifest, /index\.html\?build=v168-20261210-level6-relax-release/);
+  assert.match(html, /perf v168 {2}/);
 });
 
 test('the game page and the files it loads no longer contain「患」', () => {
