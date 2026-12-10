@@ -14966,7 +14966,7 @@ function level6BareReopenEnabled(){
    After such a release the hand keeps reading as "let go" for up to
    LEVEL6_HELD_RELAX_LATCH_MS unless it squeezes back at least half-way, so the
    card just put down does not jump back into a hand that is still relaxing. */
-const LEVEL6_HELD_RELAX_THEMES = ['cards','mahjong'];
+const LEVEL6_HELD_RELAX_THEMES = ['cards','mahjong','flowers'];   // 插花：治療師 12 月 10 日加埋
 const LEVEL6_HELD_RELAX_RISE = 0.25;
 const LEVEL6_HELD_RELAX_MIN_DELTA = 0.05;
 const LEVEL6_HELD_RELAX_DIGIT_SHARE = 0.5;
@@ -15004,7 +15004,8 @@ function level6HeldRelaxStep(pinch, now){
   r.hist.push({ near: pinch.nearRatio, far: pinch.farRatio, combo: pinch.ratio });
   while(r.hist.length > LEVEL6_HELD_RELAX_SMOOTH_N) r.hist.shift();
   const s = level6HeldRelaxSmoothed();
-  const heldId = (typeof picker !== 'undefined' && picker && picker.heldId) || null;
+  const holder = state.theme === 'flowers' ? (typeof carrier !== 'undefined' ? carrier : null) : (typeof picker !== 'undefined' ? picker : null);   // 插花用 carrier，啤牌／麻雀用 picker
+  const heldId = (holder && holder.heldId) || null;
   if(heldId){
     if(r.key !== heldId){ r.key = heldId; r.base = null; r.holdSince = now; r.latchUntil = 0; r.latchFloor = 0; }
     if(!s) return false;
@@ -27210,7 +27211,7 @@ function mjStartRound(idx){
   mj.taken = [];
   mj.seed = 1000 + mj.roundNo * 7919;
   const gs = def.groups.map((g, i)=>({
-    id:'g' + i, tiles:g.tiles.slice(), excl:g.excl || null, gone:false, wrong:false,
+    id:'g' + i, tiles:g.tiles.slice(), excl:g.excl || null, gone:false, wrong:false, src:i, out:false,
   }));
   // Public patient mode keeps exactly three choices. Their authored order always
   // includes at least one valid route; research retains the original full shuffle.
@@ -27226,6 +27227,7 @@ function mjStartRound(idx){
   mj.msg = '';
   mj.hint = def.hint;
   picker.reset();
+  mjKeepWinnable();   // v168
   mjPanel();
   stepSay(plainSay('新一局。揀一組牌，擺去放牌區。',
     '新一局。手上有 ' + mj.hand.length + ' 隻牌，仲需要 ' + (14 - mj.hand.length) +
@@ -27233,6 +27235,48 @@ function mjStartRound(idx){
 }
 
 function mjNeed(){ return 14 - mj.hand.length; }
+
+/* v168 麻雀唔可以有死局（治療師 12 月 10 日）。
+   以前第 6 局：揀咗「北北北」之後仲爭兩隻，但剩低嗰組有三隻，擺唔落，局就行唔落去。
+   公開版每次揀完一組（同埋開局）都檢查一次：
+   1. 揀咗都食唔到糊嘅組（擺唔落，或者湊唔成糊；計埋備用嗰組都唔得）＝變淡，唔俾揀（以前揀佢乜都唔會發生）。
+   2. 如果冇一組揀得，就喺變淡咗嗰格換上呢局備用嗰組牌（例如第 6 局換上一對五筒）。
+   3. 萬一連備用都冇（而家八局都唔會發生）＝靜靜由呢局開頭再嚟。
+   另一條流程照舊，唔行呢段。 */
+function mjCanFinish(hand, avail){
+  const need = 14 - hand.length;
+  if(need === 0) return !!mjEvaluate(hand);
+  if(need < 0) return false;
+  return avail.some(g=> g.tiles.length <= need
+    && mjCanFinish(hand.concat(g.tiles), avail.filter(o=> o !== g && !(g.excl && o.excl === g.excl))));
+}
+function mjGroupUsable(g, others){
+  return g.tiles.length <= mjNeed()
+    && mjCanFinish(mj.hand.concat(g.tiles), others.filter(o=> o !== g && !(g.excl && o.excl === g.excl)));
+}
+function mjKeepWinnable(){
+  if(!isPatientVisualCueMode() || !mj.def || mj.hand.length >= 14) return;
+  const takenExcl = mj.groups.filter(g=>g.excl && mj.taken.indexOf(g.id) >= 0).map(g=>g.excl);
+  // 備用＝呢局寫定咗、但公開版冇擺出嚟嗰啲組
+  const spares = mj.def.groups
+    .map((d, i)=>({ tiles:d.tiles.slice(), excl:d.excl || null, src:i }))
+    .filter(d=> !mj.groups.some(g=>g.src === d.src) && !(d.excl && takenExcl.indexOf(d.excl) >= 0));
+  const open = mj.groups.filter(g=>!g.gone);
+  const pool = open.concat(spares);
+  open.filter(g=>!mjGroupUsable(g, pool)).forEach(g=>{ g.gone = true; g.out = true; });
+  if(mj.groups.some(g=>!g.gone)) return;
+  const spare = spares.find(d=>mjGroupUsable(d, spares));
+  if(spare){
+    const slot = mj.groups.find(g=>g.out) || mj.groups.find(g=>g.gone && mj.taken.indexOf(g.id) < 0);
+    if(slot){
+      slot.tiles = spare.tiles; slot.excl = spare.excl; slot.src = spare.src; slot.gone = false; slot.out = false;
+    } else {
+      mj.groups.push({ id:'g' + mj.groups.length, tiles:spare.tiles, excl:spare.excl, gone:false, wrong:false, src:spare.src, out:false });
+    }
+    return;
+  }
+  if(mj.taken.length){ mj.roundNo--; mjStartRound(); }
+}
 
 function mjPanel(){
   updatePatientGameInstruction();
@@ -27263,12 +27307,14 @@ function mjUndo(){
   if(g){
     g.gone = false;
     if(g.excl) mj.groups.forEach(o=>{ if(o.excl === g.excl) o.gone = false; });
+    mj.groups.forEach(o=>{ if(o.out){ o.out = false; o.gone = false; } });   // v168
     g.tiles.forEach(t=>{
       const i = mj.hand.lastIndexOf(t);
       if(i >= 0) mj.hand.splice(i, 1);
     });
   }
   mj.msg = '已退回。可以再揀。';
+  mjKeepWinnable();   // v168
   mjPanel();
 }
 
@@ -27286,6 +27332,7 @@ function mjPick(groupId){
   playCorrectSound();
   if(mj.hand.length < 14){
     mj.msg = '好，仲需要 ' + mjNeed() + ' 隻。';
+    mjKeepWinnable();   // v168：唔好留低死局
     mjPanel();
     return;
   }
@@ -27412,6 +27459,7 @@ function mjDrawWinHand(c, w, h, res){
 }
 
 /* ---------- 麻雀場景排版 / 繪製 ---------- */
+const MJ_GROUP_GAP = 14, MJ_FIT_GROUP_MIN_H = 64, MJ_FIT_TILE_MIN = 44;   // v168
 function mjLayout(){
   const cw = gameCanvas.width, ch = gameCanvas.height;
   const narrow = cw < 700;
@@ -27429,10 +27477,22 @@ function mjLayout(){
     // the canvas despite its large nominal tile size.
     tileW = Math.min(tileW, Math.max(40, ch*(narrow ? .075 : .12)));
   }
-  const th = tileW * MJ_ATLAS.ch / MJ_ATLAS.cw;
   const handTop = ch * (isLevel4Tabletop() ? 0.48
     : (level5VerticalFlow ? 0.40
       : (patientLarge ? (narrow?.28:.25) : (narrow ? 0.42 : 0.40))));
+  /* v168 牌組選項唔可以遮住手上嘅牌（治療師 12 月 10 日）。
+     公開版（放牌區喺側邊嗰款）：牌組一定排喺手牌下面。
+     畫面唔夠高就先將牌組格仔縮矮，仲唔夠先將手牌縮細少少。 */
+  const fitGroups = patientLarge && !level5VerticalFlow && !isLevel4Tabletop();
+  const fitRows = Math.ceil(mj.groups.length / Math.max(1, narrow ? Math.min(2, mj.groups.length) : Math.min(3, mj.groups.length)));
+  const fitRoom = w=>{
+    const h = w * MJ_ATLAS.ch / MJ_ATLAS.cw;
+    return (ch - 12) - (handTop + (handRows-1)*(h+8) + h/2 + MJ_GROUP_GAP) - (fitRows-1)*16;
+  };
+  if(fitGroups){
+    while(tileW > MJ_FIT_TILE_MIN && fitRoom(tileW) < fitRows * MJ_FIT_GROUP_MIN_H) tileW -= 2;
+  }
+  const th = tileW * MJ_ATLAS.ch / MJ_ATLAS.cw;
   const groups = mj.groups.map((g, i)=>{
     const n = mj.groups.length;
     const cols = level5VerticalFlow
@@ -27452,22 +27512,24 @@ function mjLayout(){
         : cw/2 - affectedSideSign() * cw*0.08));
     const gx = groupCentreX +
       (col - (rowCount-1)/2) * (patientLarge ? gw + 22 : Math.min(gw + 16, cw * 0.195));
-    const gh = level5VerticalFlow
+    let gh = level5VerticalFlow
       ? Math.min(104, ch*.125)
       : patientLarge ? Math.min(190,ch*.22)
       : (narrow ? Math.min(ch*0.12, th*1.35) : Math.min(150, ch*0.18));
+    if(fitGroups) gh = Math.max(MJ_FIT_GROUP_MIN_H, Math.min(gh, fitRoom(tileW) / rows));   // v168
     const desiredBaseY = isLevel4Tabletop() ? ch*0.77
       : (level5VerticalFlow ? ch*0.78
         : (patientLarge ? (narrow?ch*.61:ch*.67) : (narrow ? ch*0.68 : ch*0.77)));
     const maxBaseY = ch - 12 - gh/2 - (rows-1)*(gh+16);
     const handBottom = handTop + (handRows-1)*(th+8) + th/2;
-    const minBaseY = level5VerticalFlow ? handBottom + 12 + gh/2 : -Infinity;
+    const minBaseY = level5VerticalFlow ? handBottom + 12 + gh/2
+      : (fitGroups ? handBottom + MJ_GROUP_GAP + gh/2 : -Infinity);   // v168
     const baseY = Math.max(minBaseY, Math.min(desiredBaseY, maxBaseY));
     const gy = baseY + row * (gh + 16);
     return { id:g.id, x:gx, y:gy, w:gw, h:gh,
              r: Math.max(gw, gh) * 0.5, ref:g, row, rows };
   });
-  return { tileW, th, handTop, handRows, groups, narrow };
+  return { tileW, th, handTop, handRows, groups, narrow, fitGroups };
 }
 
 function mjRender(ctx){
@@ -27547,7 +27609,8 @@ function mjRender(ctx){
     ctx.strokeStyle = held ? '#FFD166' : (hover === g.id && !gone ? '#E07B39' : '#1A6B5A');
     rrPath(ctx, gx - g.w/2, gy - g.h/2, g.w, g.h, 16); ctx.stroke();
     const n = g.ref.tiles.length;
-    const tw = Math.min(L.tileW, (g.w - 22) / n - 3);
+    let tw = Math.min(L.tileW, (g.w - 22) / n - 3);
+    if(L.fitGroups) tw = Math.min(tw, (g.h - 16) * MJ_ATLAS.cw / MJ_ATLAS.ch);   // v168：格仔縮矮咗，牌都跟住縮
     const tot = n * (tw + 3);
     let tx = gx - tot/2 + tw/2;
     g.ref.tiles.forEach(t=>{ drawTile(ctx, t, tx, gy - 6, tw); tx += tw + 3; });
@@ -27557,7 +27620,7 @@ function mjRender(ctx){
       ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       ctx.fillText(g.ref.tiles.map(mjLabel).join('·'), gx, gy + g.h/2 - 22);
     }
-    if(gone){
+    if(gone && !g.ref.out){   // v168：只係變淡（擺唔落）嗰啲唔寫「已用」
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
       ctx.font = 'bold 16px "PingFang TC",sans-serif';
       ctx.textBaseline = 'middle';
@@ -28507,7 +28570,10 @@ function flowersUpdate(){
   const carriedWas = carrier.heldId;
   level6TowardNote(level6ReleaseAnywhere() ? carriedWas : null, zones[0]);
   const ev = carrier.poll(items, zones);
-  if(ev.drop && !ev.zone && level6ReleaseAnywhere() && level6MovedToward(carriedWas)) ev.zone = zones[0];   // v153 Level 6：有向花瓶郁過，中途鬆手都插入花瓶
+  // v153 Level 6：有向花瓶郁過，中途鬆手都插入花瓶
+  // v168：由花盤攞起嘅花，帶返去花盤原本個位先鬆手＝放返低（唔插入花瓶）
+  if(ev.drop && !ev.zone && level6ReleaseAnywhere() && level6MovedToward(carriedWas)
+      && !level6CameBackHome(carriedWas, zones[0], flowers.palette.find(p=>p.id === carriedWas))) ev.zone = zones[0];
   if(ev.grab){
     if(isLevel6()) grabCount++;
     const placedIdx = flowers.placed.findIndex(x=>x.id === ev.grab);
@@ -30894,8 +30960,11 @@ window.__qa = {
   },
   mj:{
     state(){ return { round:mj.roundNo, hand:mj.hand.slice(), need:mjNeed(),
-      groups:mj.groups.map(g=>({ id:g.id, tiles:g.tiles.slice(), gone:g.gone })),
+      groups:mj.groups.map(g=>({ id:g.id, tiles:g.tiles.slice(), gone:g.gone, out:!!g.out })),
       wins:mj.wins, streak:mj.streak, fanTotal:mj.fanTotal }; },
+    layout(){ const L = mjLayout();   // v168
+      return { cw:gameCanvas.width, ch:gameCanvas.height, tileW:L.tileW, th:L.th, handTop:L.handTop, narrow:L.narrow, fitGroups:L.fitGroups,
+        groups:L.groups.map(g=>({ id:g.id, x:g.x, y:g.y, w:g.w, h:g.h, gone:!!g.ref.gone, out:!!g.ref.out })) }; },
     pick(idx){ const g = mj.groups.filter(x=>!x.gone)[idx || 0]; if(!g) return null;
       mjPick(g.id); return window.__qa.mj.state(); },
     pickTiles(sig){ const g = mj.groups.find(x=>!x.gone && x.tiles.join('') === sig);

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 // v168 — the therapist (10 December): in the Level 6 playing cards and mahjong games the
 // card should really leave the hand when the pinch is let go, above all when a card was
+// (flower arranging was added the same evening, when the therapist agreed to it)
 // picked by mistake and is to be put back where it was instead of going to the 放牌區.
 //   - Before: a held card only dropped after both fingers had reopened to 70% of the
 //     calibrated range. A hand that had simply relaxed stayed below that, so the card
@@ -44,7 +45,7 @@ const reading = (r, far) => ({ valid: true, nearRatio: r, farRatio: far == null 
 // The real v168 functions, with the game state supplied by the test.
 function hand(opts = {}){
   const sandbox = { Math, Number, Object,
-    state: { theme: opts.theme || 'cards' }, picker: { heldId: null },
+    state: { theme: opts.theme || 'cards' }, picker: { heldId: null }, carrier: { heldId: null },
     auto: opts.auto !== false, t: 0 };
   vm.createContext(sandbox);
   vm.runInContext(
@@ -58,7 +59,8 @@ function hand(opts = {}){
     + '\nthis.step = level6HeldRelaxStep; this.relax = level6HeldRelax;', sandbox);
   const h = {
     sandbox, relax: sandbox.relax,
-    hold(id){ sandbox.picker.heldId = id; return h; },
+    // flower arranging keeps what is held in `carrier`; cards and mahjong in `picker`
+    hold(id){ (sandbox.state.theme === 'flowers' ? sandbox.carrier : sandbox.picker).heldId = id; return h; },
     // feed the same reading for `ms` milliseconds (one camera frame = 33 ms); returns the last answer
     feed(r, ms, far){ let out = false; for(let k = 0; k < Math.round(ms / 33); k++){ sandbox.t += 33; out = sandbox.step(r === null ? null : reading(r, far), sandbox.t); } return out; },
   };
@@ -156,13 +158,30 @@ test('each new card starts its own measurement', () => {
   assert.equal(h.relax.key, 'c2');
 });
 
-test('not used where it was not asked for:「難」tier, flowers, and an unseen hand', () => {
+test('flower arranging uses the same rule (the therapist, 10 December: "Sure")', () => {
+  const f = hand({ theme: 'flowers' });
+  f.hold('pal0'); f.feed(0.20, 400);
+  assert.equal(f.feed(0.30, 400), false, 'a light but steady pinch keeps the flower');
+  assert.equal(f.feed(0.48, 400), true, 'a relaxed hand lets the flower go');
+  // what cards / mahjong hold does not count in the flower game, and the other way round
+  const mixed = hand({ theme: 'flowers' });
+  mixed.sandbox.picker.heldId = 'c1'; mixed.feed(0.20, 400);
+  assert.equal(mixed.feed(0.60, 400), false);
+  assert.equal(mixed.relax.key, null);
+  const cardsOnly = hand({ theme: 'cards' });
+  cardsOnly.sandbox.carrier.heldId = 'pal0'; cardsOnly.feed(0.20, 400);
+  assert.equal(cardsOnly.feed(0.60, 400), false);
+  // the flower taken from the tray and brought back to its own place is put back, like a mahjong group
+  assert.ok(html.includes("&& !level6CameBackHome(carriedWas, zones[0], flowers.palette.find(p=>p.id === carriedWas))) ev.zone = zones[0];"));
+});
+
+test('not used where it was not asked for:「難」tier, other games, and an unseen hand', () => {
   const hard = hand({ auto: false });            //「難」switches the helpers off
   hard.hold('c1'); hard.feed(0.20, 400);
   assert.equal(hard.feed(0.60, 400), false);
-  const flowers = hand({ theme: 'flowers' });
-  flowers.hold('f1'); flowers.feed(0.20, 400);
-  assert.equal(flowers.feed(0.60, 400), false);
+  const other = hand({ theme: 'laundry' });
+  other.sandbox.picker.heldId = 'x1'; other.sandbox.carrier.heldId = 'x1'; other.feed(0.20, 400);
+  assert.equal(other.feed(0.60, 400), false);
   const lost = hand();
   lost.hold('c1'); lost.feed(0.20, 400);
   assert.equal(lost.feed(null, 400), false, 'no reading: nothing is decided');
@@ -214,7 +233,7 @@ test('source wiring: where the new rule sits, and what stays untouched', () => {
   const stab = html.indexOf("const pinchHeld = stabiliseDetectedGesture(pinch.isPinching, 'pinch');");
   assert.ok(hook > 0 && stab > hook);
   assert.ok(html.includes('calRange: Math.max(0.025, (exit - enter) / 0.14),'));
-  assert.ok(html.includes("const LEVEL6_HELD_RELAX_THEMES = ['cards','mahjong'];"));
+  assert.ok(html.includes("const LEVEL6_HELD_RELAX_THEMES = ['cards','mahjong','flowers'];"));
   assert.ok(html.includes('const LEVEL6_HELD_RELAX_RISE = 0.25;'));
   assert.ok(functionSource('level6HeldRelaxApplies').includes('level6AutoPlaceEnabled() && LEVEL6_HELD_RELAX_THEMES.includes(state.theme)'));
   assert.ok(functionSource('resetToolPinchAdapt').includes('level6HeldRelaxReset();'));

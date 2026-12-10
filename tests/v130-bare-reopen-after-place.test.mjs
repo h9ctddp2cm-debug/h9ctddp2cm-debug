@@ -151,7 +151,11 @@ for(const start of [
   });
 }
 
-test('Level 6 flowers e2e: while HOLDING, a relaxed (not clearly closed) hand never drops the flower (hysteresis unchanged); a clear open still does', async t => {
+// v168: flower arranging now follows the same relaxed-hand rule as cards and
+// mahjong. A slightly looser pinch (below the idle mark) still carries the
+// flower; a hand that has clearly relaxed lets it go, and because the hand had
+// moved towards the vase the flower is arranged and counted.
+test('Level 6 flowers e2e: while HOLDING, a slightly looser pinch keeps the flower; a clearly relaxed hand lets it go (v168) and it still counts; a clear open still releases', async t => {
   if(!browser) return t.skip('playwright unavailable');
   const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
   const page = await context.newPage();
@@ -162,13 +166,23 @@ test('Level 6 flowers e2e: while HOLDING, a relaxed (not clearly closed) hand ne
     const { out } = await walk(page, { level: '67', level6Task: 'flowers' }, [
       ['arm', 'item', 'open', 12],
       ['grasp', 'item', 'closed', 12],
-      ['relaxedCarry', 'between', 'relaxed', 45],  // 1.5 s relaxed off-target
-      ['openAway', 'between', 'open', 12],         // clear open → released (off target)
+      ['slightCarry', 'between', 'slight', 45],    // 1.5 s a little looser, off-target
+      ['relaxedCarry', 'between', 'relaxed', 45],  // 1.5 s clearly relaxed, off-target
     ]);
     assert.ok(out.grasp.held);
-    assert.ok(out.relaxedCarry.held, 'relaxed-but-not-open hand keeps holding (reopen rule is idle-only)');
-    assert.equal(out.relaxedCarry.grasping, true);
-    assert.equal(out.openAway.held, null, 'a clear open still releases');
+    assert.ok(out.slightCarry.held, 'a slightly looser pinch keeps holding');
+    assert.equal(out.slightCarry.grasping, true);
+    assert.equal(out.relaxedCarry.held, null, 'v168: a clearly relaxed hand lets the flower go');
+    assert.equal(out.relaxedCarry.correct, 1, 'the hand had moved towards the vase, so the flower counts');
+    assert.equal(await page.evaluate(() => window.__qa.state().wrongCount), 0, 'nothing is counted against the player');
+    const again = await walk(page, { level: '67', level6Task: 'flowers' }, [
+      ['arm', 'item', 'open', 12],
+      ['grasp', 'item', 'closed', 12],
+      ['slightCarry', 'between', 'slight', 20],
+      ['openAway', 'between', 'open', 12],         // clear open → released
+    ]);
+    assert.ok(again.out.slightCarry.held);
+    assert.equal(again.out.openAway.held, null, 'a clear open still releases');
     assert.deepEqual(errors, []);
   }finally{
     await context.close();

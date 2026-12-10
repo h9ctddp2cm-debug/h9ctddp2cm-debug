@@ -30,7 +30,8 @@ test('v153 source wiring: one switch for Level 6, chopsticks and the squeeze-cou
   const note = src.slice(src.indexOf('function level6TowardNote('), src.indexOf('function level6MovedToward('));
   assert.ok(note.includes('if(cursorX<0||!handDetected||detectionHeldGrace) return;'));
   // flowers
-  assert.ok(has('if(ev.drop && !ev.zone && level6ReleaseAnywhere() && level6MovedToward(carriedWas)) ev.zone = zones[0];'));
+  // v168: a flower carried back to its own place in the tray and let go there is put back instead
+  assert.ok(has("if(ev.drop && !ev.zone && level6ReleaseAnywhere() && level6MovedToward(carriedWas)\n      && !level6CameBackHome(carriedWas, zones[0], flowers.palette.find(p=>p.id === carriedWas))) ev.zone = zones[0];"));
   // mahjong
   // v168: a tile group carried back to its own place and let go there is put back instead
   assert.ok(has("if(hit === '__invalid__' && level6ReleaseAnywhere() && level6MovedToward(heldWas)\n      && !level6CameBackHome(heldWas, affectedSelectionZone(), items.find(it=>it.id === heldWas))) hit = heldWas;"));
