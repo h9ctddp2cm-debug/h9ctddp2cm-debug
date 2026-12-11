@@ -64,10 +64,10 @@ function game(state, opts = {}){
 const reach = (g, n) => { const out = []; for(let i = 0; i < n; i++) out.push(g.say('contact', 'piece' + i)); return out; };
 
 test('v167 release markers', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v168-20261210-level6-relax-release";/);
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v168-20261210-level6-relax-release";'));
-  assert.match(manifest, /index\.html\?build=v168-20261210-level6-relax-release/);
-  assert.match(html, /perf v168 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v169-20261211-wrong-card-pick";/);
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v169-20261211-wrong-card-pick";'));
+  assert.match(manifest, /index\.html\?build=v169-20261211-wrong-card-pick/);
+  assert.match(html, /perf v169 {2}/);
 });
 
 test('flowers, cards and mahjong now say 「夾住」 when the hand reaches a piece', () => {

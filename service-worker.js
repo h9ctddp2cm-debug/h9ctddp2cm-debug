@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v168-20261210-level6-relax-release";
+const CACHE_VERSION = "fthue-rehab-v169-20261211-wrong-card-pick";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

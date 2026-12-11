@@ -29,7 +29,8 @@ test('v136 source wiring: arrival-arm constant, gate, pollers, peg task, halo', 
   // off) and only while the hand is not squeezing
   assert.match(src, /if\(canArm !== false && !ctl\.armed && now - ctl\.arriveStart >= level6ArriveArmMs\(\)\)\{ ctl\.armed = true; ctl\.arriveArmed = true; \}/);
   // an arrival-prepared pick-up still needs the squeeze itself (both pollers)
-  assert.equal((src.match(/if\(this\.arriveArmed && !isGrasping\)\{ this\.graspStart = 0; this\.graspId = null; return (null|ev); \}/g) || []).length, 2);
+  // v169: on the Level 6 card table the same rule also covers a card of another suit
+  assert.equal((src.match(/if\((this\.arriveArmed|\(this\.arriveArmed \|\| wrongCard\)) && !isGrasping\)\{ this\.graspStart = 0; this\.graspId = null; return (null|ev); \}/g) || []).length, 2);
   // a genuine open arm supersedes the arrival arm
   assert.equal((src.match(/this\.armed = true; this\.arriveArmed = false;/g) || []).length, 2);
   // voice: arrival counts as "open for pickup" → 夾住, not 張開手

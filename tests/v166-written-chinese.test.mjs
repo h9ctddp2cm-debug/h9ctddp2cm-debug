@@ -47,10 +47,10 @@ function quoted(source){
 }
 
 test('v166 release markers', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v168-20261210-level6-relax-release";/);
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v168-20261210-level6-relax-release";'));
-  assert.match(manifest, /index\.html\?build=v168-20261210-level6-relax-release/);
-  assert.match(html, /perf v168 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v169-20261211-wrong-card-pick";/);
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v169-20261211-wrong-card-pick";'));
+  assert.match(manifest, /index\.html\?build=v169-20261211-wrong-card-pick/);
+  assert.match(html, /perf v169 {2}/);
 });
 
 test('home page: the Level cards and the picture credits are in written Chinese', () => {

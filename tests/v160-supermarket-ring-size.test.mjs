@@ -60,10 +60,10 @@ async function openPage(viewport){
 }
 
 test('v160 release markers', () => {
-  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v168-20261210-level6-relax-release";'));
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v168-20261210-level6-relax-release";'));
-  assert.ok(manifest.includes('"start_url": "./index.html?build=v168-20261210-level6-relax-release"'));
-  assert.ok(html.includes('perf v168'));
+  assert.ok(sw.includes('const CACHE_VERSION = "fthue-rehab-v169-20261211-wrong-card-pick";'));
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v169-20261211-wrong-card-pick";'));
+  assert.ok(manifest.includes('"start_url": "./index.html?build=v169-20261211-wrong-card-pick"'));
+  assert.ok(html.includes('perf v169'));
 });
 
 /* ---------------- 1. supermarket circles ---------------- */

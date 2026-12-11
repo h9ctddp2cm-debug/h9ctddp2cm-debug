@@ -146,7 +146,8 @@ async function play(t, task, opts = {}){
       const zones = (l.targets || []).map(z => ({ x: z.x, y: z.y, w: z.w, h: z.h }));
       const out = { ...out0, away, zones, dst, pickedType: from.type || '' };
       out.arm = walk(from, 'open', 16);
-      out.grasp = walk(from, 'closed', 18);
+      // v169: a card of another suit needs a long, steady squeeze (1.5 s) before it is picked up
+      out.grasp = walk(from, 'closed', opts.pick === 'card_other' ? 60 : 18);
       walk(via, 'closed', 5);
       out.carry = walk(away, 'closed', 8);
       out.lost = walk(away, 'none', 70);          // 2.3 s without a hand

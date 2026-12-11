@@ -604,8 +604,8 @@ test('Level 6 counts pieces, not baskets', () => {
 test('v153 release markers', () => {
   const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v168-20261210-level6-relax-release";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v168-20261210-level6-relax-release";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v168-20261210-level6-relax-release"/);
-  assert.match(html, /perf v168 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v169-20261211-wrong-card-pick";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v169-20261211-wrong-card-pick";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v169-20261211-wrong-card-pick"/);
+  assert.match(html, /perf v169 {2}/);
 });
