@@ -2934,11 +2934,16 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
   - 圖片喺 Level 3／4 遊戲開始就預先載入；未載入完就只出大卡同倒數
   - 佈置聖誕樹：跳舞嘅聖誕角色照舊，冇加治療師卡通；大卡一樣轉綠色同「00:30」
   - 治療師 14/12 睇完對照表：第一位嘅卡通要金色框眼鏡，肩章白色底、綠色條 → 重畫 `img/rest/therapist1.png`（其他不變）
+- 治療師 14/12 再加（未推送，仍然係 v170）：「然後左上的所有設定該隱藏在「⚙️」的符號，按它才會顯示」
+  - Level 3／4 遊戲畫面左上角多一個「⚙」掣（`#btnHudGear`，52×52；電話直向 46×46）。開局只見到呢個掣
+  - 撳一下：顯示「完成次數」「時間」同「現在／目標」細牌；再撳一下：收埋。每次開始遊戲都由收埋開始（`setHudGearOpen(false)`）
+  - 只係顯示／收埋（CSS class `hud-open`），冇改計數、計時、偵測。Level 5／6 同另一條流程冇呢個掣，畫面照舊
+  - 電話直向：打開之後「現在／目標」細牌擺喺次數同時間下面（以前會遮住次數嗰行）
 - 冇改：任何動作判定門檻；`shoulder-flexion-controller.js`；Level 5／6（聖誕樹 Level 5／6 照舊每 2 分鐘跳舞 30 秒）；另一條流程。
-- 測試：新 `tests/v170-shoulder-rest.test.mjs`（25 條）。舊測試跟住更新：`tests/v143-simple-setup.test.mjs`（設定頁多一格）、`tests/v149-christmas-tree.test.mjs`（Level 3／4 用每 10 下，Level 5／6 保留每 2 分鐘；另加兩條）、`tests/v150-level6-christmas-tree.test.mjs`（一句原文比對）。
+- 測試：新 `tests/v170-shoulder-rest.test.mjs`（27 條，包括「⚙」掣兩條）。舊測試跟住更新：`tests/v143-simple-setup.test.mjs`（設定頁多一格）、`tests/v149-christmas-tree.test.mjs`（Level 3／4 用每 10 下，Level 5／6 保留每 2 分鐘；另加兩條）、`tests/v150-level6-christmas-tree.test.mjs`（一句原文比對）。
 - 真瀏覽器（Chromium，模擬動作，1413×653、平板橫向／直向）：九個主題都喺第 10 下之後出休息卡，倒數完返回遊戲；揀 20 秒就休息 20 秒；暫停時倒數停；最後一分鐘冇休息；休息期間舉手唔計數；英文版顯示 "Rest 30 seconds"
   - 聖誕樹：第 10 下砌完棵樹 → 慶祝 → 休息卡＋倒數（角色喺砌好嘅樹前面）→ 新一棵樹。休息期間舉手，「完成次數」冇加（v169 同一個模擬會加 2）。跳舞開始時隻手仲舉緊：放低手嗰刻計返嗰一下；成段都舉住：休息完放低先計，冇重複加分
-- 全套測試（14/12 加咗綠色字、時鐘倒數、卡通之後重跑）：第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 967 條全部通過。
+- 全套測試（14/12 加咗「⚙」掣之後重跑）：第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 969 條，967 通過，2 條舊測試（`tests/v143-simple-setup.test.mjs`：以為次數、時間、角度牌一開局就見到）改為先撳「⚙」再量度，之後成個檔案重跑全部通過。
 - 公開版重建 415 個檔案，`__qa` 0，字眼檢查只得 `localization.js`。
 - 對照圖：`ych_rehab_qa_artifacts/v170-qa-shoulder-rest.jpg`（模擬動作資料；未用真鏡頭試過）。
 - 已知（冇改）：

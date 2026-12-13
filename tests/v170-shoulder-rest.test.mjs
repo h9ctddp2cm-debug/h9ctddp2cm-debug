@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 //   (14 December) 「休息要綠色字，然後每一秒要倒數「00:30」「00:29」「00:28」…」 and a cartoon
 //   of one of three department therapists pops up holding a 休息 board — green words, a clock
 //   that counts down every second, and the three cartoons take turns.
+//   「然後左上的所有設定該隱藏在「⚙️」的符號，按它才會顯示」 — in Level 3 / 4 the count, the
+//   time and the small angle tag at the top left stay hidden until the gear button is pressed.
 //   - A lift is one real lift of the arm to the target (or the arm still kept up).
 //   - The rest starts after the picture of the tenth lift has finished.
 //   - While resting nothing is counted and the next lift does not start.
@@ -109,6 +111,21 @@ test('a cartoon pops up holding a 休息 board: the three therapists take turns'
   // it stays clear of the small camera picture on an upright phone and of the small angle tag
   assert.match(functionSource('drawShoulderRestOverlay'), /shoulderRestDomBox\(gameVideo,cw,ch\)/);
   assert.match(functionSource('drawShoulderRestOverlay'), /shoulderRestDomBox\(document\.getElementById\('level4CalibBar'\),cw,ch\)/);
+});
+
+test('gear button: the top-left count, time and angle tag are hidden until it is pressed (Level 3 / 4 only)', () => {
+  assert.match(html, /<button type="button" class="hud-gear-btn" id="btnHudGear" aria-label="顯示或隱藏次數及時間" aria-expanded="false"\n\s*data-testid="button-hud-gear"><svg /);
+  assert.match(html, /\.hud-gear-btn\{\n\s*display:none;/, 'not shown outside Level 3 / 4');
+  assert.match(html, /\.game-stage\.patient-shoulder-hud \.hud-gear-btn\{ display:flex; \}/);
+  assert.match(html, /\.game-stage\.patient-shoulder-hud:not\(\.hud-open\) \.hud \.hud-item,\n\.game-stage\.patient-shoulder-hud:not\(\.hud-open\) \.level4-calib\{ display:none !important; \}/);
+  // closed again at the start of every game
+  assert.match(html, /!research\.active && isShoulderFlexionLevel\(\)\);\n\s*setHudGearOpen\(false\);/);
+  assert.match(functionSource('setHudGearOpen'), /stage\.classList\.toggle\('hud-open', !!open\);/);
+  assert.match(functionSource('setHudGearOpen'), /b\.setAttribute\('aria-expanded', open \? 'true' : 'false'\);/);
+  assert.ok(loc.includes("'顯示或隱藏次數及時間':'Show or hide count and time',"));
+  // a touch target of at least 44 px
+  assert.match(html, /\.hud-gear-btn\{[^}]*width:52px; height:52px;/);
+  assert.match(html, /\.hud-gear-btn\{ left:6px; top:80px; width:46px; height:46px; \}/);
 });
 
 test('the countdown only runs while the game is running and not paused', () => {
@@ -434,6 +451,56 @@ test('Christmas tree, Level 3: when the tenth lift finishes the tree, the rest f
   assert.equal(out.next.lifts, 1);
   assert.equal(said.filter(x => x === '休息三十秒，放低隻手。').length, 1);
   assert.ok(said.indexOf('聖誕樹佈置好喇，聖誕快樂！') < said.indexOf('休息三十秒，放低隻手。'), 'celebration first, then the rest');
+});
+
+test('gear button in a real page: hidden at the start, shown after a press, hidden after another; the game keeps counting', { timeout: 120000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  for(const vp of [{ width: 1413, height: 653 }, { width: 390, height: 844 }, { width: 820, height: 1180 }]){
+    const context = await browser.newContext({ viewport: vp });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.goto(pathToFileURL(path.join(root, 'index.html')).href, { waitUntil: 'domcontentloaded' });
+    try{
+      await page.evaluate(() => window.__qa.startGame({ level: '3', theme: 'bowlinglane', duration: 600, affectedSide: 'right', shoulderTargetDeg: 30, dwellMs: 0 }));
+      await page.waitForTimeout(300);
+      const look = () => page.evaluate(() => {
+        const box = s => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom }; };
+        const hit = (a, b) => a.w > 0 && b.w > 0 && a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b;
+        const gear = box('#btnHudGear'), count = box('.hud .hud-item:nth-child(3)'), time = box('.hud .hud-item:nth-child(4)'), tag = box('#level4CalibBar');
+        const others = ['#btnGameBack', '#btnGameRest', '#btnGameMusic'].map(box);
+        return { gear, count, time, tag, expanded: document.getElementById('btnHudGear').getAttribute('aria-expanded'),
+          overlap: [hit(gear, count), hit(gear, time), hit(gear, tag), hit(count, time), hit(count, tag), hit(time, tag),
+            ...others.map(o => hit(gear, o) || hit(count, o) || hit(time, o) || hit(tag, o))],
+          text: document.getElementById('hudGrabs').textContent };
+      });
+      const closed = await look();
+      assert.ok(closed.gear.w >= 44 && closed.gear.h >= 44, 'the gear is large enough to press');
+      assert.equal(closed.expanded, 'false');
+      assert.deepEqual([closed.count.w, closed.time.w, closed.tag.w], [0, 0, 0], 'nothing else at the top left at the start');
+      await page.click('#btnHudGear');
+      const open = await look();
+      assert.equal(open.expanded, 'true');
+      assert.ok(open.count.w > 40 && open.time.w > 40 && open.tag.w > 100, 'count, time and the angle tag show');
+      assert.ok(open.overlap.every(x => x === false), 'nothing overlaps at ' + vp.width + '×' + vp.height + ': ' + JSON.stringify(open.overlap));
+      await page.click('#btnHudGear');
+      const again = await look();
+      assert.equal(again.expanded, 'false');
+      assert.deepEqual([again.count.w, again.time.w, again.tag.w], [0, 0, 0]);
+      // a new game starts closed even if the last one was left open
+      await page.click('#btnHudGear');
+      await page.evaluate(() => window.__qa.startGame({ level: '4', theme: 'basketball', duration: 600, affectedSide: 'right', shoulderTargetDeg: 60, dwellMs: 0 }));
+      await page.waitForTimeout(200);
+      assert.equal((await look()).expanded, 'false');
+      // Level 5 has no gear
+      await page.evaluate(() => window.__qa.startGame({ level: '5', theme: 'fridge', duration: 600, affectedSide: 'right' }));
+      await page.waitForTimeout(200);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('btnHudGear')).display), 'none');
+      assert.deepEqual(errors, []);
+    }finally{
+      await context.close();
+    }
+  }
 });
 
 test('Level 5 and Level 6 have no such rest', { timeout: 60000 }, async t => {

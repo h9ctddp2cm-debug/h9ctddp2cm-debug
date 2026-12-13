@@ -373,6 +373,7 @@
     '休息':'Rest',
     '暫停／休息':'Pause / Rest',
     '暫停或休息':'Pause or rest',
+    '顯示或隱藏次數及時間':'Show or hide count and time',
     '放下雙手，放鬆肩膀。':'Lower both arms and relax the shoulders.',
     '放下雙手、放鬆肩膀。':'Lower both arms and relax the shoulders.',
     '繼續訓練':'Continue training',
