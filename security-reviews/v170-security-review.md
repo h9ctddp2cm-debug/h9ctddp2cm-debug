@@ -9,7 +9,7 @@ Date: 2026-12-13 · Marker `v170-20261213-shoulder-rest`
 - 「然後有倒計時」
 - 「可選預先選休息20或30秒」
 - (14 December, before any release) 「休息要綠色字，然後每一秒要倒數「00:30」「00:29」「00:28」…」, and a cartoon of one of three department therapists pops up holding a 休息 board.
-- (14 December, before any release) 「然後左上的所有設定該隱藏在「⚙️」的符號，按它才會顯示」
+- (14 December, before any release) 「然後左上的所有設定該隱藏在「⚙️」的符號，按它才會顯示」, then clarified with a photo of the top-right buttons:「我意思是講這些都收納在「⚙️」」and「「完成次數、時間、現在/目標」不要隱藏」
 - (14 December, before any release) Level 3 keeps 10 lifts; Level 4:「可選10或15」
 
 ## Change (public game, Level 3 / 4, all nine themes)
@@ -25,7 +25,7 @@ Date: 2026-12-13 · Marker `v170-20261213-shoulder-rest`
 - 14 December: a cartoon pops up from the bottom edge in 0.6 seconds holding a board, moves gently, and goes back down in the last half second. Three pictures take turns (first rest, second rest, third rest, then round again). The word on the board (休息 / Rest) is written by the page. Landscape: the cartoon stands to the right of the card. Portrait: under the card; on an upright phone it stands to the left of the small camera picture. The card keeps clear of the small angle tag at the top left.
 - The Christmas tree keeps its own dancing character (no therapist cartoon); its card has the same green words and clock.
 - 14 December: Level 3 rests after every 10 lifts (fixed). Level 4 rests after every 15 lifts by default; the same settings card has one more row, 10 下 / 15 下, shown on Level 4 only. The card title follows the choice (每 10 下休息 / 每 15 下休息). On the Level 4 Christmas tree (10 lifts a tree) a rest after 15 lifts comes in the middle of the second tree, and the tree carries on afterwards.
-- 14 December: a gear button at the top left of the Level 3 / 4 game screen (`#btnHudGear`, 52×52 px; 46×46 px on an upright phone). At the start of every game only the gear shows. One press shows 完成次數, 時間 and the small 現在／目標 tag; another press hides them again. It only shows or hides (a CSS class); counting, timing and detection are the same either way. Level 5 / 6 and the other flow have no gear and look as before.
+- 14 December: a gear button as the last button of the top-right row of the game screen (`#btnControlsGear`, 58×58 px; 52×56 px on an upright phone). At the start of every game only the gear shows at the top right. One press shows the row (music, back, selfie where it applies, pause / rest, stop) and the language button; another press hides them again. 完成次數, 時間 and the 現在／目標 tag at the top left always show, as in v169. It applies to every Level 3–6 game; the other flow has no gear and keeps every button in view. It only shows or hides (a CSS class and one attribute on `<html>`); counting, timing and detection are the same either way. On an upright tablet the language button sits a little higher so it no longer lies over the row. (A first attempt hid the top-left count and time instead; that was a misreading and was undone before any release.)
 
 ## Not changed
 - No detection threshold, timing or area. `shoulder-flexion-controller.js` is untouched.
@@ -48,10 +48,10 @@ Date: 2026-12-13 · Marker `v170-20261213-shoulder-rest`
 - Disclaimer wording unchanged: 網頁不識別實體工具，亦不量度握力或捏力.
 - The cartoon is a likeness of staff. The therapist asked for it; she should confirm with the two colleagues that they are content to appear.
 - If a picture has not loaded, the card and the clock still show; the rest itself does not depend on the picture.
-- Gear button: the time left is hidden until the gear is pressed. The game still ends on time and the rest card still shows its own countdown. The button has a written label for screen readers (顯示或隱藏次數及時間 / Show or hide count and time) and `aria-expanded`.
+- Gear button: 停止 and 暫停／休息 now take two presses (gear first). The carry-on button on the rest screen, the stop dialog and the timed rest are not behind the gear. A person who cannot find the buttons can still leave by closing the page; nothing is recorded or sent either way. The button has a written label for screen readers (顯示或隱藏按鈕 / Show or hide buttons) and `aria-expanded`. The therapist should confirm at the bedside that two presses to stop is acceptable.
 
 ## Verification
-- New `tests/v170-shoulder-rest.test.mjs` (29 tests, two of them for the gear button: hidden at the start, shown after a press, nothing overlapping at 1413×653, 390×844 and 820×1180, closed again at the next game, absent in Level 5). Three older test files follow the new rule (settings card list; Christmas tree dance rule by level; one source-text check).
+- New `tests/v170-shoulder-rest.test.mjs` (29 tests, two of them for the gear button: only the gear at the top right at the start, the row and the language button after a press, count / time / angle tag always showing, nothing overlapping and everything inside the screen at 1413×653, 390×844, 820×1180 and 1180×820, closed again at the next game, the selfie button included in Level 5, pause / rest and back working once opened). Four older test files follow the new rules (settings card list; seven buttons in the row; Christmas tree dance rule by level; one source-text check).
 - Real browser (Chromium, simulated movement, 1413×653 and tablet landscape / portrait): all nine themes rest after the tenth lift and carry on after the countdown; 20 seconds when chosen; the countdown stops while paused; no rest in the last minute; a lift during the rest is not counted; English shows "Rest 30 seconds".
 - Christmas tree: tenth lift finishes the tree → celebration → card and countdown in front of the finished tree → next tree. A lift during the dance adds nothing (the same simulation added 2 in v169). An arm still up when the dance starts is counted once when it comes down; no repeated points when it is held up throughout.
 - Limits: simulated movement only. Not yet tried with a real person and camera. The rest screen has no scenario video yet (source undecided).

@@ -172,7 +172,6 @@ test('Level 3/4 mahjong: larger tiles in two rows clear of the angle panel; the 
     try{
       await page.evaluate(() => { window.__qa.startGame({ level: '3', theme: 'mahjong', duration: 600, affectedSide: 'right', shoulderTargetDeg: 30, dwellMs: 0 }); });
       await page.waitForTimeout(400);
-      await page.click('#btnHudGear');   // v170: the angle panel shows after the gear button is pressed
       const o = await page.evaluate(() => {
         const g = window.__qa.dealTable.geometry();
         const panel = document.getElementById('level4ReadoutNote').parentElement.getBoundingClientRect();
@@ -325,17 +324,12 @@ test('Level 3/4 game screen keeps the repetition count, the time and the angle r
   try{
     await page.evaluate(() => { window.__qa.startGame({ level: '4', theme: 'laundry', duration: 600, affectedSide: 'right', shoulderTargetDeg: 60, dwellMs: 0 }); });
     await page.waitForTimeout(400);
-    const look = () => page.evaluate(() => {
+    const hud = await page.evaluate(() => {
       const vis = e => !!(e && (e.offsetWidth || e.offsetHeight));
       const el = id => document.getElementById(id);
       return { score: vis(el('hudScore')), correct: vis(el('hudCorrect')), reps: vis(el('hudGrabs')), repsLabel: el('hudGrabsLabel').textContent,
         time: vis(el('hudTime')), target: vis(el('level4ExtendedEndpoint')), targetText: el('level4ExtendedEndpoint').textContent };
     });
-    // v170: they are kept, behind the gear button at the top left
-    const closed = await look();
-    assert.deepEqual([closed.reps, closed.time, closed.target], [false, false, false]);
-    await page.click('#btnHudGear');
-    const hud = await look();
     assert.deepEqual([hud.score, hud.correct], [false, false]);
     assert.deepEqual([hud.reps, hud.time, hud.target], [true, true, true]);
     assert.equal(hud.repsLabel, '完成次數');

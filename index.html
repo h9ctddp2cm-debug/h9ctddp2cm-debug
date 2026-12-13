@@ -643,24 +643,20 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 .game-stage.patient-shoulder-hud .level4-calib.shoulder-live .level4-reading:first-child b{
   color:#075f63; font-size:44px;
 }
-/* v170 Level 3／4：左上角嘅「完成次數」「時間」同「現在／目標」細牌預設收埋，撳「⚙」先顯示 */
-.hud-gear-btn{
-  display:none; position:absolute; left:12px; top:10px; z-index:43;
-  width:52px; height:52px; padding:0; align-items:center; justify-content:center;
-  border:2px solid rgba(10,103,93,.55); border-radius:14px;
-  background:rgba(255,255,255,.92); color:#174b44; cursor:pointer;
-  box-shadow:0 2px 6px rgba(0,0,0,.18);
+/* v170 遊戲畫面右上角嗰排掣（音樂、返回、自拍、暫停／休息、停止）同語言掣預設收埋，撳「⚙」先顯示。
+   「完成次數」「時間」「現在／目標」照舊一直顯示。只限公開版；另一條流程冇「⚙」，全部掣照舊。 */
+.game-control-btn.gear-btn{ display:none; min-width:58px; width:58px; padding:0; }
+.game-stage.public-clean-hud .game-control-btn.gear-btn{ display:flex; }
+.game-stage.public-clean-hud.controls-open .game-control-btn.gear-btn{ background:#0a675d; color:#fff; }
+.game-stage.public-clean-hud:not(.controls-open) .game-controls > .game-control-btn:not(.gear-btn){ display:none !important; }
+.game-stage.public-clean-hud:not(.controls-open) .game-controls{ justify-content:flex-end; }
+html[data-screen="game"][data-game-controls="closed"] .language-switcher{ display:none; }
+@media (max-width:430px){
+  .game-control-btn.gear-btn{ min-width:52px !important; width:52px; }
 }
-.hud-gear-btn:active{ transform:scale(.96); }
-.game-stage.patient-shoulder-hud .hud-gear-btn{ display:flex; }
-.game-stage.patient-shoulder-hud.hud-open .hud-gear-btn{ background:#0a675d; color:#fff; border-color:#0a675d; }
-.game-stage.patient-shoulder-hud:not(.hud-open) .hud .hud-item,
-.game-stage.patient-shoulder-hud:not(.hud-open) .level4-calib{ display:none !important; }
-.game-stage.patient-shoulder-hud.hud-open .hud{ padding-left:72px !important; }
-@media (max-width:600px) and (orientation:portrait){
-  .hud-gear-btn{ left:6px; top:80px; width:46px; height:46px; }
-  .game-stage.patient-shoulder-hud.hud-open .hud{ padding-left:58px !important; }
-  .game-stage.patient-shoulder-hud .level4-calib{ top:146px; }
+@media (min-width:601px) and (max-width:900px) and (orientation:portrait){
+  /* 平板直向：語言掣擺喺「⚙」上面，唔再疊住嗰排掣 */
+  html[data-screen="game"][data-game-controls] .language-switcher{ top:max(36px,calc(env(safe-area-inset-top) + 26px)); }
 }
 @media (min-width:601px) and (max-width:900px) and (orientation:portrait){
   .game-stage.patient-simple-hud .prompt-zone{ top:52% !important; }
@@ -2388,8 +2384,6 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <div class="hud-item"><span class="hud-label" id="hudGrabsLabel">拿取</span><span class="hud-value" id="hudGrabs">0</span></div>
         <div class="hud-item"><span class="hud-label">時間</span><span class="hud-value" id="hudTime">00:60</span></div>
       </div>
-      <button type="button" class="hud-gear-btn" id="btnHudGear" aria-label="顯示或隱藏次數及時間" aria-expanded="false"
-        data-testid="button-hud-gear"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" focusable="false"><path d="M9.70 6.13 L10.38 2.94 L13.62 2.94 L14.30 6.13 L14.52 6.23 L17.26 4.45 L19.55 6.74 L17.77 9.48 L17.87 9.70 L21.06 10.38 L21.06 13.62 L17.87 14.30 L17.77 14.52 L19.55 17.26 L17.26 19.55 L14.52 17.77 L14.30 17.87 L13.62 21.06 L10.38 21.06 L9.70 17.87 L9.48 17.77 L6.74 19.55 L4.45 17.26 L6.23 14.52 L6.13 14.30 L2.94 13.62 L2.94 10.38 L6.13 9.70 L6.23 9.48 L4.45 6.74 L6.74 4.45 L9.48 6.23 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
       <div class="cog-overlay hidden" id="cogOverlay">
         <div class="cog-badge" id="cogBadge">指令</div>
       </div>
@@ -2488,6 +2482,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           data-testid="button-game-rest">暫停／休息</button>
         <button class="game-control-btn stop-btn" id="btnGameStop" aria-label="停止這一節"
           data-testid="button-game-stop">停止</button>
+        <button type="button" class="game-control-btn gear-btn" id="btnControlsGear" aria-label="顯示或隱藏按鈕" aria-expanded="false"
+          data-testid="button-controls-gear"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true" focusable="false"><path d="M9.70 6.13 L10.38 2.94 L13.62 2.94 L14.30 6.13 L14.52 6.23 L17.26 4.45 L19.55 6.74 L17.77 9.48 L17.87 9.70 L21.06 10.38 L21.06 13.62 L17.87 14.30 L17.77 14.52 L19.55 17.26 L17.26 19.55 L14.52 17.77 L14.30 17.87 L13.62 21.06 L10.38 21.06 L9.70 17.87 L9.48 17.77 L6.74 19.55 L4.45 17.26 L6.23 14.52 L6.13 14.30 L2.94 13.62 L2.94 10.38 L6.13 9.70 L6.23 9.48 L4.45 6.74 L6.74 4.45 L9.48 6.23 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
       </div>
     </div>
   </div>
@@ -12866,18 +12862,21 @@ function themeMusicTick(){
     themeMusicLevel(xmasBgSpeaking() ? THEME_MUSIC_DUCK : 1);
   }catch(_e){}
 }
-// v170 Level 3／4 左上角嘅「⚙」掣：撳一下顯示「完成次數」「時間」同「現在／目標」，再撳一下收埋
-function setHudGearOpen(open){
-  const stage = document.querySelector('.game-stage'), b = document.getElementById('btnHudGear');
-  if(stage) stage.classList.toggle('hud-open', !!open);
+// v170 遊戲畫面右上角嘅「⚙」掣：撳一下顯示音樂、返回、自拍、暫停／休息、停止同語言掣，再撳一下收埋
+function setControlsGearOpen(open){
+  const stage = document.querySelector('.game-stage'), b = document.getElementById('btnControlsGear');
+  if(stage) stage.classList.toggle('controls-open', !!open);
   if(b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  // 語言掣喺遊戲畫面外面，用 <html> 上面嘅記號話俾佢知收埋定顯示（另一條流程冇呢個記號，照舊）
+  if(research.active) delete document.documentElement.dataset.gameControls;
+  else document.documentElement.dataset.gameControls = open ? 'open' : 'closed';
 }
-(function bindHudGear(){
-  const b = document.getElementById('btnHudGear');
+(function bindControlsGear(){
+  const b = document.getElementById('btnControlsGear');
   if(!b) return;
   b.addEventListener('click', ()=>{
     const stage = document.querySelector('.game-stage');
-    setHudGearOpen(!(stage && stage.classList.contains('hud-open')));
+    setControlsGearOpen(!(stage && stage.classList.contains('controls-open')));
   });
 })();
 // 遊戲畫面嘅音樂掣：有音樂嗰陣寫「關音樂」，關咗就寫「播音樂」（撳落去會做嘅事）
@@ -19539,8 +19538,8 @@ function initGame(){
     !research.active && (state.level === '5' || state.level === '67'));
   if(gameStage) gameStage.classList.toggle('patient-shoulder-hud',
     !research.active && isShoulderFlexionLevel());
-  setHudGearOpen(false);   // 每次開始遊戲都收埋，撳「⚙」先顯示
   if(gameStage) gameStage.classList.toggle('public-clean-hud', !research.active);
+  setControlsGearOpen(false);   // v170 每次開始遊戲，右上角嗰排掣都收埋，撳「⚙」先顯示
   storySideFlipSyncPanel(storySideFlipWanted());
   if(gameStage) gameStage.classList.toggle('simple-words', simpleScreenText());
   if(gameStage) gameStage.classList.toggle('patient-card-instruction',

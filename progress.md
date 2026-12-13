@@ -2935,10 +2935,14 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
   - 佈置聖誕樹：跳舞嘅聖誕角色照舊，冇加治療師卡通；大卡一樣轉綠色同「00:30」
   - 治療師 14/12 睇完對照表：第一位嘅卡通要金色框眼鏡，肩章白色底、綠色條 → 重畫 `img/rest/therapist1.png`（其他不變）
 - 治療師 14/12 再加（未推送，仍然係 v170）：「然後左上的所有設定該隱藏在「⚙️」的符號，按它才會顯示」
-  - Level 3／4 遊戲畫面左上角多一個「⚙」掣（`#btnHudGear`，52×52；電話直向 46×46）。開局只見到呢個掣
-  - 撳一下：顯示「完成次數」「時間」同「現在／目標」細牌；再撳一下：收埋。每次開始遊戲都由收埋開始（`setHudGearOpen(false)`）
-  - 只係顯示／收埋（CSS class `hud-open`），冇改計數、計時、偵測。Level 5／6 同另一條流程冇呢個掣，畫面照舊
-  - 電話直向：打開之後「現在／目標」細牌擺喺次數同時間下面（以前會遮住次數嗰行）
+  - 第一次做錯咗：收埋咗左上角嘅「完成次數」「時間」「現在／目標」。治療師附相澄清：要收埋嘅係右上角嗰排掣（「我意思是講這些都收納在「⚙️」」），而「完成次數、時間、現在/目標」不要隱藏 → 已經改返
+  - 而家：遊戲畫面右上角嗰排掣最尾多一個「⚙」掣（`#btnControlsGear`，58×58；電話直向 52×56）。開局右上角只見到呢個掣
+  - 撳一下：顯示「關音樂」「返回」「自拍」（有嘅遊戲）「暫停／休息」「停止」同語言掣；再撳一下：收埋。每次開始遊戲都由收埋開始（`setControlsGearOpen(false)`）
+  - 左上角「完成次數」「時間」「現在／目標」同 v169 一樣，一直顯示
+  - Level 3 至 6 所有遊戲都有。另一條流程冇呢個掣，全部掣照舊
+  - 只係顯示／收埋（CSS class `controls-open`；語言掣用 `<html data-game-controls>`），冇改計數、計時、偵測
+  - 平板直向：語言掣移上少少（top 36px），唔再疊住嗰排掣
+  - 要留意：「停止」同「暫停／休息」而家要撳兩下（先撳「⚙」）。休息畫面上面嘅「繼續」掣唔受影響
 - 治療師 14/12 再加（未推送，仍然係 v170）：Level 3 維持每 10 下休息；Level 4「可選10或15」
   - Level 3：固定每 10 下（`SHOULDER_REST_EVERY_REPS`）
   - Level 4：預設每 15 下（`SHOULDER_REST_EVERY_REPS_LEVEL4`），設定頁同一格多一行「10 下／15 下」（`SHOULDER_REST_EVERY_CHOICES_LEVEL4`，`state.shoulderRestEvery4`）。呢一行只喺 Level 4 出現
@@ -2946,10 +2950,10 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
   - 聖誕樹 Level 4：一棵樹 10 下。揀 15 下，第一次休息會喺第二棵樹中途（第 15 下）出現，休息完繼續掛
   - 文獻冇直接比較過 10／12／15 下，數字係治療師嘅臨床判斷
 - 冇改：任何動作判定門檻；`shoulder-flexion-controller.js`；Level 5／6（聖誕樹 Level 5／6 照舊每 2 分鐘跳舞 30 秒）；另一條流程。
-- 測試：新 `tests/v170-shoulder-rest.test.mjs`（29 條，包括「⚙」掣兩條、Level 4 揀 10 下一條、聖誕樹 Level 4 第 15 下休息一條）。舊測試跟住更新：`tests/v143-simple-setup.test.mjs`（設定頁多一格）、`tests/v149-christmas-tree.test.mjs`（Level 3／4 用每 10 下，Level 5／6 保留每 2 分鐘；另加兩條）、`tests/v150-level6-christmas-tree.test.mjs`（一句原文比對）。
+- 測試：新 `tests/v170-shoulder-rest.test.mjs`（29 條，包括「⚙」掣兩條、Level 4 揀 10 下一條、聖誕樹 Level 4 第 15 下休息一條）。舊測試跟住更新：`tests/v143-simple-setup.test.mjs`（設定頁多一格）、`tests/v164-pause-rest-one-button.test.mjs`（嗰排掣由 6 個變 7 個）、`tests/v149-christmas-tree.test.mjs`（Level 3／4 用每 10 下，Level 5／6 保留每 2 分鐘；另加兩條）、`tests/v150-level6-christmas-tree.test.mjs`（一句原文比對）。
 - 真瀏覽器（Chromium，模擬動作，1413×653、平板橫向／直向）：九個主題都喺第 10 下之後出休息卡，倒數完返回遊戲；揀 20 秒就休息 20 秒；暫停時倒數停；最後一分鐘冇休息；休息期間舉手唔計數；英文版顯示 "Rest 30 seconds"
   - 聖誕樹：第 10 下砌完棵樹 → 慶祝 → 休息卡＋倒數（角色喺砌好嘅樹前面）→ 新一棵樹。休息期間舉手，「完成次數」冇加（v169 同一個模擬會加 2）。跳舞開始時隻手仲舉緊：放低手嗰刻計返嗰一下；成段都舉住：休息完放低先計，冇重複加分
-- 全套測試（14/12 加咗「⚙」掣之後重跑）：第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 969 條，967 通過，2 條舊測試（`tests/v143-simple-setup.test.mjs`：以為次數、時間、角度牌一開局就見到）改為先撳「⚙」再量度，之後成個檔案重跑全部通過。
+- 全套測試（14/12 「⚙」改為收埋右上角嗰排掣、Level 4 加 10／15 下之後，重建 dist 再跑）：第一組 297 條（294 通過、3 條一向略過、0 失敗）；第二組 971 條，970 通過，1 條舊測試（`tests/v164-pause-rest-one-button.test.mjs`：數住嗰排掣有 6 個）改為 7 個，之後呢個檔案同 `tests/v143-simple-setup.test.mjs` 24 條重跑全部通過。
 - 公開版重建 415 個檔案，`__qa` 0，字眼檢查只得 `localization.js`。
 - 對照圖：`ych_rehab_qa_artifacts/v170-qa-shoulder-rest.jpg`（模擬動作資料；未用真鏡頭試過）。
 - 已知（冇改）：

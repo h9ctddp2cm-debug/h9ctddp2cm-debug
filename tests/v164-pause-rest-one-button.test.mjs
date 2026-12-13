@@ -59,12 +59,12 @@ test('v164 release markers', () => {
 });
 
 test('the top row has one「暫停／休息」button; the separate pause button is gone', () => {
-  assert.equal((controls.match(/<button /g) || []).length, 6);
+  assert.equal((controls.match(/<button /g) || []).length, 7);   // v170: plus the gear button that shows or hides the row
   assert.match(controls, /id="btnGameRest" aria-label="暫停或休息"\s+data-testid="button-game-rest">暫停／休息<\/button>/);
   assert.equal(html.includes('btnPause'), false);
   assert.equal(html.includes('Ⅱ 暫停'), false);
   assert.equal(html.includes('pause-active'), false);
-  const order = ['btnGameMusic', 'btnGameBack', 'btnSelfieBackground', 'btnCompObserve', 'btnGameRest', 'btnGameStop'].map(id => controls.indexOf('id="' + id + '"'));
+  const order = ['btnGameMusic', 'btnGameBack', 'btnSelfieBackground', 'btnCompObserve', 'btnGameRest', 'btnGameStop', 'btnControlsGear'].map(id => controls.indexOf('id="' + id + '"'));
   assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), 'the other buttons keep their order');
   assert.match(html, /if\(rest\) rest\.addEventListener\('click', startRest\);/);
 });

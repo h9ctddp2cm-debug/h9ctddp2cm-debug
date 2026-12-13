@@ -120,19 +120,26 @@ test('a cartoon pops up holding a 休息 board: the three therapists take turns'
   assert.match(functionSource('drawShoulderRestOverlay'), /shoulderRestDomBox\(document\.getElementById\('level4CalibBar'\),cw,ch\)/);
 });
 
-test('gear button: the top-left count, time and angle tag are hidden until it is pressed (Level 3 / 4 only)', () => {
-  assert.match(html, /<button type="button" class="hud-gear-btn" id="btnHudGear" aria-label="顯示或隱藏次數及時間" aria-expanded="false"\n\s*data-testid="button-hud-gear"><svg /);
-  assert.match(html, /\.hud-gear-btn\{\n\s*display:none;/, 'not shown outside Level 3 / 4');
-  assert.match(html, /\.game-stage\.patient-shoulder-hud \.hud-gear-btn\{ display:flex; \}/);
-  assert.match(html, /\.game-stage\.patient-shoulder-hud:not\(\.hud-open\) \.hud \.hud-item,\n\.game-stage\.patient-shoulder-hud:not\(\.hud-open\) \.level4-calib\{ display:none !important; \}/);
+test('gear button: the top-right buttons are tucked behind it until it is pressed; count, time and the angle tag always show', () => {
+  // the gear is the last button of the top-right row
+  assert.match(html, /data-testid="button-game-stop">停止<\/button>\n\s*<button type="button" class="game-control-btn gear-btn" id="btnControlsGear" aria-label="顯示或隱藏按鈕" aria-expanded="false"\n\s*data-testid="button-controls-gear"><svg /);
+  assert.match(html, /\.game-control-btn\.gear-btn\{ display:none; min-width:58px; width:58px; padding:0; \}/, 'no gear in the other flow');
+  assert.match(html, /\.game-stage\.public-clean-hud \.game-control-btn\.gear-btn\{ display:flex; \}/);
+  assert.match(html, /\.game-stage\.public-clean-hud:not\(\.controls-open\) \.game-controls > \.game-control-btn:not\(\.gear-btn\)\{ display:none !important; \}/);
+  assert.match(html, /html\[data-screen="game"\]\[data-game-controls="closed"\] \.language-switcher\{ display:none; \}/, 'the language button is tucked away too');
+  // the top-left count, time and angle tag are never hidden by the gear
+  assert.doesNotMatch(html, /hud-gear|HudGear|hud-open/);
+  assert.doesNotMatch(html, /:not\(\.controls-open\) \.hud\b/);
+  assert.doesNotMatch(html, /:not\(\.controls-open\) \.level4-calib/);
   // closed again at the start of every game
-  assert.match(html, /!research\.active && isShoulderFlexionLevel\(\)\);\n\s*setHudGearOpen\(false\);/);
-  assert.match(functionSource('setHudGearOpen'), /stage\.classList\.toggle\('hud-open', !!open\);/);
-  assert.match(functionSource('setHudGearOpen'), /b\.setAttribute\('aria-expanded', open \? 'true' : 'false'\);/);
-  assert.ok(loc.includes("'顯示或隱藏次數及時間':'Show or hide count and time',"));
-  // a touch target of at least 44 px
-  assert.match(html, /\.hud-gear-btn\{[^}]*width:52px; height:52px;/);
-  assert.match(html, /\.hud-gear-btn\{ left:6px; top:80px; width:46px; height:46px; \}/);
+  assert.match(html, /classList\.toggle\('public-clean-hud', !research\.active\);\n\s*setControlsGearOpen\(false\);/);
+  assert.match(functionSource('setControlsGearOpen'), /stage\.classList\.toggle\('controls-open', !!open\);/);
+  assert.match(functionSource('setControlsGearOpen'), /b\.setAttribute\('aria-expanded', open \? 'true' : 'false'\);/);
+  assert.match(functionSource('setControlsGearOpen'), /if\(research\.active\) delete document\.documentElement\.dataset\.gameControls;\n\s*else document\.documentElement\.dataset\.gameControls = open \? 'open' : 'closed';/);
+  assert.ok(loc.includes("'顯示或隱藏按鈕':'Show or hide buttons',"));
+  assert.ok(!loc.includes('顯示或隱藏次數及時間'));
+  // a touch target of at least 44 px, also on a phone
+  assert.match(html, /\.game-control-btn\.gear-btn\{ min-width:52px !important; width:52px; \}/);
 });
 
 test('the countdown only runs while the game is running and not paused', () => {
@@ -505,49 +512,75 @@ test('Christmas tree, Level 3: when the tenth lift finishes the tree, the rest f
   assert.ok(said.indexOf('聖誕樹佈置好喇，聖誕快樂！') < said.indexOf('休息三十秒，放低隻手。'), 'celebration first, then the rest');
 });
 
-test('gear button in a real page: hidden at the start, shown after a press, hidden after another; the game keeps counting', { timeout: 120000 }, async t => {
+test('gear button in a real page: only the gear at the top right at the start, the buttons show after a press and hide after another', { timeout: 180000 }, async t => {
   if(!browser){ t.skip('playwright unavailable'); return; }
-  for(const vp of [{ width: 1413, height: 653 }, { width: 390, height: 844 }, { width: 820, height: 1180 }]){
+  for(const vp of [{ width: 1413, height: 653 }, { width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1180, height: 820 }]){
     const context = await browser.newContext({ viewport: vp });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
     await page.goto(pathToFileURL(path.join(root, 'index.html')).href, { waitUntil: 'domcontentloaded' });
     try{
-      await page.evaluate(() => window.__qa.startGame({ level: '3', theme: 'bowlinglane', duration: 600, affectedSide: 'right', shoulderTargetDeg: 30, dwellMs: 0 }));
-      await page.waitForTimeout(300);
       const look = () => page.evaluate(() => {
         const box = s => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom }; };
         const hit = (a, b) => a.w > 0 && b.w > 0 && a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b;
-        const gear = box('#btnHudGear'), count = box('.hud .hud-item:nth-child(3)'), time = box('.hud .hud-item:nth-child(4)'), tag = box('#level4CalibBar');
-        const others = ['#btnGameBack', '#btnGameRest', '#btnGameMusic'].map(box);
-        return { gear, count, time, tag, expanded: document.getElementById('btnHudGear').getAttribute('aria-expanded'),
-          overlap: [hit(gear, count), hit(gear, time), hit(gear, tag), hit(count, time), hit(count, tag), hit(time, tag),
-            ...others.map(o => hit(gear, o) || hit(count, o) || hit(time, o) || hit(tag, o))],
-          text: document.getElementById('hudGrabs').textContent };
+        const names = ['#btnGameMusic', '#btnGameBack', '#btnSelfieBackground', '#btnGameRest', '#btnGameStop'];
+        const gear = box('#btnControlsGear'), lang = box('.language-switcher');
+        const buttons = names.map(box), all = [gear, lang, ...buttons];
+        const left = ['.hud .hud-item:nth-child(3)', '.hud .hud-item:nth-child(4)', '#level4CalibBar'].map(box);
+        const overlap = [];
+        for(let i = 0; i < all.length; i++) for(let j = i + 1; j < all.length; j++) if(hit(all[i], all[j])) overlap.push(i + '-' + j);
+        // the opened row must not cover the count and the time (the phone angle tag sits where it always did)
+        for(let i = 0; i < all.length; i++) for(let j = 0; j < 2; j++) if(hit(all[i], left[j])) overlap.push(i + '-left' + j);
+        return { gear, lang: lang.w, buttons: buttons.map(b => b.w), left: left.map(b => b.w), overlap,
+          inView: all.every(b => b.w === 0 || (b.x >= 0 && b.r <= innerWidth && b.y >= 0)),
+          expanded: document.getElementById('btnControlsGear').getAttribute('aria-expanded') };
       });
+      await page.evaluate(() => window.__qa.startGame({ level: '3', theme: 'bowlinglane', duration: 600, affectedSide: 'right', shoulderTargetDeg: 30, dwellMs: 0 }));
+      await page.waitForTimeout(300);
       const closed = await look();
       assert.ok(closed.gear.w >= 44 && closed.gear.h >= 44, 'the gear is large enough to press');
       assert.equal(closed.expanded, 'false');
-      assert.deepEqual([closed.count.w, closed.time.w, closed.tag.w], [0, 0, 0], 'nothing else at the top left at the start');
-      await page.click('#btnHudGear');
+      assert.deepEqual(closed.buttons, [0, 0, 0, 0, 0], 'no other button at the top right at the start');
+      assert.equal(closed.lang, 0, 'the language button is tucked away too');
+      assert.ok(closed.left.every(w => w > 10), 'count, time and the angle tag show from the start: ' + closed.left);
+      assert.ok(closed.gear.r <= vp.width && closed.gear.x > vp.width / 2, 'the gear sits at the top right');
+      await page.click('#btnControlsGear');
       const open = await look();
       assert.equal(open.expanded, 'true');
-      assert.ok(open.count.w > 40 && open.time.w > 40 && open.tag.w > 100, 'count, time and the angle tag show');
-      assert.ok(open.overlap.every(x => x === false), 'nothing overlaps at ' + vp.width + '×' + vp.height + ': ' + JSON.stringify(open.overlap));
-      await page.click('#btnHudGear');
+      assert.ok(open.buttons[0] >= 40 && open.buttons[1] >= 44 && open.buttons[3] >= 44 && open.buttons[4] >= 44, 'music, back, pause/rest and stop show: ' + open.buttons);
+      assert.equal(open.buttons[2], 0, 'no selfie button in Level 3');
+      assert.ok(open.lang >= 40, 'the language button shows');
+      assert.deepEqual(open.gear, closed.gear, 'the gear does not move when it opens');
+      assert.ok(open.left.every(w => w > 10));
+      assert.deepEqual(open.overlap, [], 'nothing overlaps at ' + vp.width + '×' + vp.height);
+      assert.ok(open.inView, 'every button is inside the screen');
+      await page.click('#btnControlsGear');
       const again = await look();
       assert.equal(again.expanded, 'false');
-      assert.deepEqual([again.count.w, again.time.w, again.tag.w], [0, 0, 0]);
-      // a new game starts closed even if the last one was left open
-      await page.click('#btnHudGear');
-      await page.evaluate(() => window.__qa.startGame({ level: '4', theme: 'basketball', duration: 600, affectedSide: 'right', shoulderTargetDeg: 60, dwellMs: 0 }));
+      assert.deepEqual(again.buttons, [0, 0, 0, 0, 0]);
+      assert.equal(again.lang, 0);
+      // a new game starts closed even if the last one was left open; Level 5 / 6 have the gear too
+      await page.click('#btnControlsGear');
+      await page.evaluate(() => window.__qa.startGame({ level: '5', theme: 'dimsum', duration: 600, affectedSide: 'right' }));
+      await page.waitForTimeout(300);
+      const five = await look();
+      assert.equal(five.expanded, 'false');
+      assert.deepEqual(five.buttons, [0, 0, 0, 0, 0]);
+      await page.click('#btnControlsGear');
+      const fiveOpen = await look();
+      assert.ok(fiveOpen.buttons[2] >= 44, 'the selfie button shows with the others where it applies');
+      assert.deepEqual(fiveOpen.overlap, [], 'nothing overlaps with the selfie button at ' + vp.width + '×' + vp.height);
+      assert.ok(fiveOpen.inView);
+      // the opened buttons work: pause/rest pauses, and the game can be left
+      await page.click('#btnGameRest');
+      assert.equal(await page.evaluate(() => document.getElementById('sessionRestOverlay').classList.contains('show')), true);
+      await page.click('#btnSessionRestResume');   // the way back is on the rest screen itself, not behind the gear
+      assert.equal(await page.evaluate(() => document.getElementById('sessionRestOverlay').classList.contains('show')), false);
+      await page.click('#btnGameBack');
       await page.waitForTimeout(200);
-      assert.equal((await look()).expanded, 'false');
-      // Level 5 has no gear
-      await page.evaluate(() => window.__qa.startGame({ level: '5', theme: 'fridge', duration: 600, affectedSide: 'right' }));
-      await page.waitForTimeout(200);
-      assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('btnHudGear')).display), 'none');
+      assert.notEqual(await page.evaluate(() => document.documentElement.dataset.screen), 'game');
+      assert.ok(await page.evaluate(() => document.querySelector('.language-switcher').getBoundingClientRect().width) >= 40, 'the language button shows outside the game');
       assert.deepEqual(errors, []);
     }finally{
       await context.close();
