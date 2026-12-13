@@ -45,6 +45,13 @@ const relStart = html.indexOf('function xmas5ReleaseHeld(){');
 const relEnd = html.indexOf('function triggerFeedback(correct){', relStart);
 assert.ok(relStart > modEnd && relEnd > relStart, 'release helper sits outside the scene block');
 const releaseSrc = html.slice(relStart, relEnd);
+// v170: on Level 3 / 4 the dance break follows the shared "rest after every 10 lifts" rule, which lives beside the shoulder game.
+const restStart = html.indexOf('const SHOULDER_REST_EVERY_REPS = 10;');
+const restEnd = html.indexOf('// 獎勵動畫開始嗰刻', restStart);
+const restDueStart = html.indexOf('function shoulderRestDue(){');
+const restDueEnd = html.indexOf('// 故事遊戲嘅過場', restDueStart);
+assert.ok(restStart > 0 && restEnd > restStart && restDueStart > restEnd && restDueEnd > restDueStart, 'the shared rest rule is present');
+const restSrc = html.slice(restStart, restEnd) + '\n' + html.slice(restDueStart, restDueEnd);
 
 const API = ['XMAS_STAGES','XMAS_TREE_REPS','XMAS_CHARS','XMAS_PEEK_LINES','XMAS_PEEK_AUTO_LINE','XMAS_BELL_SCALE','XMAS_AUTO_HANG_MS',
   'XMAS_AUTO_TICK_MAX_MS','XMAS_ZOOM_MS','XMAS_ZOOM_WIDTH_MAX','XMAS_PEEK_MS','XMAS_PEEK_DELAY_MS','XMAS_REST_SAY_MS','XMAS_REST_MS',
@@ -109,13 +116,17 @@ function loadModule(opts){
     level6Strict: () => false,   // v157: the Level 6 difficulty helper lives outside this module (default = easy)
   };
   vm.createContext(sandbox);
-  vm.runInContext(geometrySrc + '\n' + moduleSrc + '\n' + releaseSrc + '\nthis.api={' + API.concat(API5).join(',') + '};', sandbox);
+  vm.runInContext(geometrySrc + '\n' + moduleSrc + '\n' + releaseSrc + '\n' + restSrc
+    + '\nthis.api={' + API.concat(API5).concat(['shoulderRest', 'shoulderRestDue', 'shoulderRestMs', 'shoulderRestSay', 'SHOULDER_REST_EVERY_REPS', 'xmasQueueDanceAfterTree']).join(',') + '};', sandbox);
   const api = sandbox.api;
   const tick = ms => { clock += ms; };
   // let the game run for a while, frame by frame (a single long gap would count as "not playing")
   const run = ms => { for(let t = 0; t < ms; t += 100){ clock += 100; api.updateXmasStory(); } };
   // one completed lift: reach the target, let the hanging animation finish
   const lift = () => {
+    // v170: the shoulder game counts the lift (Level 3 / 4 only, never during the dance) before the scene hears about it
+    const cur = api.xmasCurrentStep();
+    if(sandbox.isShoulderFlexionLevel() && !(cur && cur.cut === 'dance')) api.shoulderRest.lifts++;
     api.startXmasAction();
     tick(api.XMAS_ACTION_MS + 1);
     api.updateXmasAction();
@@ -866,8 +877,107 @@ test('the harbour fades back while the patient is working and never hides the sc
   assert.equal(up.length, 1);
 });
 
-test('dance break: after two minutes of play a large character dances in front of the tree for 30 seconds, then the game carries on', () => {
+// v170: on Level 3 / 4 the dance break is the "rest after every 10 lifts": same character, same dance, but it comes
+// after the tenth lift and lasts the chosen 20 or 30 seconds. The four tests below keep the two-minute rule covered
+// (it is what Level 5 / 6 still use) by switching the shoulder level off in the harness.
+test('Level 3 / 4 (v170): the dance break comes after every ten lifts and lasts the chosen rest', () => {
   const m = loadModule();
+  const { api, sandbox } = m;
+  assert.equal(api.SHOULDER_REST_EVERY_REPS, 10);
+  api.beginXmasStory(); m.playScenes();
+  // two minutes of play no longer bring the dance
+  api.xmasStory.playMs = api.XMAS_DANCE_EVERY_MS + 5000;
+  assert.equal(api.xmasDanceDue(), false);
+  for(let i = 0; i < 8; i++){ m.lift(); m.playScenes(); }
+  assert.equal(api.xmasStory.danceCount, 0, 'eight lifts: no break yet');
+  assert.equal(api.shoulderRest.lifts, 8);
+  assert.equal(api.xmasCurrentStep().kind, 'rep');
+  // the ninth lift is the first of the two for the star; the tenth would finish the tree, so make the ninth the tenth
+  api.shoulderRest.lifts = 9;
+  m.lift();
+  const d = api.xmasCurrentStep();
+  assert.equal(d.cut, 'dance');
+  assert.equal(d.ms, api.XMAS_WALK_IN_MS + 30000);
+  assert.equal(d.say, '休息三十秒，放低隻手。');
+  assert.equal(api.shoulderRest.lifts, 0, 'the count starts again');
+  assert.equal(api.shoulderRest.count, 1);
+  assert.equal(api.xmasStory.danceCount, 1);
+  m.run(api.XMAS_WALK_IN_MS + 100);
+  assert.equal(m.said[m.said.length - 1].text, '休息三十秒，放低隻手。');
+  // a lift during the dance is not counted towards the next rest
+  m.lift();
+  assert.equal(api.shoulderRest.lifts, 0);
+  // the chosen 20 seconds
+  const t = loadModule();
+  t.sandbox.state.shoulderRestSec = 20;
+  t.api.beginXmasStory(); t.playScenes();
+  t.api.shoulderRest.lifts = 9; t.lift();
+  assert.equal(t.api.xmasCurrentStep().cut, 'dance');
+  assert.equal(t.api.xmasCurrentStep().ms, t.api.XMAS_WALK_IN_MS + 20000);
+  assert.equal(t.api.xmasCurrentStep().say, '休息二十秒，放低隻手。');
+  // less than a minute left: no break
+  const late = loadModule({ timeLeft: 59 });
+  late.api.beginXmasStory(); late.playScenes();
+  late.api.shoulderRest.lifts = 9; late.lift();
+  assert.equal(late.api.xmasStory.danceCount, 0);
+  assert.equal(late.api.xmasCurrentStep().kind, 'rep');
+  // the other flow keeps the old rule
+  assert.match(moduleSrc, /if\(isShoulderFlexionLevel\(\)\) return shoulderRestDue\(\);/);
+  assert.match(moduleSrc, /return xmasStory\.playMs>=XMAS_DANCE_EVERY_MS&&!!state\.running&&timeLeft>=XMAS_DANCE_MIN_LEFT_S;/);
+  void sandbox;
+});
+
+test('Level 3 / 4 (v170): when the tenth lift finishes the tree, the celebration comes first, then the dance break, then the next tree', () => {
+  const m = loadModule({ timeLeft: 400 });
+  const { api, sandbox } = m;
+  api.beginXmasStory();
+  for(let i = 0; i < api.XMAS_TREE_REPS - 1; i++){ m.playScenes(); m.lift(); }
+  m.playScenes();
+  assert.equal(api.shoulderRest.lifts, 9);
+  // the tenth lift: the game holds the next lift back until the celebration is over
+  const cur = api.xmasCurrentStep();
+  api.shoulderRest.lifts++;
+  api.startXmasAction();
+  sandbox.shoulderRewardCycle.active = true; sandbox.shoulderRewardCycle.finishAtMs = m.now() + api.xmasStory.rewardMs;
+  m.tick(api.XMAS_ACTION_MS + 1); api.updateXmasAction();
+  assert.equal(cur.kind, 'rep');
+  assert.equal(api.xmasCurrentStep().cut, 'done', 'the celebration is not held up');
+  assert.equal(api.xmasStory.danceCount, 0);
+  assert.equal(api.xmasStory.rounds, 1);
+  const finishBefore = sandbox.shoulderRewardCycle.finishAtMs;
+  for(let i = 0; i < 400 && api.xmasCurrentStep().cut === 'done'; i++){ m.tick(200); api.updateXmasStory(); }
+  const d = api.xmasCurrentStep();
+  assert.equal(d.cut, 'dance', 'the break follows the celebration, in front of the finished tree');
+  assert.equal(d.ms, api.XMAS_WALK_IN_MS + 30000);
+  assert.equal(d.say, '休息三十秒，放低隻手。');
+  assert.equal(api.xmasStory.danceCount, 1);
+  assert.equal(api.shoulderRest.lifts, 0);
+  assert.equal(api.shoulderRest.count, 1);
+  assert.equal(sandbox.shoulderRewardCycle.finishAtMs, finishBefore + d.ms + api.XMAS_WALK_OUT_MS, 'no lift is counted until the dance is over');
+  assert.equal(api.xmasStory.lights, 3, 'the finished tree is still there');
+  let danced = 0;
+  for(let i = 0; i < 400 && api.xmasCurrentStep().cut === 'dance'; i++){ m.tick(200); api.updateXmasStory(); danced += 200; }
+  assert.ok(danced >= 31000 && danced <= 32000, 'about 30 seconds: ' + danced);
+  assert.equal(api.xmasCurrentStep().cut, 'bye');
+  for(let i = 0; i < 40 && api.xmasCurrentStep().cut === 'bye'; i++){ m.tick(200); api.updateXmasStory(); }
+  assert.equal(api.xmasCurrentStep().cut, 'again', 'then the second tree starts');
+  assert.equal(api.xmasStory.danceCount, 1, 'only one break');
+  // without a running wait for the next lift the old order is kept: the break comes after the first lift of the next tree
+  const o = loadModule({ timeLeft: 400 });
+  o.api.beginXmasStory();
+  for(let i = 0; i < o.api.XMAS_TREE_REPS; i++){ o.playScenes(); o.lift(); }
+  assert.equal(o.api.xmasCurrentStep().cut, 'done');
+  for(let i = 0; i < 400 && o.api.xmasCurrentStep().cut === 'done'; i++){ o.tick(200); o.api.updateXmasStory(); }
+  assert.equal(o.api.xmasCurrentStep().cut, 'again');
+  assert.equal(o.api.shoulderRest.lifts, 10, 'still owed');
+  o.playScenes(); o.lift();
+  assert.equal(o.api.xmasCurrentStep().cut, 'dance');
+  // Level 5 / 6 never take this path
+  assert.match(moduleSrc, /function xmasQueueDanceAfterTree\(\)\{\s*if\(!isShoulderFlexionLevel\(\)\|\|!xmasDanceDue\(\)\) return false;/);
+});
+
+test('dance break (the two-minute rule, Level 5 / 6 since v170): after two minutes of play a large character dances in front of the tree for 30 seconds, then the game carries on', () => {
+  const m = loadModule({ shoulderLevel: false });
   const { api, sandbox } = m;
   assert.equal(api.XMAS_DANCE_EVERY_MS, 120000);
   assert.equal(api.XMAS_DANCE_MS, 30000);
@@ -947,8 +1057,8 @@ test('dance break: after two minutes of play a large character dances in front o
   assert.equal(api.xmasCurrentStep().cut, 'done');
 });
 
-test('dance break: waits for the end-of-stage cheer, takes turns between the four characters and the two sides', () => {
-  const m = loadModule();
+test('dance break (the two-minute rule, Level 5 / 6 since v170): waits for the end-of-stage cheer, takes turns between the four characters and the two sides', () => {
+  const m = loadModule({ shoulderLevel: false });
   const { api } = m;
   api.beginXmasStory();
   m.playScenes();
@@ -980,21 +1090,21 @@ test('dance break: waits for the end-of-stage cheer, takes turns between the fou
   assert.deepEqual(seen, ['snowman:right', 'reindeer:left', 'elf:right', 'santa:left']);
 });
 
-test('dance break: not in the last minute, not right before the finished tree, and it carries over to the next tree', () => {
+test('dance break (the two-minute rule, Level 5 / 6 since v170): not in the last minute, not right before the finished tree, and it carries over to the next tree', () => {
   // less than a minute left: no break
-  const a = loadModule({ timeLeft: 59 });
+  const a = loadModule({ timeLeft: 59, shoulderLevel: false });
   a.api.beginXmasStory(); a.playScenes();
   a.api.xmasStory.playMs = a.api.XMAS_DANCE_EVERY_MS;
   assert.equal(a.api.xmasDanceDue(), false);
   a.lift();
   assert.equal(a.api.xmasCurrentStep().kind, 'rep');
   assert.equal(a.api.xmasStory.danceCount, 0);
-  const b = loadModule({ timeLeft: 60 });
+  const b = loadModule({ timeLeft: 60, shoulderLevel: false });
   b.api.beginXmasStory();
   b.api.xmasStory.playMs = b.api.XMAS_DANCE_EVERY_MS;
   assert.equal(b.api.xmasDanceDue(), true);
   // the tenth lift finishes the tree: the celebration is not held up, the break comes on the next tree
-  const m = loadModule({ timeLeft: 400 });
+  const m = loadModule({ timeLeft: 400, shoulderLevel: false });
   const { api } = m;
   api.beginXmasStory();
   for(let i = 0; i < api.XMAS_TREE_REPS - 1; i++){ m.playScenes(); m.lift(); }
@@ -1014,8 +1124,8 @@ test('dance break: not in the last minute, not right before the finished tree, a
   assert.equal(api.xmasStory.danceCount, 1);
 });
 
-test('dance break: pausing holds the dance; the dance is gentle (about one bounce a second, nothing faster than three a second)', () => {
-  const m = loadModule();
+test('dance break (the two-minute rule, Level 5 / 6 since v170): pausing holds the dance; the dance is gentle (about one bounce a second, nothing faster than three a second)', () => {
+  const m = loadModule({ shoulderLevel: false });
   const { api, sandbox } = m;
   api.beginXmasStory(); m.playScenes();
   api.xmasStory.playMs = api.XMAS_DANCE_EVERY_MS;

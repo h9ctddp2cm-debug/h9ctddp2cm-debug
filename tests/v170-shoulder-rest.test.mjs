@@ -1,0 +1,418 @@
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// v170 — the therapist (13 December), Level 3 and Level 4 (shoulder flexion), every game:
+//   「請加在所有level 3及level 4遊戲」 — a rest after every 10 lifts;
+//   「要大大隻字寫「休息30秒」」 「然後有倒計時」 — large words and a countdown;
+//   「可選預先選休息20或30秒」 — the rest is 20 or 30 seconds, chosen before the game.
+//   - A lift is one real lift of the arm to the target (or the arm still kept up).
+//   - The rest starts after the picture of the tenth lift has finished.
+//   - While resting nothing is counted and the next lift does not start.
+//   - No detection threshold is changed. Level 5 / Level 6 and the other flow are not changed.
+//   - Decorate the Christmas tree (Level 3 / 4): the dancing character is the rest; it now
+//     comes after every 10 lifts (it was every two minutes) with the same words and countdown.
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+const sw = readFileSync(path.join(root, 'service-worker.js'), 'utf8');
+const manifest = readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
+const loc = readFileSync(path.join(root, 'localization.js'), 'utf8');
+
+function functionSource(name){
+  const start = html.indexOf('\nfunction ' + name + '(');
+  assert.ok(start >= 0, 'function ' + name + ' exists');
+  const end = html.indexOf('\n}\n', start);
+  return html.slice(start + 1, end + 2);
+}
+
+test('v170 release markers', () => {
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v170-20261213-shoulder-rest";/);
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v170-20261213-shoulder-rest";'));
+  assert.match(manifest, /index\.html\?build=v170-20261213-shoulder-rest/);
+  assert.match(html, /perf v170 {2}/);
+});
+
+test('the rule: every 10 lifts, 20 or 30 seconds (30 unless chosen), not in the last minute', () => {
+  assert.match(html, /const SHOULDER_REST_EVERY_REPS = 10;/);
+  assert.match(html, /const SHOULDER_REST_CHOICES = \[20,30\];/);
+  assert.match(html, /const SHOULDER_REST_DEFAULT_SEC = 30;/);
+  assert.match(html, /const SHOULDER_REST_MIN_LEFT_S = 60;/);
+  assert.match(html, /shoulderRestSec: 30,/);
+  assert.match(functionSource('shoulderRestEnabled'), /return isShoulderFlexionLevel\(\);/);
+  assert.match(functionSource('isShoulderFlexionLevel'), /!research\.active/);
+  const due = functionSource('shoulderRestDue');
+  assert.match(due, /shoulderRest\.lifts>=SHOULDER_REST_EVERY_REPS/);
+  assert.match(due, /timeLeft>=SHOULDER_REST_MIN_LEFT_S/);
+  // waits for the picture of the tenth lift (and a story scene) to finish
+  const can = functionSource('shoulderRestCanStart');
+  assert.match(can, /!shoulderRewardCycle\.active/);
+  assert.match(can, /!shoulderFlexionState\.targetReady/);
+  assert.match(can, /!shoulderRestStoryBusy\(\)/);
+  assert.match(can, /!isXmasTreeTheme\(\)/);
+});
+
+test('large words and a countdown; spoken once at the start and at the end', () => {
+  assert.match(functionSource('shoulderRestTitle'), /dealText\('休息 '\+n\+' 秒','Rest '\+n\+' seconds'\)/);
+  assert.match(html, /const SHOULDER_REST_SAY = \{ 20:'休息二十秒，放低隻手。', 30:'休息三十秒，放低隻手。' \};/);
+  assert.match(html, /const SHOULDER_REST_DONE_SAY = '休息完，繼續。';/);
+  const draw = functionSource('drawShoulderRestOverlay');
+  assert.match(draw, /shoulderRestTitle\(\)/);
+  assert.match(draw, /ctx\.fillText\(String\(secs\)/);
+  assert.match(draw, /Math\.min\(cw\*0\.42,ch\*0\.40\)/, 'the number is very large');
+  // drawn on the real game picture, after everything else
+  assert.match(html, /drawLevel4SelectedArmOverlay\(gameCtx, gameCanvas\.width, gameCanvas\.height\);\n\s*drawShoulderRestOverlay\(gameCtx, gameCanvas\.width, gameCanvas\.height\);/);
+});
+
+test('the countdown only runs while the game is running and not paused', () => {
+  const tick = functionSource('shoulderRestTick');
+  assert.match(tick, /if\(state\.running&&!state\.paused\) shoulderRest\.leftMs-=Math\.min\(SHOULDER_REST_TICK_MAX_MS,gap\);/);
+  assert.match(html, /const SHOULDER_REST_TICK_MAX_MS = 250;/);
+});
+
+test('no detection threshold is changed; the rest only withholds new frames from the shoulder controller', () => {
+  assert.match(html, /const shoulderFrame = \(subjectDecision\.held \|\| shoulderRestQuiet\(\)\) \? \{ \.\.\.frame, generation:NaN \} : frame;/);
+  // the Christmas tree dance (Level 3 / 4) is a rest too; a lift still waiting for its count is counted first
+  assert.match(functionSource('shoulderRestQuiet'), /return shoulderRest\.active\|\|\(shoulderRestXmasQuiet\(\)&&!shoulderFlexionState\.targetReady\);/);
+  assert.match(functionSource('shoulderRestXmasQuiet'), /return shoulderRestEnabled\(\)&&shoulderRestXmasDancing\(\);/);
+  const controller = readFileSync(path.join(root, 'shoulder-flexion-controller.js'), 'utf8');
+  assert.ok(!/shoulderRest/.test(controller), 'the controller itself is untouched');
+  // the award block is skipped while resting; the count of lifts is separate from the score
+  assert.match(html, /if\(resting\|\|shoulderRestXmasQuiet\(\)\)\{\s*\/\/ 休息緊\s*\}else if\(shoulderFlexionState\.targetReady&&!shoulderFlexionCycleAwarded\)\{\s*shoulderFlexionCycleAwarded=true;/);
+  assert.match(html, /if\(!resting\)\{\s*shoulderRestWatchArm\(\);\s*if\(shoulderFlexionState\.targetReady&&!shoulderFlexionCycleAwarded\) shoulderRestNoteLift\(\);\s*\}/);
+  assert.match(html, /const SHOULDER_REWARD_MIN_MS = 2600\b/);
+  assert.match(html, /PINCH_ENTER = 0\.58\b/);
+});
+
+test('Christmas tree: Level 3 / 4 dance after every 10 lifts; Level 5 / 6 keep the two-minute rule', () => {
+  const due = functionSource('xmasDanceDue');
+  assert.match(due, /if\(isShoulderFlexionLevel\(\)\) return shoulderRestDue\(\);/);
+  assert.match(due, /xmasStory\.playMs>=XMAS_DANCE_EVERY_MS/);
+  assert.match(html, /const XMAS_DANCE_EVERY_MS = 120000;/);
+  assert.match(html, /const XMAS_DANCE_MS = 30000;/);
+  assert.match(functionSource('xmasQueueDance'), /ms:XMAS_WALK_IN_MS\+\(isShoulderFlexionLevel\(\)\?shoulderRestMs\(\):XMAS_DANCE_MS\)/);
+});
+
+test('settings page: a card to choose 20 or 30 seconds, Level 3 / 4 only', () => {
+  assert.match(html, /<div class="card simple-card" id="shoulderRestCard" data-accordion="shoulder-rest" hidden>/);
+  assert.match(html, /<h2><span>每 10 下休息<\/span><span class="selected-preview" id="preview-shoulder-rest">30 秒<\/span><\/h2>/);
+  assert.match(html, /data-shoulder-rest="20"[^>]*>20 秒<\/button>/);
+  assert.match(html, /data-shoulder-rest="30"[^>]*>30 秒<\/button>/);
+  assert.match(functionSource('renderShoulderRestSettings'), /const enabled=!research\.active&&\(state\.level==='3'\|\|state\.level==='4'\);/);
+  assert.match(loc, /'每 10 下休息':'Rest every 10 lifts',/);
+});
+
+// ---------- in the real page ----------
+let browser = null;
+before(async () => {
+  try{
+    const { chromium } = await import('playwright');
+    browser = await chromium.launch();
+  }catch(error){
+    console.warn('playwright unavailable; browser checks skipped:', error.message);
+  }
+});
+after(async () => { if(browser) await browser.close(); });
+
+// Plays one game with a drawn arm. `run` is evaluated in the page with helpers on window.__r.
+async function play(start, run, arg){
+  const context = await browser.newContext({ viewport: { width: 1413, height: 653 } });
+  await context.addInitScript(() => {
+    window.__said = [];
+    try{
+      const s = window.speechSynthesis;
+      s.speak = u => { window.__said.push(u.text); setTimeout(() => { try{ u.onend && u.onend({}); }catch(e){} }, 0); };
+      s.cancel = () => {};
+    }catch(e){}
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto(pathToFileURL(path.join(root, 'index.html')).href, { waitUntil: 'domcontentloaded' });
+  try{
+    await page.evaluate(start => {
+      const qa = window.__qa;
+      qa.startGame(Object.assign({ duration: 600, affectedSide: 'right', dwellMs: 0, laundryLoadSize: 'short', shopListSize: 'short' }, start));
+      window.requestAnimationFrame = () => 0;
+      const target = Number(start.shoulderTargetDeg) || 30;
+      const noCard = () => { const c = document.getElementById('adaptiveProgressionCard');
+        if(c && c.classList.contains('show')){ const b = document.getElementById('btnAdaptiveDecline'); if(b) b.click(); } };
+      // the arm is drawn swinging forward, as the camera sees a real lift
+      const pose = (deg, frames) => { noCard(); const L = .26, sh = { x: .42, y: .42 }, r = deg * Math.PI / 180;
+        for(let i = 0; i < frames; i++){ window.advanceTime(33, 1);
+          qa.setLevel4Pose({ shoulder: sh, elbow: { x: sh.x - Math.sin(r) * L * .5, y: sh.y + Math.cos(r) * L * .5 },
+            wrist: { x: sh.x - Math.sin(r) * L, y: sh.y + Math.cos(r) * L }, frames: 1 }); } };
+      const ramp = (a, b, n) => { for(let i = 1; i <= n; i++) pose(a + (b - a) * i / n, 1); };
+      const st = () => { const g = qa.state(), r = qa.shoulderRest.state();
+        return { done: g.correctCount, score: g.score, lifts: r.lifts, active: r.active, leftMs: r.leftMs, shown: r.shown, rests: r.count, title: r.title, timeLeft: r.timeLeft }; };
+      // one real lift: up to just past the target, a short stay, down, then watch the picture
+      const lift = (peak, waitMs) => { ramp(0, peak || target, 20); pose(peak || target, 15); ramp(peak || target, 0, 20);
+        pose(0, Math.ceil((waitMs == null ? 4500 : waitMs) / 33)); return st(); };
+      const wait = ms => { pose(0, Math.ceil(ms / 33)); return st(); };
+      window.__r = { pose, ramp, st, lift, wait, target };
+      pose(0, 40);
+    }, start);
+    const out = await page.evaluate(run, arg);
+    await page.waitForTimeout(60);
+    const said = await page.evaluate(() => window.__said.slice());
+    assert.deepEqual(errors, []);
+    return { out, said };
+  }finally{
+    await context.close();
+  }
+}
+
+const untilRest = max => { const r = window.__r, seen = []; let s = r.st();
+  for(let k = 0; k < max && !s.active; k++){ s = r.lift(); seen.push(s.lifts); }
+  return { seen, s }; };
+
+test('bowling, Level 3: the rest comes after the tenth lift, counts down 30 seconds, then the game carries on', { timeout: 120000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  const { out, said } = await play({ level: '3', theme: 'bowlinglane', shoulderTargetDeg: 30 }, () => {
+    const r = window.__r, o = { before: [] };
+    for(let k = 0; k < 9; k++){ const s = r.lift(); o.before.push([s.lifts, s.active, s.shown]); }
+    o.tenth = r.lift();
+    const done0 = o.tenth.done;
+    // lifting during the rest counts nothing
+    r.ramp(0, 40, 20); r.pose(40, 30); r.ramp(40, 0, 20);
+    o.during = r.st(); o.gained = o.during.done - done0;
+    o.shownSeen = [];
+    let n = 0; while(r.st().active && n < 1500){ r.pose(0, 1); n++; if(n % 60 === 0) o.shownSeen.push(r.st().shown); }
+    o.restMs = Math.round((n + 80 + Math.ceil(4500 / 33) * 0) * 33);   // + the 80 frames lifted during the rest
+    o.end = r.st();
+    o.next = r.lift();
+    return o;
+  });
+  assert.deepEqual(out.before.map(x => x[0]), [1, 2, 3, 4, 5, 6, 7, 8, 9], 'one real lift counts once');
+  assert.ok(out.before.every(x => x[1] === false && x[2] === 0), 'no rest before the tenth lift');
+  assert.equal(out.tenth.active, true, 'resting after the tenth lift');
+  assert.equal(out.tenth.rests, 1);
+  assert.equal(out.tenth.title, '休息 30 秒');
+  assert.ok(out.tenth.shown >= 24 && out.tenth.shown <= 30, 'countdown shown: ' + out.tenth.shown);
+  assert.equal(out.gained, 0, 'a lift during the rest is not counted');
+  assert.equal(out.during.lifts, 0);
+  for(let i = 1; i < out.shownSeen.length; i++) assert.ok(out.shownSeen[i] <= out.shownSeen[i - 1], 'the number only goes down');
+  assert.equal(out.end.active, false);
+  assert.equal(out.end.shown, 0);
+  assert.equal(out.next.lifts, 1, 'the next lift is counted again');
+  assert.ok(out.next.done > out.end.done, 'and scores');
+  assert.equal(said.filter(x => x === '休息三十秒，放低隻手。').length, 1);
+  assert.equal(said.filter(x => x === '休息完，繼續。').length, 1);
+});
+
+test('the rest lasts the chosen time: 20 seconds when chosen, and the words say 20', { timeout: 120000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  const { out, said } = await play({ level: '4', theme: 'basketball', shoulderTargetDeg: 60, shoulderRestSec: 20 }, () => {
+    const r = window.__r, qa = window.__qa, o = {};
+    qa.shoulderRest.setLifts(9);
+    r.lift(56, 0);                    // the tenth lift; stop as soon as the arm is down
+    let n = 0; while(!r.st().active && n < 400){ r.pose(0, 1); n++; }
+    o.start = r.st();
+    let f = 0; while(r.st().active && f < 1500){ r.pose(0, 1); f++; }
+    o.frames = f; o.end = r.st();
+    return o;
+  });
+  assert.equal(out.start.active, true);
+  assert.equal(out.start.title, '休息 20 秒');
+  assert.ok(out.start.shown === 20, 'starts at 20: ' + out.start.shown);
+  const seconds = out.frames * 33 / 1000;
+  assert.ok(seconds > 19 && seconds < 21.5, 'lasted ' + seconds + ' s');
+  assert.equal(said.filter(x => x === '休息二十秒，放低隻手。').length, 1);
+});
+
+test('the countdown stops while the game is paused, and there is no rest in the last minute', { timeout: 120000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  const { out } = await play({ level: '3', theme: 'bowlinglane', shoulderTargetDeg: 30 }, () => {
+    const r = window.__r, qa = window.__qa, o = {};
+    qa.shoulderRest.setLifts(9); r.lift(); o.start = r.st();
+    const left0 = o.start.leftMs;
+    document.getElementById('btnGameRest').click();
+    for(let i = 0; i < 90; i++) window.advanceTime(33, 1);
+    o.pausedLost = left0 - qa.shoulderRest.state().leftMs; o.paused = qa.state().paused;
+    document.getElementById('btnSessionRestResume').click();
+    for(let i = 0; i < 60; i++) window.advanceTime(33, 1);
+    o.resumedLost = left0 - qa.shoulderRest.state().leftMs; o.resumedPaused = qa.state().paused;
+    qa.shoulderRest.skip(); o.afterSkip = r.st();
+    // last minute: ten more lifts, no rest
+    qa.setTimeLeft(55); qa.shoulderRest.setLifts(9); o.late = r.lift(); o.lateDue = qa.shoulderRest.state().due;
+    return o;
+  });
+  assert.equal(out.start.active, true);
+  assert.equal(out.paused, true);
+  assert.ok(out.pausedLost <= 300, 'paused: the countdown does not run (' + out.pausedLost + ' ms)');
+  assert.equal(out.resumedPaused, false);
+  assert.ok(out.resumedLost >= 1200 && out.resumedLost <= 2600, 'resumed: the countdown carries on (' + out.resumedLost + ' ms)');
+  assert.equal(out.afterSkip.active, false);
+  assert.equal(out.late.active, false, 'no rest with less than a minute left');
+  assert.equal(out.lateDue, false);
+});
+
+test('an arm kept up keeps counting; the bonus point on the way down from a high lift is not an extra lift', { timeout: 120000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  const { out } = await play({ level: '3', theme: 'bowlinglane', shoulderTargetDeg: 30 }, () => {
+    const r = window.__r, o = {};
+    // a high lift (well past the target) and down again
+    o.high = r.lift(60);
+    // an arm kept up through three pictures
+    r.ramp(0, 40, 20); r.pose(40, 270); o.held = r.st(); r.ramp(40, 0, 20); r.pose(0, 120);
+    return o;
+  });
+  assert.equal(out.high.lifts, 1, 'one high lift is one lift');
+  assert.ok(out.high.done >= 1);
+  assert.ok(out.held.lifts >= 3 && out.held.lifts <= 5, 'kept up: every picture counts (' + out.held.lifts + ')');
+});
+
+for(const [name, start] of [
+  ['basketball, Level 4', { level: '4', theme: 'basketball', shoulderTargetDeg: 60 }],
+  ['tea house, Level 3', { level: '3', theme: 'dimsum', shoulderTargetDeg: 30, dimsumSceneMode: 'teahouse' }],
+  ['mahjong, Level 4', { level: '4', theme: 'mahjong', shoulderTargetDeg: 60 }],
+  ['playing cards, Level 3', { level: '3', theme: 'cards', shoulderTargetDeg: 30 }],
+  ['Hong Kong tour, Level 4', { level: '4', theme: 'tsuenwan', shoulderTargetDeg: 60 }],
+  ['supermarket, Level 3', { level: '3', theme: 'supermarket', shoulderTargetDeg: 30 }],
+  ['laundry, Level 4', { level: '4', theme: 'laundry', shoulderTargetDeg: 60 }],
+]){
+  test(name + ': rests after ten lifts and carries on afterwards', { timeout: 150000 }, async t => {
+    if(!browser){ t.skip('playwright unavailable'); return; }
+    const { out, said } = await play(start, peak => {
+      const r = window.__r, o = { seen: [] };
+      let s = r.st();
+      for(let k = 0; k < 13 && !s.active; k++){ s = r.lift(peak); o.seen.push(s.lifts); }
+      o.start = s;
+      let n = 0; while(r.st().active && n < 1500){ r.pose(0, 1); n++; }
+      o.end = r.st(); o.next = r.lift(peak);
+      return o;
+    }, start.level === '3' ? 30 : 56);
+    assert.equal(out.start.active, true, 'rest started; lifts seen ' + out.seen.join(','));
+    assert.ok(out.seen.length >= 10 && out.seen.length <= 11, 'after the tenth lift (a story scene may finish first): ' + out.seen.length);
+    assert.equal(out.start.rests, 1);
+    assert.equal(out.end.active, false);
+    assert.ok(out.next.done > out.end.done, 'the game carries on');
+    assert.equal(said.filter(x => x === '休息三十秒，放低隻手。').length, 1);
+    const i = said.indexOf('休息三十秒，放低隻手。'), j = said.indexOf('休息完，繼續。');
+    assert.ok(j > i, 'the end is announced after the start');
+  });
+}
+
+test('Christmas tree, Level 3: the dancing character comes after ten lifts, with the large words and the countdown', { timeout: 150000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  const { out, said } = await play({ level: '3', theme: 'xmastree', shoulderTargetDeg: 30 }, () => {
+    const r = window.__r, qa = window.__qa, o = { seen: [] };
+    let s = r.st();
+    for(let k = 0; k < 14 && !(s.shown > 0); k++){ s = r.lift(); o.seen.push(s.lifts); }
+    o.start = s; o.story = qa.xmasStory.state();
+    r.ramp(0, 40, 20); r.pose(40, 20); r.ramp(40, 0, 20); o.during = r.st();   // a lift while the character dances
+    o.shownSeen = [];
+    let n = 0; while(r.st().shown > 0 && n < 1500){ r.pose(0, 1); n++; if(n % 90 === 0) o.shownSeen.push(r.st().shown); }
+    o.end = r.st(); o.next = r.lift(); o.next2 = r.lift();
+    return o;
+  });
+  assert.ok(out.start.shown > 0, 'countdown shown; lifts seen ' + out.seen.join(','));
+  assert.ok(out.seen.length >= 10 && out.seen.length <= 12, 'after ten lifts: ' + out.seen.length);
+  assert.equal(out.start.active, false, 'the dance itself is the rest');
+  assert.equal(out.start.title, '休息 30 秒');
+  assert.equal(out.story.danceCount, 1);
+  assert.equal(out.during.lifts, 0, 'a lift during the dance is not counted towards the next rest');
+  assert.equal(out.during.done, out.start.done, 'a lift during the dance does not add to the count on screen');
+  for(let i = 1; i < out.shownSeen.length; i++) assert.ok(out.shownSeen[i] <= out.shownSeen[i - 1]);
+  assert.equal(out.end.shown, 0);
+  assert.ok(out.next2.lifts >= 1, 'counting starts again');
+  assert.equal(said.filter(x => x === '休息三十秒，放低隻手。').length, 1);
+});
+
+test('Christmas tree, Level 3: when the tenth lift finishes the tree, the rest follows the celebration and comes before the next tree', { timeout: 150000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  const { out, said } = await play({ level: '3', theme: 'xmastree', shoulderTargetDeg: 30 }, () => {
+    const r = window.__r, qa = window.__qa, o = { rows: [] };
+    const step = () => qa.xmasStory.state().step || {};
+    // lift only when the game asks for a lift, so every lift hangs something: ten lifts finish one tree
+    const waitForLift = () => { let n = 0; while(n < 900 && !(step().kind === 'rep' && n > 12) && !(r.st().shown > 0)){ r.pose(0, 1); n++; } };
+    for(let k = 0; k < 12 && !(r.st().shown > 0); k++){
+      waitForLift(); if(r.st().shown > 0) break;
+      const s = r.lift(null, 3500), x = qa.xmasStory.state();
+      o.rows.push({ lifts: s.lifts, done: s.done, reps: x.repsDone, rounds: x.rounds, cut: step().cut || '' });
+    }
+    waitForLift();
+    o.start = r.st(); o.story = qa.xmasStory.state();
+    r.ramp(0, 40, 20); r.pose(40, 20); r.ramp(40, 0, 20); o.during = r.st();
+    let n = 0; while(r.st().shown > 0 && n < 1500){ r.pose(0, 1); n++; }
+    r.pose(0, 200);
+    o.after = qa.xmasStory.state(); o.afterSt = r.st();
+    waitForLift(); o.next = r.lift(null, 3500); o.nextStory = qa.xmasStory.state();
+    return o;
+  });
+  const tenth = out.rows[9];
+  assert.equal(out.rows.length, 10, 'ten lifts: ' + JSON.stringify(out.rows));
+  assert.deepEqual({ lifts: tenth.lifts, rounds: tenth.rounds, cut: tenth.cut }, { lifts: 10, rounds: 1, cut: 'done' }, 'the tenth lift finishes the tree and the celebration plays first');
+  assert.ok(out.start.shown > 0 && out.start.title === '休息 30 秒');
+  assert.equal(out.story.step.cut, 'dance');
+  assert.equal(out.story.rounds, 1, 'still in front of the finished tree');
+  assert.equal(out.story.danceCount, 1);
+  assert.equal(out.start.lifts, 0);
+  assert.equal(out.during.done, out.start.done, 'a lift during the rest is not counted');
+  assert.equal(out.afterSt.shown, 0);
+  assert.equal(out.after.repsDone, 0, 'a new tree after the rest');
+  assert.equal(out.nextStory.repsDone, 1, 'the next lift decorates the new tree');
+  assert.equal(out.next.lifts, 1);
+  assert.equal(said.filter(x => x === '休息三十秒，放低隻手。').length, 1);
+  assert.ok(said.indexOf('聖誕樹佈置好喇，聖誕快樂！') < said.indexOf('休息三十秒，放低隻手。'), 'celebration first, then the rest');
+});
+
+test('Level 5 and Level 6 have no such rest', { timeout: 60000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  const context = await browser.newContext({ viewport: { width: 1413, height: 653 } });
+  const page = await context.newPage();
+  await page.goto(pathToFileURL(path.join(root, 'index.html')).href, { waitUntil: 'domcontentloaded' });
+  try{
+    const out = await page.evaluate(() => {
+      const qa = window.__qa, o = {};
+      qa.startGame({ level: '67', level6Task: 'cards', duration: 300, affectedSide: 'right' });
+      qa.shoulderRest.setLifts(30);
+      for(let i = 0; i < 30; i++) window.advanceTime(33, 1);
+      o.six = qa.shoulderRest.state();
+      return o;
+    });
+    assert.equal(out.six.active, false);
+    assert.equal(out.six.due, false);
+    assert.equal(out.six.shown, 0);
+  }finally{
+    await context.close();
+  }
+});
+
+test('settings page: the card shows for Level 3 / 4 only and the choice is used', { timeout: 60000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  const context = await browser.newContext({ viewport: { width: 1413, height: 653 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto(pathToFileURL(path.join(root, 'index.html')).href, { waitUntil: 'domcontentloaded' });
+  try{
+    const out = await page.evaluate(() => {
+      const qa = window.__qa, o = {};
+      const card = () => document.getElementById('shoulderRestCard');
+      qa.selectLevel('3'); qa.selectActivity('bowlinglane'); o.l3 = !card().hidden; o.preview = document.getElementById('preview-shoulder-rest').textContent;
+      document.querySelector('[data-shoulder-rest="20"]').click();
+      o.preview20 = document.getElementById('preview-shoulder-rest').textContent;
+      o.pressed20 = document.querySelector('[data-shoulder-rest="20"]').getAttribute('aria-pressed');
+      o.sec20 = qa.shoulderRest.state().sec;
+      document.querySelector('[data-shoulder-rest="30"]').click();
+      o.sec30 = qa.shoulderRest.state().sec;
+      qa.selectLevel('4'); qa.selectActivity('basketball'); o.l4 = !card().hidden;
+      qa.selectLevel('5'); qa.selectActivity('dimsum'); o.l5 = !card().hidden;
+      qa.selectLevel('67'); qa.selectActivity('flowers'); o.l6 = !card().hidden;
+      return o;
+    });
+    assert.deepEqual(errors, []);
+    assert.equal(out.l3, true); assert.equal(out.l4, true);
+    assert.equal(out.l5, false); assert.equal(out.l6, false);
+    assert.equal(out.preview, '30 秒');
+    assert.equal(out.preview20, '20 秒');
+    assert.equal(out.pressed20, 'true');
+    assert.equal(out.sec20, 20);
+    assert.equal(out.sec30, 30);
+  }finally{
+    await context.close();
+  }
+});

@@ -1992,6 +1992,16 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       </div>
       </div>
     </div>
+    <!-- v170：Level 3／4 每 10 下休息一次，休息幾耐（20 秒／30 秒） -->
+    <div class="card simple-card" id="shoulderRestCard" data-accordion="shoulder-rest" hidden>
+      <h2><span>每 10 下休息</span><span class="selected-preview" id="preview-shoulder-rest">30 秒</span></h2>
+      <div class="card-body">
+        <div class="option-row" id="shoulderRestOptions">
+          <button class="option-btn" type="button" data-shoulder-rest="20" data-testid="button-rest-20">20 秒</button>
+          <button class="option-btn selected" type="button" data-shoulder-rest="30" data-testid="button-rest-30">30 秒</button>
+        </div>
+      </div>
+    </div>
     <details class="advanced-settings" id="advancedSettings" data-testid="details-advanced-settings">
       <summary><span>進階設定（治療師用）</span><small>難度等，一般無須更改</small></summary>
       <div class="advanced-body">
@@ -2919,6 +2929,7 @@ const state = {
   laundryDifficulty: 'basic', // Level 6 peg laundry ladder: basic | zones2 | zones | sort2 | sort (v123; legacy 'complex' → zones)
   fridgeDifficulty: 'basic',  // v101 Level 5 fridge: basic（任何位置）| zones（着燈六格）
   cookSqueezeAmount: 'normal', // v131 Level 6 Digi-Flex cooking: less | normal | more
+  shoulderRestSec: 30, // v170 Level 3／4 每 10 下休息幾耐：20 | 30（秒）
   level6Grip: 'easy', // v157 Level 6 難度（捏實程度）：easy（一直以來嘅判定）| medium | hard
   dimsumDifficulty: 'basic', // Level 6 chopsticks dim sum: basic | complex order
   theme: 'dimsum',      // 活動 id
@@ -5932,10 +5943,32 @@ function xmasAfterTree(){
   if(state.running&&timeLeft>XMAS_NEW_TREE_MIN_LEFT_S) beginXmasStory(xmasStory.rounds,xmasStory.totalReps,xmasStory.autoReps,xmasStory.peekCount,{ playMs:xmasStory.playMs, danceCount:xmasStory.danceCount });
   else beginXmasSmallTree();
 }
+/* v170 Level 3／4：第 10 下啱啱砌完成棵樹——慶祝完，喺砌好嘅樹前面跳舞休息，跳完先開新一棵
+   （以前：留返下一棵樹舉咗第一下先跳）。跳舞期間「跳完先再計下一下」嗰段時間跟住延長，同樹中間跳舞一樣。
+   Level 5／6 冇呢條路。 */
+function xmasQueueDanceAfterTree(){
+  if(!isShoulderFlexionLevel()||!xmasDanceDue()) return false;
+  if(!(shoulderRewardCycle.active&&typeof shoulderRewardCycle.finishAtMs==='number')) return false;
+  const steps=xmasStory.steps, i=xmasStory.idx, cur=steps[i];
+  if(!cur||!cur.end||cur.cut!=='done'||i!==steps.length-1) return false;
+  const n=xmasStory.danceCount++, who=XMAS_CHARS[n%XMAS_CHARS.length], side=n%2?'right':'left';
+  const ms=XMAS_WALK_IN_MS+shoulderRestMs();
+  steps.push(
+    { kind:'scene', cut:'dance', stage:cur.stage, who, side, turn:n, view:null, ms, sayAtMs:XMAS_WALK_IN_MS,
+      text:'休息一陣，放低隻手', en:'Rest. Put your hand down', say:shoulderRestSay() },
+    { kind:'scene', cut:'bye', stage:cur.stage, who, side, view:null, ms:XMAS_WALK_OUT_MS, text:'', en:'', say:'', end:true });
+  shoulderRewardCycle.finishAtMs+=ms+XMAS_WALK_OUT_MS;
+  xmasStory.playMs=0; xmasStory.danceBar=0;
+  shoulderRest.lifts=0; shoulderRest.count++;
+  return true;
+}
 /* 跳舞休息：每玩兩分鐘，一個角色跳住行入嚟，喺棵樹前面（靠右邊）跳 30 秒，病人放低手休息，跳完行出去再繼續。
    唔會打斷一下動作：喺病人做完一下嗰刻先排入去。如果跟住係階段完結（角色講嘢／抖一抖／行出去），等佢哋完咗先跳；
    成棵樹啱啱做完就留返下一棵先跳；剩返唔夠一分鐘唔再開。 */
-function xmasDanceDue(){ return xmasStory.playMs>=XMAS_DANCE_EVERY_MS&&!!state.running&&timeLeft>=XMAS_DANCE_MIN_LEFT_S; }
+function xmasDanceDue(){
+  if(isShoulderFlexionLevel()) return shoulderRestDue();   // v170 Level 3／4：每 10 下（唔再係每兩分鐘）
+  return xmasStory.playMs>=XMAS_DANCE_EVERY_MS&&!!state.running&&timeLeft>=XMAS_DANCE_MIN_LEFT_S;
+}
 function xmasQueueDance(afterIdx){
   const steps=xmasStory.steps;
   let j=afterIdx+1;
@@ -5945,11 +5978,12 @@ function xmasQueueDance(afterIdx){
   const n=xmasStory.danceCount++, who=XMAS_CHARS[n%XMAS_CHARS.length], side=n%2?'right':'left';
   const done=steps[afterIdx], view=done&&done.kind==='rep'?{ action:done.action, k:done.k }:null;   // 鏡頭留喺啱啱掛好嗰件嗰度
   steps.splice(j,0,
-    { kind:'scene', cut:'dance', stage:nxt.stage, who, side, turn:n, view, ms:XMAS_WALK_IN_MS+XMAS_DANCE_MS, sayAtMs:XMAS_WALK_IN_MS,
+    { kind:'scene', cut:'dance', stage:nxt.stage, who, side, turn:n, view, ms:XMAS_WALK_IN_MS+(isShoulderFlexionLevel()?shoulderRestMs():XMAS_DANCE_MS), sayAtMs:XMAS_WALK_IN_MS,
       text:isXmas6Game()?'休息一陣，放鬆隻手':'休息一陣，放低隻手', en:isXmas6Game()?'Rest. Relax your hand':'Rest. Put your hand down',
-      say:isXmas6Game()?XMAS6_DANCE_SAY:XMAS_DANCE_SAY },
+      say:isXmas6Game()?XMAS6_DANCE_SAY:(isShoulderFlexionLevel()?shoulderRestSay():XMAS_DANCE_SAY) },
     { kind:'scene', cut:'bye', stage:nxt.stage, who, side, view, ms:XMAS_WALK_OUT_MS, text:'', en:'', say:'' });
   xmasStory.playMs=0; xmasStory.danceBar=0;
+  if(isShoulderFlexionLevel()){ shoulderRest.lifts=0; shoulderRest.count++; }   // v170
   return true;
 }
 // 跳舞嗰陣一小節一小節咁播歌（danceMs＝角色企定之後過咗幾耐）
@@ -6025,7 +6059,10 @@ function updateXmasStory(){
     const s=xmasCurrentStep();
     if(!s||s.kind!=='scene') break;
     if(nowMs()-xmasStory.stepStartedMs<s.ms) break;
-    if(s.end){ xmasAfterTree(); break; }
+    if(s.end){
+      if(xmasQueueDanceAfterTree()){ xmasGoToStep(xmasStory.idx+1); continue; }   // v170
+      xmasAfterTree(); break;
+    }
     xmasGoToStep(xmasStory.idx+1);
   }
   // 探頭角色：出現嗰刻講一句短讚好（排最低優先，唔會打斷步驟指示）
@@ -6755,6 +6792,8 @@ function drawXmasScene(ctx,cw,ch){
     bubble=drawXmasBubble(ctx,cw,X,speakerAt,restNow?dealText(step.restText,step.restEn):dealText(step.text,step.en),walker?Math.max(X.bubbleMaxW,cw*0.5):null);
   }else if(step.kind==='scene'&&step.cut==='bye'){
     // 角色行出去嗰陣：冇字，淨係睇佢跳走
+  }else if(step.kind==='scene'&&step.cut==='dance'&&isShoulderFlexionLevel()){
+    // v170 Level 3／4 跳舞休息：字由大字「休息 30 秒」＋倒數嗰張卡出，唔再另外出一行字
   }else{
     bannerBottom=drawLaundryBanner(ctx,cw,g,l5Rep?xmas5BannerText(step,k,fly):dealText(step.text,step.en),'',region);
   }
@@ -10783,6 +10822,20 @@ function renderLaundry5PlaySettings(){   // v152 Level 5 洗衫：同色衫籃�
     button.setAttribute('aria-pressed',selected?'true':'false');
   });
 }
+function renderShoulderRestSettings(){   // v170 Level 3／4：每 10 下休息 20 秒／30 秒
+  const card=document.getElementById('shoulderRestCard');
+  if(!card)return;
+  const enabled=!research.active&&(state.level==='3'||state.level==='4');
+  card.hidden=!enabled;
+  if(!enabled)return;
+  const sec=shoulderRestSec();
+  document.querySelectorAll('#shoulderRestOptions [data-shoulder-rest]').forEach(button=>{
+    const selected=Number(button.dataset.shoulderRest)===sec;
+    button.classList.toggle('selected',selected);
+    button.setAttribute('aria-pressed',selected?'true':'false');
+    if(selected) document.getElementById('preview-shoulder-rest').textContent=button.textContent.trim();
+  });
+}
 function renderLevel6GripSettings(){   // v157 Level 6 難度：簡單／中等／難
   const card=document.getElementById('level6GripCard');
   if(!card)return;
@@ -11242,6 +11295,7 @@ function selectActivity(themeId){
   renderFridgeDifficultySettings();
   renderCookSqueezeSettings();
   renderLevel6GripSettings();
+  renderShoulderRestSettings();
   renderDimsumDifficultySettings();
   renderTimingSettings();
   renderSceneOptionBars();
@@ -11519,6 +11573,13 @@ document.getElementById('dimsumServeOptions').addEventListener('click',e=>{   //
   if(state.dimsumServe) state.dimsumDifficulty='basic';   // 茶樓玩法冇分難度
   renderDimsumServeSettings();
   renderDimsumDifficultySettings();
+});
+document.getElementById('shoulderRestOptions').addEventListener('click',e=>{   // v170
+  const button=e.target.closest('[data-shoulder-rest]');
+  if(!button)return;
+  const pick=Number(button.dataset.shoulderRest);
+  state.shoulderRestSec=SHOULDER_REST_CHOICES.includes(pick)?pick:SHOULDER_REST_DEFAULT_SEC;
+  renderShoulderRestSettings();
 });
 document.getElementById('level6GripOptions').addEventListener('click',e=>{   // v157
   const button=e.target.closest('[data-level6-grip]');
@@ -12263,6 +12324,7 @@ function trackRestSceneActive(){
     if(typeof cook === 'object' && cook.active && cook.rest && cook.rest.phase) return true;
     if(laundryStory.active){ const st = laundryCurrentStep(); if(st && st.kind === 'scene') return true; }
     if(shopStory.active){ const st = shopCurrentStep(); if(st && st.kind === 'scene') return true; }
+    if(shoulderRest.active) return true;   // v170
   }catch(_e){}
   return false;
 }
@@ -12424,6 +12486,8 @@ function stepSay(text, opts){
   stepRepeat = stepRepeatNewState();
   stepRepeat.text = String(text || ''); stepRepeat.opts = opts || null; stepRepeat.at = nowMs();
   stepRepeatRef = null;
+  // v170 啱啱夠 10 下、即刻要休息：呢句留返休息完先讀，唔好讀到一半俾「休息」截斷
+  if(typeof shoulderRestHoldsStepSay === 'function' && shoulderRestHoldsStepSay()) return null;
   return speakCantonese(text, opts);
 }
 function stepRepeatClear(){ stepRepeat.text = ''; }
@@ -18525,6 +18589,166 @@ function finishShoulderRewardCycle(){
   }
   return true;
 }
+/* v170 治療師 12 月 13 日：Level 3／4 所有遊戲「每 10 下休息 30 秒」；
+   「要大大隻字寫『休息30秒』」「然後有倒計時」「可選預先選休息20或30秒」。
+   - 每舉到目標一下計一下；夠 10 下，等呢一下嘅動畫同過場播完先休息，唔會打斷一下動作。
+   - 計嘅係「真係舉咗一下」：由低位舉上目標，或者隻手仲舉緊（舉住唔放都照計）。
+     舉得高過目標、放低途中遊戲多送嗰一下分（v137 寬鬆規則，照舊送分），隻手其實已經放低，唔當多舉一下。
+   - 休息 30 秒（設定頁可以改做 20 秒）：畫面大字「休息 30 秒」＋倒數；期間隻手點郁都唔計、唔開始下一下。
+   - 休息嗰陣只係唔將新畫面交俾膊頭偵測（偵測自己嘅狀態原封不動），判定門檻一個數字都冇改。
+   - 暫停、分頁喺背景嗰陣，倒數唔會偷偷行。剩返唔夠一分鐘唔再開休息。
+   - 《佈置聖誕樹》本身有角色跳舞 30 秒嘅休息：Level 3／4 改為同樣每 10 下跳一次（以前每兩分鐘），大字同倒數一樣。
+   - 只限公開版 Level 3／4。Level 5／6、另一條流程冇改。 */
+const SHOULDER_REST_EVERY_REPS = 10;
+const SHOULDER_REST_CHOICES = [20,30];   // 設定頁揀：20 秒／30 秒
+const SHOULDER_REST_DEFAULT_SEC = 30;
+const SHOULDER_REST_MIN_LEFT_S = 60;
+const SHOULDER_REST_TICK_MAX_MS = 250;
+const SHOULDER_REST_SAY = { 20:'休息二十秒，放低隻手。', 30:'休息三十秒，放低隻手。' };
+function shoulderRestSec(){ return SHOULDER_REST_CHOICES.includes(Number(state.shoulderRestSec))?Number(state.shoulderRestSec):SHOULDER_REST_DEFAULT_SEC; }
+function shoulderRestMs(){ return shoulderRestSec()*1000; }
+function shoulderRestTitle(){ const n=shoulderRestSec(); return dealText('休息 '+n+' 秒','Rest '+n+' seconds'); }
+function shoulderRestSay(){ return SHOULDER_REST_SAY[shoulderRestSec()]; }
+const SHOULDER_REST_DONE_SAY = '休息完，繼續。';
+const SHOULDER_REST_LOW_PROGRESS = 0.5;   // 低過目標一半＝隻手放低咗（只用嚟數休息，唔影響計分）
+const shoulderRest = {
+  lifts:0, active:false, leftMs:0, lastTickMs:0, count:0, low:true, armed:false, fresh:false,
+  reset(){ this.lifts=0; this.active=false; this.leftMs=0; this.lastTickMs=0; this.count=0; this.low=true; this.armed=false; this.fresh=false; },
+};
+function shoulderRestEnabled(){ return isShoulderFlexionLevel(); }
+// 獎勵動畫開始嗰刻：今次唔係由低位舉上嚟、但隻手仲舉緊（舉住唔放）——照計一下
+function shoulderRestNoteLift(){
+  if(!shoulderRestEnabled()||shoulderRest.active) return;
+  const up=(Number(shoulderFlexionState.progress)||0)>=SHOULDER_REST_LOW_PROGRESS;
+  if(!shoulderRest.fresh&&up&&!shoulderRestXmasDancing()) shoulderRest.lifts++;
+  shoulderRest.fresh=false;
+}
+// 每個新畫面睇一次：隻手有冇放低過；由低位舉到目標嗰刻計一下（播緊動畫、過場嗰陣舉都照計）
+function shoulderRestWatchArm(){
+  if(!shoulderRestEnabled()) return;
+  if(!shoulderFlexionState.targetReady){
+    if((Number(shoulderFlexionState.progress)||0)<SHOULDER_REST_LOW_PROGRESS) shoulderRest.low=true;
+    shoulderRest.armed=false;
+  }else if(!shoulderRest.armed){
+    shoulderRest.armed=true; shoulderRest.fresh=shoulderRest.low; shoulderRest.low=false;
+    if(shoulderRestXmasDancing()) shoulderRest.fresh=false;   // 聖誕樹跳舞休息緊：同一般休息一樣，舉手唔計
+    else if(shoulderRest.fresh) shoulderRest.lifts++;
+  }
+}
+function shoulderRestDue(){
+  return shoulderRestEnabled()&&shoulderRest.lifts>=SHOULDER_REST_EVERY_REPS
+    &&!!state.running&&timeLeft>=SHOULDER_REST_MIN_LEFT_S;
+}
+// 故事遊戲嘅過場（洗衣機轉緊、行去收銀處……）播緊就等佢播完
+function shoulderRestStoryBusy(){
+  try{
+    if(laundryStory.active){ const st=laundryCurrentStep(); if(st&&st.kind==='scene') return true; }
+    if(shopStory.active){ const st=shopCurrentStep(); if(st&&st.kind==='scene') return true; }
+  }catch(_e){}
+  return false;
+}
+function shoulderRestCanStart(){
+  return shoulderRestDue()&&!isXmasTreeTheme()&&!shoulderRewardCycle.active
+    &&!shoulderFlexionState.targetReady&&!shoulderRestStoryBusy();
+}
+// 故事遊戲嘅步驟指示：休息緊、或者即刻要休息，就留返休息完先讀
+function shoulderRestHoldsStepSay(){
+  return shoulderRest.active||(shoulderRestDue()&&!isXmasTreeTheme());
+}
+// 休息完：讀完「休息完，繼續。」先讀返而家呢一步嘅指示（冇人截住、隻手未開始郁先讀）
+function shoulderRestSayStepAgain(){
+  try{
+    if(!state.running||state.paused||shoulderRest.active||!stepRepeat.text) return;
+    if(shoulderRest.lifts>0||speechBusyRank()>0) return;
+    stepRepeat.at=nowMs();
+    speakCantonese(stepRepeat.text,stepRepeat.opts);
+  }catch(_e){}
+}
+function shoulderRestStart(){
+  shoulderRest.active=true; shoulderRest.leftMs=shoulderRestMs(); shoulderRest.lastTickMs=nowMs();
+  shoulderRest.lifts=0; shoulderRest.count++;
+  try{ speakCantonese(shoulderRestSay()); }catch(_e){}
+}
+function shoulderRestEnd(){
+  shoulderRest.active=false; shoulderRest.leftMs=0; shoulderRest.lifts=0;
+  shoulderRest.low=true; shoulderRest.armed=false; shoulderRest.fresh=false;
+  try{ speakCantonese(SHOULDER_REST_DONE_SAY,{ onend:shoulderRestSayStepAgain }); }catch(_e){}
+}
+// 每個畫面更新行一次；回傳 true＝休息緊（呢一格唔做遊戲判定）
+function shoulderRestTick(){
+  if(!shoulderRest.active){
+    if(shoulderRestCanStart()) shoulderRestStart();
+    return shoulderRest.active;
+  }
+  const now=nowMs(), gap=Math.max(0,now-(shoulderRest.lastTickMs||now));
+  shoulderRest.lastTickMs=now;
+  if(state.running&&!state.paused) shoulderRest.leftMs-=Math.min(SHOULDER_REST_TICK_MAX_MS,gap);
+  if(shoulderRest.leftMs<=0||!shoulderRestEnabled()) shoulderRestEnd();
+  return shoulderRest.active;
+}
+function shoulderRestXmasDancing(){
+  if(!isXmasTreeTheme()||!xmasStory.active) return false;
+  const st=xmasCurrentStep();
+  return !!(st&&st.cut==='dance');
+}
+// Level 3／4 聖誕樹：跳舞＝休息
+function shoulderRestXmasQuiet(){
+  return shoulderRestEnabled()&&shoulderRestXmasDancing();
+}
+// 休息緊（卡片倒數，或者聖誕樹跳舞休息）：隻手點郁都唔計。
+// 聖誕樹嘅跳舞可以喺隻手仲舉緊嗰陣開始——啱啱嗰一下未計完就照計埋先（放低隻手就計），之後先唔計
+function shoulderRestQuiet(){
+  return shoulderRest.active||(shoulderRestXmasQuiet()&&!shoulderFlexionState.targetReady);
+}
+// 聖誕樹（Level 3／4）跳舞休息仲剩幾耐；唔係跳緊就回傳 -1
+function shoulderRestXmasLeftMs(){
+  if(!isXmasTreeTheme()||!xmasStory.active) return -1;
+  const s=xmasCurrentStep();
+  if(!s||s.cut!=='dance') return -1;
+  const danced=Math.max(0,nowMs()-xmasStory.stepStartedMs-XMAS_WALK_IN_MS);   // 角色行入嚟嗰陣已經出卡，行到位先開始倒數
+  return Math.max(0,(Number(s.ms)||0)-XMAS_WALK_IN_MS-danced);
+}
+// 而家畫面要出嘅倒數（秒）；冇休息就回傳 0
+function shoulderRestSecondsShown(){
+  if(!shoulderRestEnabled()) return 0;
+  const ms=shoulderRest.active?shoulderRest.leftMs:shoulderRestXmasLeftMs();
+  return ms>0?Math.max(1,Math.min(shoulderRestSec(),Math.ceil(ms/1000))):0;
+}
+// 大字「休息 30 秒」＋倒數。一般遊戲：成個畫面調暗，卡喺中間；聖誕樹：唔調暗，卡喺上面，唔遮住跳舞嘅角色
+function drawShoulderRestOverlay(ctx,cw,ch){
+  const secs=shoulderRestSecondsShown();
+  if(!ctx||secs<=0) return false;
+  const xmas=!shoulderRest.active;
+  const title=shoulderRestTitle();
+  const font='"PingFang TC","Noto Sans TC",sans-serif';
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1; ctx.shadowBlur=0; ctx.setLineDash([]);
+  if(!xmas){ ctx.fillStyle='rgba(16,34,44,0.62)'; ctx.fillRect(0,0,cw,ch); }
+  // 聖誕樹：角色一定喺畫面右邊跳。橫向畫面，卡擺喺左半邊（唔遮住角色同佢嘅對話框）；直向畫面擺喺上面
+  const wide=cw>ch*1.15;
+  const boxX=xmas&&wide?cw*0.02:0, boxW=xmas&&wide?cw*0.48:cw;
+  const k=xmas?(wide?0.72:0.5):1;
+  let titlePx=Math.round(Math.min(cw*0.15,ch*0.18)*k);
+  ctx.font='900 '+titlePx+'px '+font;
+  const maxTitleW=boxW*0.86;
+  let tw=ctx.measureText(title).width;
+  if(tw>maxTitleW){ titlePx=Math.max(24,Math.floor(titlePx*maxTitleW/tw)); ctx.font='900 '+titlePx+'px '+font; tw=ctx.measureText(title).width; }
+  const numPx=Math.round(Math.min(cw*0.42,ch*0.40)*k);
+  const padX=Math.round(titlePx*0.55), padY=Math.round(titlePx*0.38), gapY=Math.round(titlePx*0.18);
+  const cardW=Math.min(boxW*0.96,Math.max(tw,numPx*1.3)+padX*2);
+  const cardH=padY*2+titlePx+gapY+numPx;
+  const cx=boxX+boxW/2;
+  const x=cx-cardW/2, y=xmas?(wide?Math.max(8,ch*0.60-cardH/2):Math.max(8,ch*0.14)):Math.max(8,(ch-cardH)/2);
+  ctx.fillStyle='#fffdf5'; ctx.strokeStyle='#1f6f5c'; ctx.lineWidth=Math.max(4,Math.round(titlePx*0.07));
+  rrPath(ctx,x,y,cardW,cardH,Math.round(titlePx*0.35)); ctx.fill(); ctx.stroke();
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#155f53'; ctx.font='900 '+titlePx+'px '+font;
+  ctx.fillText(title,cx,y+padY+titlePx/2);
+  ctx.fillStyle='#b3402a'; ctx.font='900 '+numPx+'px '+font;
+  ctx.fillText(String(secs),cx,y+padY+titlePx+gapY+numPx/2);
+  ctx.restore();
+  return true;
+}
 let shoulderHoldSpokenSecond = null;
 let shoulderHoldInterruptedSpoken = false;
 let totalWrong = 0;
@@ -19069,6 +19293,7 @@ function initGame(){
   shoulderFlexionLastRepetition = 0;
   shoulderFlexionCycleAwarded = false;
   shoulderRewardCycle.reset();
+  shoulderRest.reset();   // v170
   shoulderHoldSpokenSecond = null;
   shoulderHoldInterruptedSpoken = false;
   hideTargetHoldCountdown();
@@ -20157,7 +20382,7 @@ function updateFramePerfOverlay(now){
     el.style.display = state.running ? 'block' : 'none';
     return;
   }
-  el.textContent = `perf v169  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
+  el.textContent = `perf v170  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n`
     + `鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || '-'}  姿勢模型 ${poseDelegateUsed || '-'}\n`
     + `偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(detectBox.x0*100) + '–' + Math.round(detectBox.x1*100) + '%' : '全闊'}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : '-'}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n`
     + `手 ${p.hand.hands} 隻  標籤 ${p.hand.label || '-'} ${p.hand.score}  接納 ${p.hand.path || '-'}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n`
@@ -20259,6 +20484,7 @@ function gameLoop(rafNow){
         if(usesAdvancedThemeModule()){ advUpdate(); advRender(); }
         else { updateGameLogic(); renderGame(); }
         drawLevel4SelectedArmOverlay(gameCtx, gameCanvas.width, gameCanvas.height);
+        drawShoulderRestOverlay(gameCtx, gameCanvas.width, gameCanvas.height);   // v170
         const perfT2 = performance.now();
         noteFramePerf(perfT2, perfT1 - perfT0, perfT2 - perfT1);
         updateFramePerfOverlay(perfT2);
@@ -21200,6 +21426,8 @@ function updateShoulderFlexionController(lm, worldLm, frame){
   };
   shoulderFlexionController.update(packet);
   shoulderFlexionState=shoulderFlexionController.snapshot();
+  // v170 休息緊：畫面上嘅嘢留喺起點（純顯示）
+  if(shoulderRestQuiet()) shoulderFlexionState=Object.assign({},shoulderFlexionState,{progress:0});
   return shoulderFlexionState;
 }
 function drawLevel4SelectedArmOverlay(ctx, cw, ch){
@@ -21260,7 +21488,8 @@ function updateTracking(frameOverride){
   // already treats as "nothing new" — it keeps its state instead of failing.
   const subjectDecision = admitSubjectPose(grossPose, now);
   grossPose = subjectDecision.lm;
-  const shoulderFrame = subjectDecision.held ? { ...frame, generation:NaN } : frame;
+  // v170 休息緊：同上面一樣，唔交新畫面俾膊頭偵測，佢嘅狀態原封不動
+  const shoulderFrame = (subjectDecision.held || shoulderRestQuiet()) ? { ...frame, generation:NaN } : frame;
   const level3Motion = updateLevel3LateralController(grossPose, frame);
   const level4WorldPose = state.qaMode
     ? (qaHand?.poseWorldLm || null)
@@ -21449,6 +21678,7 @@ function updateGameLogic(){
     return;
   }
   if(isShoulderFlexionLevel()){
+    if(shoulderRest.active){ updateShoulderFlexionGame(); return; }   // v170 休息緊：只行倒數
     if(!shoulderFlexionState.framingReady || !shoulderFlexionState.calibrated || !shoulderFlexionState.gameReady){
       dwellTarget=null;dwellStartTime=0;dwellActive=false;lastDwellPct=0;
       if(!shoulderFlexionState.targetReady&&!shoulderRewardCycle.active){
@@ -21800,6 +22030,7 @@ function updateShoulderFlexionGame(){
     }
   }
   finishShoulderRewardCycle();
+  const resting=shoulderRestTick();   // v170 每 10 下休息 30 秒
 
   let item=foods.find(food=>!food.removed);
   if(!item){
@@ -21811,7 +22042,7 @@ function updateShoulderFlexionGame(){
   // Latch the successful endpoint while the patient lowers the tired arm.
   const visualProgress=shoulderRewardCycle.active
     ? 1
-    : clamp01(Number(shoulderFlexionState.progress)||0);
+    : clamp01(Number(shoulderFlexionState.progress)||0)*(resting?0:1);   // v170 休息期間畫面唔跟隻手
   const cw=gameCanvas.width,ch=gameCanvas.height;
   let laneX=cw*(ch>cw?.68:.58),bottom=ch*.78,top=ch*.34;
   if(state.theme==='bowlinglane'&&!research.active){
@@ -21839,7 +22070,14 @@ function updateShoulderFlexionGame(){
     item.baseX=item.x;item.baseY=item.y;item.held=false;
   }
 
-  if(shoulderFlexionState.targetReady&&!shoulderFlexionCycleAwarded){
+  // v170 休息緊：隻手點郁都唔計、唔開始下一下。數「真係舉咗一下」喺送分之前做（聖誕樹要先知夠唔夠 10 下）
+  if(!resting){
+    shoulderRestWatchArm();
+    if(shoulderFlexionState.targetReady&&!shoulderFlexionCycleAwarded) shoulderRestNoteLift();
+  }
+  if(resting||shoulderRestXmasQuiet()){
+    // 休息緊
+  }else if(shoulderFlexionState.targetReady&&!shoulderFlexionCycleAwarded){
     shoulderFlexionCycleAwarded=true;
     if(isSupermarketTheme())startSupermarketAction(); // v125 先定好故事動畫長度，再開獎勵週期
     if(isLaundryStoryTheme())startLaundryStoryAction(); // v139 同超市一樣：先定好故事動畫長度
@@ -21857,7 +22095,9 @@ function updateShoulderFlexionGame(){
   }
 
   syncTargetHoldFeedback();
-  if(shoulderRewardCycle.active&&!shoulderRewardVisualFinished()){
+  if(resting){
+    setActionPrompt('休息一陣','');
+  }else if(shoulderRewardCycle.active&&!shoulderRewardVisualFinished()){
     setActionPrompt('好！可以放低休息 · 睇埋動畫','');
   }else if(shoulderFlexionState.phase==='target-hold'&&shoulderFlexionState.holdInterrupted){
     setActionPrompt('再抬高 · 保持','');
@@ -29637,7 +29877,7 @@ window.advanceTime = function(ms, steps){
     if(state.running && !state.paused && currentScreen === 'game'){
       updateTracking();
       if(usesAdvancedThemeModule()){ advUpdate(); advRender(); }
-      else { updateGameLogic(); renderGame(); }
+      else { updateGameLogic(); renderGame(); drawShoulderRestOverlay(gameCtx, gameCanvas.width, gameCanvas.height); }   // v170：同正式畫面一樣出休息大字
     }
   }
   return window.render_game_to_text();
@@ -29908,6 +30148,7 @@ window.__qa = {
     if(opts.fridgeDifficulty==='zones'||opts.fridgeDifficulty==='basic') state.fridgeDifficulty=opts.fridgeDifficulty;
     if(COOK_SQUEEZE_AMOUNTS[opts.cookSqueezeAmount]) state.cookSqueezeAmount=opts.cookSqueezeAmount; // v131
     state.level6Grip=LEVEL6_GRIP_TIERS.includes(opts.level6Grip)?opts.level6Grip:'easy';   // v157
+    state.shoulderRestSec=SHOULDER_REST_CHOICES.includes(Number(opts.shoulderRestSec))?Number(opts.shoulderRestSec):SHOULDER_REST_DEFAULT_SEC;   // v170
     if([...LAUNDRY_DIFFICULTY_KEYS,'complex'].includes(opts.laundryDifficulty)){ state.laundryDifficulty=opts.laundryDifficulty; state.laundryPegStory=false; }
     if(typeof opts.laundryPegStory==='boolean') state.laundryPegStory=opts.laundryPegStory;   // v143
     state.laundry5Story=opts.laundry5Story===true;   // v152
@@ -29952,7 +30193,7 @@ window.__qa = {
     foods.length = 0;
     advanceLevel3RoundVariant();
     ensureFoodCount();
-    renderGame();
+    renderGame(); drawShoulderRestOverlay(gameCtx, gameCanvas.width, gameCanvas.height);
     return this.level3RoundState();
   },
   parkFirstItemAt(px, py){
@@ -30102,7 +30343,7 @@ window.__qa = {
       // supplied repeated generation idempotent.
       if(state.running && !state.paused && currentScreen === 'game'){
         if(usesAdvancedThemeModule()){ advUpdate(); advRender(); }
-        else { updateGameLogic(); renderGame(); }
+        else { updateGameLogic(); renderGame(); drawShoulderRestOverlay(gameCtx, gameCanvas.width, gameCanvas.height); }
       }
     }
     return isShoulderFlexionLevel() ? this.shoulderFlexionState() : this.level4ReachState();
@@ -30332,7 +30573,7 @@ window.__qa = {
   wipeLevel4At(nx, ny, valid){
     level4Wipe.validMovement = valid !== false;
     level4MarkFogPoint(Number(nx), Number(ny));
-    renderGame();
+    renderGame(); drawShoulderRestOverlay(gameCtx, gameCanvas.width, gameCanvas.height);
     return this.level4ReachState();
   },
   // 以 canvas 坐標直接定位（方便測試拿取物件 / 目標）
@@ -31334,6 +31575,13 @@ window.__qa = {
       return out;
     },
   },
+  shoulderRest:{
+    // v170 QA：每 10 下休息 30 秒。setLifts(n) 當已經舉咗 n 下；skip() 將休息即時完結
+    state(){ return { lifts:shoulderRest.lifts, active:shoulderRest.active, leftMs:Math.round(shoulderRest.leftMs), count:shoulderRest.count,
+      shown:shoulderRestSecondsShown(), every:SHOULDER_REST_EVERY_REPS, ms:shoulderRestMs(), sec:shoulderRestSec(), title:shoulderRestTitle(), due:shoulderRestDue(), timeLeft }; },
+    setLifts(n){ shoulderRest.lifts=Math.max(0,Number(n)||0); return window.__qa.shoulderRest.state(); },
+    skip(){ if(shoulderRest.active){ shoulderRest.leftMs=0; shoulderRestTick(); } return window.__qa.shoulderRest.state(); },
+  },
   laundryStory:{
     // v139 QA：洗衫晾衫故事狀態；trigger() 模擬一次抬臂達標，finishAnim()／skipScene() 將動畫／過場即時完結
     state(){
@@ -32054,7 +32302,7 @@ window.addEventListener('ychlanguagechange', ()=>{
 <!-- PUBLIC_BUILD_REMOVE_END -->
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v169-20261211-wrong-card-pick";
+  const LEVEL_APP_BUILD = "v170-20261213-shoulder-rest";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

@@ -14,10 +14,10 @@ const manifest = fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'
 const pageUrl = pathToFileURL(path.join(root, 'index.html')).href;
 
 test('v122 release markers', () => {
-  assert.match(html, /const LEVEL_APP_BUILD = "v169-20261211-wrong-card-pick";/);
-  assert.match(html, /perf v169/);
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v169-20261211-wrong-card-pick";/);
-  assert.match(manifest, /v169-20261211-wrong-card-pick/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v170-20261213-shoulder-rest";/);
+  assert.match(html, /perf v170/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v170-20261213-shoulder-rest";/);
+  assert.match(manifest, /v170-20261213-shoulder-rest/);
 });
 
 test('v122 sharp window constants: 50% padding, minimum side 45% of the canvas short side', () => {

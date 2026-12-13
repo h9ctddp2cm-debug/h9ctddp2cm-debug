@@ -34,10 +34,10 @@ const advanced = setup.slice(setup.indexOf('<details class="advanced-settings" i
 const beforeAdvanced = setup.slice(0, setup.indexOf('<details class="advanced-settings" id="advancedSettings"'));
 
 test('v143 release markers', () => {
-  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v169-20261211-wrong-card-pick";/);
-  assert.match(manifest, /index\.html\?build=v169-20261211-wrong-card-pick/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v169-20261211-wrong-card-pick";/);
-  assert.match(html, /perf v169 {2}/);
+  assert.match(sw, /const CACHE_VERSION = "fthue-rehab-v170-20261213-shoulder-rest";/);
+  assert.match(manifest, /index\.html\?build=v170-20261213-shoulder-rest/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v170-20261213-shoulder-rest";/);
+  assert.match(html, /perf v170 {2}/);
 });
 
 test('game time defaults to the longest choice; the shorter ones stay available', () => {
@@ -57,7 +57,9 @@ test('setup page: the affected side, the target angle, the game time and (v155) 
   assert.match(beforeAdvanced, /<div class="card simple-card" id="dimsumServeCard" data-accordion="dimsum-serve" hidden>/);
   // v157: the Level 6 difficulty card is in view too (hidden outside Level 6 and for chopstick dim sum)
   assert.match(beforeAdvanced, /<div class="card simple-card" id="level6GripCard" data-accordion="level6-grip" hidden>/);
-  assert.equal((beforeAdvanced.match(/<div class="card /g) || []).length, 6);
+  // v170: the rest length for Level 3 / 4 (20 or 30 seconds) is in view too (hidden for every other level)
+  assert.match(beforeAdvanced, /<div class="card simple-card" id="shoulderRestCard" data-accordion="shoulder-rest" hidden>/);
+  assert.equal((beforeAdvanced.match(/<div class="card /g) || []).length, 7);
   assert.ok(beforeAdvanced.includes('id="durationOptions"'), 'game time is chosen on the page itself');
   assert.doesNotMatch(beforeAdvanced, /handCheckBlock/);
   for(const id of ['sceneOptionSlot', 'shoulderExerciseModeCard', 'handCheckBlock', 'laundryDifficultyCard', 'fridgeDifficultyCard',
@@ -220,7 +222,7 @@ test('Level 4 setup: three cards on the page, five angles, the rest behind 「�
     assert.equal(await page.locator('#screen-library .dimsum-mode-bar').count(), 0, 'game-picker page has cards only');
     await page.click('#activityGrid .activity-card[data-theme="supermarket"]');
     await page.waitForTimeout(300);
-    assert.deepEqual(await page.evaluate(visibleCards), ['訓練：', '肩屈曲目標', '遊戲時間']);
+    assert.deepEqual(await page.evaluate(visibleCards), ['訓練：', '肩屈曲目標', '遊戲時間', '每 10 下休息']);   // v170
     assert.deepEqual(await page.evaluate(visibleAngles), [60, 90, 120, 150, 180]);
     await page.click('#shoulderTargetMore');
     assert.equal((await page.evaluate(visibleAngles)).length, 13);
@@ -237,7 +239,7 @@ test('Level 4 setup: three cards on the page, five angles, the rest behind 「�
     await page.waitForTimeout(200);
     const cards = await page.evaluate(visibleCards);
     // v147: the speed display switch sits in the advanced section, off by default
-    assert.deepEqual(cards, ['訓練：', '肩屈曲目標', '遊戲時間', '訓練方式', '訓練模式', '目標保持', '字體大小', '顯示速度']);
+    assert.deepEqual(cards, ['訓練：', '肩屈曲目標', '遊戲時間', '每 10 下休息', '訓練方式', '訓練模式', '目標保持', '字體大小', '顯示速度']);
     assert.equal(await page.locator('#sceneOptionSlot [data-shop-list]').count(), 3);
     assert.equal(await page.locator('#sceneOptionSlot [data-shop-list].selected').getAttribute('data-shop-list'), 'medium');
     await page.click('#sceneOptionSlot [data-shop-list="long"]');
@@ -266,7 +268,7 @@ test('Level 3 shows its four angles; Level 5 and 6 show the affected side and th
       }
       return res;
     }, visibleCards.toString());
-    assert.deepEqual(out['3'].cards, ['訓練：', '肩屈曲目標', '遊戲時間']);
+    assert.deepEqual(out['3'].cards, ['訓練：', '肩屈曲目標', '遊戲時間', '每 10 下休息']);   // v170
     assert.deepEqual(out['3'].angles, [30, 40, 50, 60]);
     assert.equal(out['3'].more, false);
     assert.deepEqual(out['5'].cards, ['訓練：', '遊戲時間']);

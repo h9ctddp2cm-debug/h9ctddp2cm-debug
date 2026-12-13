@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v169-20261211-wrong-card-pick";
+const CACHE_VERSION = "fthue-rehab-v170-20261213-shoulder-rest";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");

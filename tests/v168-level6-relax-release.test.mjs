@@ -68,10 +68,10 @@ function hand(opts = {}){
 }
 
 test('v168 release markers', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v169-20261211-wrong-card-pick";/);
-  assert.ok(html.includes('const LEVEL_APP_BUILD = "v169-20261211-wrong-card-pick";'));
-  assert.match(manifest, /index\.html\?build=v169-20261211-wrong-card-pick/);
-  assert.match(html, /perf v169 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v170-20261213-shoulder-rest";/);
+  assert.ok(html.includes('const LEVEL_APP_BUILD = "v170-20261213-shoulder-rest";'));
+  assert.match(manifest, /index\.html\?build=v170-20261213-shoulder-rest/);
+  assert.match(html, /perf v170 {2}/);
 });
 
 test('a hand that has relaxed lets the card go, although it never reached the old 70% reopen', () => {

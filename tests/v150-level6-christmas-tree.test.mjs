@@ -405,14 +405,15 @@ test('15 seconds without hanging it and the device hangs it, also from a pinchin
 
 test('the dance break asks to relax the hand instead of putting the hand down', () => {
   assert.match(moduleSrc, /text:isXmas6Game\(\)\?'休息一陣，放鬆隻手':'休息一陣，放低隻手'/);
-  assert.match(moduleSrc, /say:isXmas6Game\(\)\?XMAS6_DANCE_SAY:XMAS_DANCE_SAY/);
+  // v170: Level 3 / 4 say how long the rest is; Level 5 keeps its own line
+  assert.match(moduleSrc, /say:isXmas6Game\(\)\?XMAS6_DANCE_SAY:\(isShoulderFlexionLevel\(\)\?shoulderRestSay\(\):XMAS_DANCE_SAY\)/);
   const { api } = load();
   assert.equal(api.XMAS6_DANCE_SAY, '休息一陣，放鬆隻手。');
 });
 
 test('release markers (current build)', () => {
-  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v169-20261211-wrong-card-pick";/);
-  assert.match(html, /const LEVEL_APP_BUILD = "v169-20261211-wrong-card-pick";/);
-  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v169-20261211-wrong-card-pick"/);
-  assert.match(html, /perf v169 {2}/);
+  assert.match(sw, /^const CACHE_VERSION = "fthue-rehab-v170-20261213-shoulder-rest";/);
+  assert.match(html, /const LEVEL_APP_BUILD = "v170-20261213-shoulder-rest";/);
+  assert.match(manifest, /"start_url": "\.\/index\.html\?build=v170-20261213-shoulder-rest"/);
+  assert.match(html, /perf v170 {2}/);
 });

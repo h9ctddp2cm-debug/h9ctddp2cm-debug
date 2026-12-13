@@ -290,6 +290,7 @@
     '單一任務':'Single task',
     '雙重任務':'Dual task',
     '遊戲時間':'Game duration',
+    '每 10 下休息':'Rest every 10 lifts',
     '目標保持':'Target hold',
     '物件停留':'Object dwell',
     '不用保持':'No hold',
