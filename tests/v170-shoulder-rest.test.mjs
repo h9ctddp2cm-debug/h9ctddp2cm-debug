@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 //   (14 December) 「休息要綠色字，然後每一秒要倒數「00:30」「00:29」「00:28」…」 and a cartoon
 //   of one of three department therapists pops up holding a 休息 board — green words, a clock
 //   that counts down every second, and the three cartoons take turns.
+//   (14 December) Level 3 keeps a rest after every 10 lifts; Level 4 rests after every 15,
+//   「可選10或15」 — on Level 4 the settings page offers 10 or 15 (15 unless chosen).
 //   「然後左上的所有設定該隱藏在「⚙️」的符號，按它才會顯示」 — in Level 3 / 4 the count, the
 //   time and the small angle tag at the top left stay hidden until the gear button is pressed.
 //   - A lift is one real lift of the arm to the target (or the arm still kept up).
@@ -40,8 +42,13 @@ test('v170 release markers', () => {
   assert.match(html, /perf v170 {2}/);
 });
 
-test('the rule: every 10 lifts, 20 or 30 seconds (30 unless chosen), not in the last minute', () => {
+test('the rule: every 10 lifts on Level 3 and every 10 or 15 on Level 4 (15 unless chosen), 20 or 30 seconds (30 unless chosen), not in the last minute', () => {
   assert.match(html, /const SHOULDER_REST_EVERY_REPS = 10;/);
+  assert.match(html, /const SHOULDER_REST_EVERY_REPS_LEVEL4 = 15;/);
+  assert.match(html, /const SHOULDER_REST_EVERY_CHOICES_LEVEL4 = \[10,15\];/);
+  assert.match(html, /shoulderRestEvery4: 15,/);
+  assert.match(functionSource('shoulderRestEvery'), /if\(state\.level!=='4'\) return SHOULDER_REST_EVERY_REPS;/);
+  assert.match(functionSource('shoulderRestEvery'), /SHOULDER_REST_EVERY_CHOICES_LEVEL4\.includes\(Number\(state\.shoulderRestEvery4\)\)\?Number\(state\.shoulderRestEvery4\):SHOULDER_REST_EVERY_REPS_LEVEL4;/);
   assert.match(html, /const SHOULDER_REST_CHOICES = \[20,30\];/);
   assert.match(html, /const SHOULDER_REST_DEFAULT_SEC = 30;/);
   assert.match(html, /const SHOULDER_REST_MIN_LEFT_S = 60;/);
@@ -49,7 +56,7 @@ test('the rule: every 10 lifts, 20 or 30 seconds (30 unless chosen), not in the 
   assert.match(functionSource('shoulderRestEnabled'), /return isShoulderFlexionLevel\(\);/);
   assert.match(functionSource('isShoulderFlexionLevel'), /!research\.active/);
   const due = functionSource('shoulderRestDue');
-  assert.match(due, /shoulderRest\.lifts>=SHOULDER_REST_EVERY_REPS/);
+  assert.match(due, /shoulderRest\.lifts>=shoulderRestEvery\(\)/);
   assert.match(due, /timeLeft>=SHOULDER_REST_MIN_LEFT_S/);
   // waits for the picture of the tenth lift (and a story scene) to finish
   const can = functionSource('shoulderRestCanStart');
@@ -159,7 +166,16 @@ test('Christmas tree: Level 3 / 4 dance after every 10 lifts; Level 5 / 6 keep t
 
 test('settings page: a card to choose 20 or 30 seconds, Level 3 / 4 only', () => {
   assert.match(html, /<div class="card simple-card" id="shoulderRestCard" data-accordion="shoulder-rest" hidden>/);
-  assert.match(html, /<h2><span>每 10 下休息<\/span><span class="selected-preview" id="preview-shoulder-rest">30 秒<\/span><\/h2>/);
+  assert.match(html, /<h2><span id="shoulderRestEveryLabel">每 10 下休息<\/span><span class="selected-preview" id="preview-shoulder-rest">30 秒<\/span><\/h2>/);
+  assert.match(functionSource('renderShoulderRestSettings'), /everyText='每 '\+shoulderRestEvery\(\)\+' 下休息';/);
+  assert.match(loc, /'每 15 下休息':'Rest every 15 lifts',/);
+  // Level 4 only: a row to choose 10 or 15 lifts
+  assert.match(html, /<div class="option-row" id="shoulderRestEveryOptions" style="margin-bottom:10px" hidden>/);
+  assert.match(html, /#shoulderRestEveryOptions\[hidden\]\{ display:none; \}/);
+  assert.match(html, /data-shoulder-rest-every="10" data-testid="button-rest-every-10">10 下<\/button>/);
+  assert.match(html, /class="option-btn selected" type="button" data-shoulder-rest-every="15" data-testid="button-rest-every-15">15 下<\/button>/);
+  assert.match(functionSource('renderShoulderRestSettings'), /everyRow\.hidden=state\.level!=='4';/);
+  assert.match(loc, /'10 下':'10 lifts',\n\s*'15 下':'15 lifts',/);
   assert.match(html, /data-shoulder-rest="20"[^>]*>20 秒<\/button>/);
   assert.match(html, /data-shoulder-rest="30"[^>]*>30 秒<\/button>/);
   assert.match(functionSource('renderShoulderRestSettings'), /const enabled=!research\.active&&\(state\.level==='3'\|\|state\.level==='4'\);/);
@@ -280,7 +296,7 @@ test('the three cartoons take turns: first, second, third, then the first again;
   const { out } = await play({ level: '4', theme: 'basketball', shoulderTargetDeg: 60 }, async () => {
     const r = window.__r, qa = window.__qa, o = { who: [], scoreBefore: 0 };
     for(let k = 0; k < 4; k++){
-      qa.shoulderRest.setLifts(9);
+      qa.shoulderRest.setLifts(14);   // Level 4: the fifteenth lift brings the rest
       let s = r.lift(), tries = 0;
       while(!s.active && tries < 3){ s = r.lift(); tries++; }
       o.who.push(s.who);
@@ -300,8 +316,8 @@ test('the rest lasts the chosen time: 20 seconds when chosen, and the words say 
   if(!browser){ t.skip('playwright unavailable'); return; }
   const { out, said } = await play({ level: '4', theme: 'basketball', shoulderTargetDeg: 60, shoulderRestSec: 20 }, () => {
     const r = window.__r, qa = window.__qa, o = {};
-    qa.shoulderRest.setLifts(9);
-    r.lift(56, 0);                    // the tenth lift; stop as soon as the arm is down
+    qa.shoulderRest.setLifts(14);
+    r.lift(56, 0);                    // the fifteenth lift (Level 4); stop as soon as the arm is down
     let n = 0; while(!r.st().active && n < 400){ r.pose(0, 1); n++; }
     o.start = r.st();
     let f = 0; while(r.st().active && f < 1500){ r.pose(0, 1); f++; }
@@ -367,19 +383,21 @@ for(const [name, start] of [
   ['supermarket, Level 3', { level: '3', theme: 'supermarket', shoulderTargetDeg: 30 }],
   ['laundry, Level 4', { level: '4', theme: 'laundry', shoulderTargetDeg: 60 }],
 ]){
-  test(name + ': rests after ten lifts and carries on afterwards', { timeout: 150000 }, async t => {
+  const every = start.level === '4' ? 15 : 10;
+  test(name + ': rests after ' + (every === 15 ? 'fifteen' : 'ten') + ' lifts and carries on afterwards', { timeout: 150000 }, async t => {
     if(!browser){ t.skip('playwright unavailable'); return; }
     const { out, said } = await play(start, peak => {
-      const r = window.__r, o = { seen: [] };
+      const r = window.__r, o = { seen: [], every: window.__qa.shoulderRest.state().every };
       let s = r.st();
-      for(let k = 0; k < 13 && !s.active; k++){ s = r.lift(peak); o.seen.push(s.lifts); }
+      for(let k = 0; k < o.every + 3 && !s.active; k++){ s = r.lift(peak); o.seen.push(s.lifts); }
       o.start = s;
       let n = 0; while(r.st().active && n < 1500){ r.pose(0, 1); n++; }
       o.end = r.st(); o.next = r.lift(peak);
       return o;
     }, start.level === '3' ? 30 : 56);
     assert.equal(out.start.active, true, 'rest started; lifts seen ' + out.seen.join(','));
-    assert.ok(out.seen.length >= 10 && out.seen.length <= 11, 'after the tenth lift (a story scene may finish first): ' + out.seen.length);
+    assert.equal(out.every, every, 'Level 3 rests after 10 lifts, Level 4 after 15');
+    assert.ok(out.seen.length >= every && out.seen.length <= every + 1, 'after lift ' + every + ' (a story scene may finish first): ' + out.seen.length);
     assert.equal(out.start.rests, 1);
     assert.equal(out.end.active, false);
     assert.ok(out.next.done > out.end.done, 'the game carries on');
@@ -413,6 +431,40 @@ test('Christmas tree, Level 3: the dancing character comes after ten lifts, with
   assert.equal(out.end.shown, 0);
   assert.ok(out.next2.lifts >= 1, 'counting starts again');
   assert.equal(said.filter(x => x === '休息三十秒，放低隻手。').length, 1);
+});
+
+test('basketball, Level 4 with 10 chosen: rests after ten lifts', { timeout: 150000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  const { out } = await play({ level: '4', theme: 'basketball', shoulderTargetDeg: 60, shoulderRestEvery: 10 }, peak => {
+    const r = window.__r, o = { seen: [], every: window.__qa.shoulderRest.state().every };
+    let s = r.st();
+    for(let k = 0; k < 13 && !s.active; k++){ s = r.lift(peak); o.seen.push(s.lifts); }
+    o.start = s;
+    return o;
+  }, 56);
+  assert.equal(out.every, 10);
+  assert.equal(out.start.active, true, 'rest started; lifts seen ' + out.seen.join(','));
+  assert.ok(out.seen.length >= 10 && out.seen.length <= 11, 'after the tenth lift: ' + out.seen.length);
+});
+
+test('Christmas tree, Level 4: the dancing character comes after fifteen lifts (in the middle of the second tree) and the game carries on', { timeout: 150000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  const { out } = await play({ level: '4', theme: 'xmastree', shoulderTargetDeg: 60 }, () => {
+    const r = window.__r, qa = window.__qa, o = { seen: [] };
+    let s = r.st();
+    for(let k = 0; k < 20 && !(s.shown > 0); k++){ s = r.lift(56); o.seen.push(s.lifts); }
+    o.start = s; o.story = qa.xmasStory.state();
+    let n = 0; while(r.st().shown > 0 && n < 1500){ r.pose(0, 1); n++; }
+    o.end = r.st(); o.next = r.lift(56); o.next2 = r.lift(56);
+    return o;
+  }, 56);
+  assert.ok(out.start.shown > 0, 'countdown shown; lifts seen ' + out.seen.join(','));
+  assert.ok(out.seen.length >= 15 && out.seen.length <= 18, 'after fifteen lifts: ' + out.seen.length);
+  assert.ok(!out.seen.slice(0, 14).some((v, i) => v === 0 && i >= 9), 'no rest at the tenth lift: ' + out.seen.join(','));
+  assert.equal(out.start.title, '休息 30 秒');
+  assert.equal(out.story.danceCount, 1);
+  assert.equal(out.end.shown, 0);
+  assert.ok(out.next2.done > out.end.done, 'the game carries on');
 });
 
 test('Christmas tree, Level 3: when the tenth lift finishes the tree, the rest follows the celebration and comes before the next tree', { timeout: 150000 }, async t => {
@@ -536,7 +588,10 @@ test('settings page: the card shows for Level 3 / 4 only and the choice is used'
     const out = await page.evaluate(() => {
       const qa = window.__qa, o = {};
       const card = () => document.getElementById('shoulderRestCard');
+      const label = () => document.getElementById('shoulderRestEveryLabel').textContent;
+      const row = () => { const e = document.getElementById('shoulderRestEveryOptions'); return !e.hidden && e.offsetHeight > 0; };   // really on screen
       qa.selectLevel('3'); qa.selectActivity('bowlinglane'); o.l3 = !card().hidden; o.preview = document.getElementById('preview-shoulder-rest').textContent;
+      o.label3 = label(); o.every3 = qa.shoulderRest.state().every; o.row3 = row();
       document.querySelector('[data-shoulder-rest="20"]').click();
       o.preview20 = document.getElementById('preview-shoulder-rest').textContent;
       o.pressed20 = document.querySelector('[data-shoulder-rest="20"]').getAttribute('aria-pressed');
@@ -544,6 +599,13 @@ test('settings page: the card shows for Level 3 / 4 only and the choice is used'
       document.querySelector('[data-shoulder-rest="30"]').click();
       o.sec30 = qa.shoulderRest.state().sec;
       qa.selectLevel('4'); qa.selectActivity('basketball'); o.l4 = !card().hidden;
+      o.label4 = label(); o.every4 = qa.shoulderRest.state().every; o.row4 = row();
+      document.querySelector('[data-shoulder-rest-every="10"]').click();
+      o.label4ten = label(); o.every4ten = qa.shoulderRest.state().every;
+      o.pressed4ten = document.querySelector('[data-shoulder-rest-every="10"]').getAttribute('aria-pressed');
+      document.querySelector('[data-shoulder-rest-every="15"]').click();
+      o.every4back = qa.shoulderRest.state().every;
+      qa.selectLevel('3'); qa.selectActivity('cards'); o.label3again = label(); o.row3again = row();
       qa.selectLevel('5'); qa.selectActivity('dimsum'); o.l5 = !card().hidden;
       qa.selectLevel('67'); qa.selectActivity('flowers'); o.l6 = !card().hidden;
       return o;
@@ -551,6 +613,11 @@ test('settings page: the card shows for Level 3 / 4 only and the choice is used'
     assert.deepEqual(errors, []);
     assert.equal(out.l3, true); assert.equal(out.l4, true);
     assert.equal(out.l5, false); assert.equal(out.l6, false);
+    assert.deepEqual([out.label3, out.every3], ['每 10 下休息', 10]);
+    assert.deepEqual([out.label4, out.every4], ['每 15 下休息', 15]);
+    assert.deepEqual([out.row3, out.row4, out.row3again], [false, true, false], 'the 10 / 15 choice shows on Level 4 only');
+    assert.deepEqual([out.label4ten, out.every4ten, out.pressed4ten, out.every4back], ['每 10 下休息', 10, 'true', 15]);
+    assert.equal(out.label3again, '每 10 下休息', 'back to 10 when Level 3 is chosen again');
     assert.equal(out.preview, '30 秒');
     assert.equal(out.preview20, '20 秒');
     assert.equal(out.pressed20, 'true');

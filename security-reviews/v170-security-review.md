@@ -10,6 +10,7 @@ Date: 2026-12-13 · Marker `v170-20261213-shoulder-rest`
 - 「可選預先選休息20或30秒」
 - (14 December, before any release) 「休息要綠色字，然後每一秒要倒數「00:30」「00:29」「00:28」…」, and a cartoon of one of three department therapists pops up holding a 休息 board.
 - (14 December, before any release) 「然後左上的所有設定該隱藏在「⚙️」的符號，按它才會顯示」
+- (14 December, before any release) Level 3 keeps 10 lifts; Level 4:「可選10或15」
 
 ## Change (public game, Level 3 / 4, all nine themes)
 - After every 10 real lifts (`SHOULDER_REST_EVERY_REPS`) the game rests. A real lift is an arm that comes up to the target from below, or an arm still held up when the picture ends (the v137 rule). The count is separate from the number shown as 完成次數.
@@ -23,6 +24,7 @@ Date: 2026-12-13 · Marker `v170-20261213-shoulder-rest`
 - 14 December: the words and the countdown are green (`#15803d`). The countdown is written as a clock, 「00:30」→「00:29」→ …, one step every second, each character at a fixed width.
 - 14 December: a cartoon pops up from the bottom edge in 0.6 seconds holding a board, moves gently, and goes back down in the last half second. Three pictures take turns (first rest, second rest, third rest, then round again). The word on the board (休息 / Rest) is written by the page. Landscape: the cartoon stands to the right of the card. Portrait: under the card; on an upright phone it stands to the left of the small camera picture. The card keeps clear of the small angle tag at the top left.
 - The Christmas tree keeps its own dancing character (no therapist cartoon); its card has the same green words and clock.
+- 14 December: Level 3 rests after every 10 lifts (fixed). Level 4 rests after every 15 lifts by default; the same settings card has one more row, 10 下 / 15 下, shown on Level 4 only. The card title follows the choice (每 10 下休息 / 每 15 下休息). On the Level 4 Christmas tree (10 lifts a tree) a rest after 15 lifts comes in the middle of the second tree, and the tree carries on afterwards.
 - 14 December: a gear button at the top left of the Level 3 / 4 game screen (`#btnHudGear`, 52×52 px; 46×46 px on an upright phone). At the start of every game only the gear shows. One press shows 完成次數, 時間 and the small 現在／目標 tag; another press hides them again. It only shows or hides (a CSS class); counting, timing and detection are the same either way. Level 5 / 6 and the other flow have no gear and look as before.
 
 ## Not changed
@@ -40,7 +42,7 @@ Date: 2026-12-13 · Marker `v170-20261213-shoulder-rest`
 
 ## Safety / clinical
 - Nothing is stricter. The rest only pauses counting; it never takes a point away.
-- The numbers (10 lifts, 20 / 30 seconds) were set by the therapist. There is no single evidence-based figure.
+- The numbers (10 lifts on Level 3, 10 or 15 on Level 4, 20 / 30 seconds) were set by the therapist. There is no single evidence-based figure; no study compares these set sizes directly.
 - Trade-off: a player who keeps lifting during the rest sees no count for those lifts. The card and the voice say to put the hand down.
 - The count shown as 完成次數 can run ahead of the real lifts (v137 bonus on the way down from a high lift), so it may read more than 10 at the first rest.
 - Disclaimer wording unchanged: 網頁不識別實體工具，亦不量度握力或捏力.
@@ -49,7 +51,7 @@ Date: 2026-12-13 · Marker `v170-20261213-shoulder-rest`
 - Gear button: the time left is hidden until the gear is pressed. The game still ends on time and the rest card still shows its own countdown. The button has a written label for screen readers (顯示或隱藏次數及時間 / Show or hide count and time) and `aria-expanded`.
 
 ## Verification
-- New `tests/v170-shoulder-rest.test.mjs` (27 tests, two of them for the gear button: hidden at the start, shown after a press, nothing overlapping at 1413×653, 390×844 and 820×1180, closed again at the next game, absent in Level 5). Three older test files follow the new rule (settings card list; Christmas tree dance rule by level; one source-text check).
+- New `tests/v170-shoulder-rest.test.mjs` (29 tests, two of them for the gear button: hidden at the start, shown after a press, nothing overlapping at 1413×653, 390×844 and 820×1180, closed again at the next game, absent in Level 5). Three older test files follow the new rule (settings card list; Christmas tree dance rule by level; one source-text check).
 - Real browser (Chromium, simulated movement, 1413×653 and tablet landscape / portrait): all nine themes rest after the tenth lift and carry on after the countdown; 20 seconds when chosen; the countdown stops while paused; no rest in the last minute; a lift during the rest is not counted; English shows "Rest 30 seconds".
 - Christmas tree: tenth lift finishes the tree → celebration → card and countdown in front of the finished tree → next tree. A lift during the dance adds nothing (the same simulation added 2 in v169). An arm still up when the dance starts is counted once when it comes down; no repeated points when it is held up throughout.
 - Limits: simulated movement only. Not yet tried with a real person and camera. The rest screen has no scenario video yet (source undecided).

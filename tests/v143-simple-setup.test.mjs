@@ -223,7 +223,7 @@ test('Level 4 setup: three cards on the page, five angles, the rest behind 「�
     assert.equal(await page.locator('#screen-library .dimsum-mode-bar').count(), 0, 'game-picker page has cards only');
     await page.click('#activityGrid .activity-card[data-theme="supermarket"]');
     await page.waitForTimeout(300);
-    assert.deepEqual(await page.evaluate(visibleCards), ['訓練：', '肩屈曲目標', '遊戲時間', '每 10 下休息']);   // v170
+    assert.deepEqual(await page.evaluate(visibleCards), ['訓練：', '肩屈曲目標', '遊戲時間', '每 15 下休息']);   // v170: Level 4 rests after every 15 lifts
     assert.deepEqual(await page.evaluate(visibleAngles), [60, 90, 120, 150, 180]);
     await page.click('#shoulderTargetMore');
     assert.equal((await page.evaluate(visibleAngles)).length, 13);
@@ -240,7 +240,7 @@ test('Level 4 setup: three cards on the page, five angles, the rest behind 「�
     await page.waitForTimeout(200);
     const cards = await page.evaluate(visibleCards);
     // v147: the speed display switch sits in the advanced section, off by default
-    assert.deepEqual(cards, ['訓練：', '肩屈曲目標', '遊戲時間', '每 10 下休息', '訓練方式', '訓練模式', '目標保持', '字體大小', '顯示速度']);
+    assert.deepEqual(cards, ['訓練：', '肩屈曲目標', '遊戲時間', '每 15 下休息', '訓練方式', '訓練模式', '目標保持', '字體大小', '顯示速度']);
     assert.equal(await page.locator('#sceneOptionSlot [data-shop-list]').count(), 3);
     assert.equal(await page.locator('#sceneOptionSlot [data-shop-list].selected').getAttribute('data-shop-list'), 'medium');
     await page.click('#sceneOptionSlot [data-shop-list="long"]');

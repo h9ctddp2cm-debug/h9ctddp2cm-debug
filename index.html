@@ -134,6 +134,7 @@ html[data-screen="game"] .language-switcher{ top:max(68px,calc(env(safe-area-ins
 #sceneOptionSlot .dimsum-mode-bar{ margin-bottom:12px; }
 #sceneOptionSlot:empty{ display:none; }
 .option-row{ display:flex; gap:10px; flex-wrap:wrap; }
+#shoulderRestEveryOptions[hidden]{ display:none; }   /* v170：「10 下／15 下」只喺 Level 4 顯示 */
 #targetHoldOptions[hidden],#dwellOptions[hidden]{ display:none !important; }
 .option-btn{
   flex:1; min-width:130px; padding:14px 10px; border-radius:12px;
@@ -2011,10 +2012,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       </div>
       </div>
     </div>
-    <!-- v170：Level 3／4 每 10 下休息一次，休息幾耐（20 秒／30 秒） -->
+    <!-- v170：Level 3 每 10 下休息一次；Level 4 可揀每 10 下或者每 15 下（預設 15）。休息幾耐：20 秒／30 秒 -->
     <div class="card simple-card" id="shoulderRestCard" data-accordion="shoulder-rest" hidden>
-      <h2><span>每 10 下休息</span><span class="selected-preview" id="preview-shoulder-rest">30 秒</span></h2>
+      <h2><span id="shoulderRestEveryLabel">每 10 下休息</span><span class="selected-preview" id="preview-shoulder-rest">30 秒</span></h2>
       <div class="card-body">
+        <div class="option-row" id="shoulderRestEveryOptions" style="margin-bottom:10px" hidden>
+          <button class="option-btn" type="button" data-shoulder-rest-every="10" data-testid="button-rest-every-10">10 下</button>
+          <button class="option-btn selected" type="button" data-shoulder-rest-every="15" data-testid="button-rest-every-15">15 下</button>
+        </div>
         <div class="option-row" id="shoulderRestOptions">
           <button class="option-btn" type="button" data-shoulder-rest="20" data-testid="button-rest-20">20 秒</button>
           <button class="option-btn selected" type="button" data-shoulder-rest="30" data-testid="button-rest-30">30 秒</button>
@@ -2950,7 +2955,8 @@ const state = {
   laundryDifficulty: 'basic', // Level 6 peg laundry ladder: basic | zones2 | zones | sort2 | sort (v123; legacy 'complex' → zones)
   fridgeDifficulty: 'basic',  // v101 Level 5 fridge: basic（任何位置）| zones（着燈六格）
   cookSqueezeAmount: 'normal', // v131 Level 6 Digi-Flex cooking: less | normal | more
-  shoulderRestSec: 30, // v170 Level 3／4 每 10 下休息幾耐：20 | 30（秒）
+  shoulderRestSec: 30, // v170 Level 3／4 每次休息幾耐：20 | 30（秒）
+  shoulderRestEvery4: 15, // v170 Level 4 每幾多下休息一次：10 | 15（Level 3 固定 10）
   level6Grip: 'easy', // v157 Level 6 難度（捏實程度）：easy（一直以來嘅判定）| medium | hard
   dimsumDifficulty: 'basic', // Level 6 chopsticks dim sum: basic | complex order
   theme: 'dimsum',      // 活動 id
@@ -5987,7 +5993,7 @@ function xmasQueueDanceAfterTree(){
    唔會打斷一下動作：喺病人做完一下嗰刻先排入去。如果跟住係階段完結（角色講嘢／抖一抖／行出去），等佢哋完咗先跳；
    成棵樹啱啱做完就留返下一棵先跳；剩返唔夠一分鐘唔再開。 */
 function xmasDanceDue(){
-  if(isShoulderFlexionLevel()) return shoulderRestDue();   // v170 Level 3／4：每 10 下（唔再係每兩分鐘）
+  if(isShoulderFlexionLevel()) return shoulderRestDue();   // v170 Level 3 每 10 下、Level 4 每 10 或 15 下（唔再係每兩分鐘）
   return xmasStory.playMs>=XMAS_DANCE_EVERY_MS&&!!state.running&&timeLeft>=XMAS_DANCE_MIN_LEFT_S;
 }
 function xmasQueueDance(afterIdx){
@@ -10843,12 +10849,23 @@ function renderLaundry5PlaySettings(){   // v152 Level 5 洗衫：同色衫籃�
     button.setAttribute('aria-pressed',selected?'true':'false');
   });
 }
-function renderShoulderRestSettings(){   // v170 Level 3／4：每 10 下休息 20 秒／30 秒
+function renderShoulderRestSettings(){   // v170 Level 3 每 10 下、Level 4 揀每 10 或 15 下：休息 20 秒／30 秒
   const card=document.getElementById('shoulderRestCard');
   if(!card)return;
   const enabled=!research.active&&(state.level==='3'||state.level==='4');
   card.hidden=!enabled;
   if(!enabled)return;
+  const everyLabel=document.getElementById('shoulderRestEveryLabel'), everyText='每 '+shoulderRestEvery()+' 下休息';
+  if(everyLabel&&everyLabel.textContent!==everyText) everyLabel.textContent=everyText;
+  const everyRow=document.getElementById('shoulderRestEveryOptions');   // Level 4 先有得揀 10 下／15 下
+  if(everyRow){
+    everyRow.hidden=state.level!=='4';
+    everyRow.querySelectorAll('[data-shoulder-rest-every]').forEach(button=>{
+      const selected=Number(button.dataset.shoulderRestEvery)===shoulderRestEvery();
+      button.classList.toggle('selected',selected);
+      button.setAttribute('aria-pressed',selected?'true':'false');
+    });
+  }
   const sec=shoulderRestSec();
   document.querySelectorAll('#shoulderRestOptions [data-shoulder-rest]').forEach(button=>{
     const selected=Number(button.dataset.shoulderRest)===sec;
@@ -11600,6 +11617,13 @@ document.getElementById('shoulderRestOptions').addEventListener('click',e=>{   /
   if(!button)return;
   const pick=Number(button.dataset.shoulderRest);
   state.shoulderRestSec=SHOULDER_REST_CHOICES.includes(pick)?pick:SHOULDER_REST_DEFAULT_SEC;
+  renderShoulderRestSettings();
+});
+document.getElementById('shoulderRestEveryOptions').addEventListener('click',e=>{   // v170 Level 4：每 10 下／每 15 下
+  const button=e.target.closest('[data-shoulder-rest-every]');
+  if(!button||state.level!=='4')return;
+  const pick=Number(button.dataset.shoulderRestEvery);
+  state.shoulderRestEvery4=SHOULDER_REST_EVERY_CHOICES_LEVEL4.includes(pick)?pick:SHOULDER_REST_EVERY_REPS_LEVEL4;
   renderShoulderRestSettings();
 });
 document.getElementById('level6GripOptions').addEventListener('click',e=>{   // v157
@@ -18633,8 +18657,15 @@ function finishShoulderRewardCycle(){
    - 休息嗰陣只係唔將新畫面交俾膊頭偵測（偵測自己嘅狀態原封不動），判定門檻一個數字都冇改。
    - 暫停、分頁喺背景嗰陣，倒數唔會偷偷行。剩返唔夠一分鐘唔再開休息。
    - 《佈置聖誕樹》本身有角色跳舞 30 秒嘅休息：Level 3／4 改為同樣每 10 下跳一次（以前每兩分鐘），大字同倒數一樣。
-   - 只限公開版 Level 3／4。Level 5／6、另一條流程冇改。 */
+   - 只限公開版 Level 3／4。Level 5／6、另一條流程冇改。
+   - 治療師 12 月 14 日：Level 3（力弱啲）維持每 10 下；Level 4（力好啲）預設每 15 下，「可選10或15」。 */
 const SHOULDER_REST_EVERY_REPS = 10;
+const SHOULDER_REST_EVERY_REPS_LEVEL4 = 15;
+const SHOULDER_REST_EVERY_CHOICES_LEVEL4 = [10,15];   // 設定頁揀（只限 Level 4）
+function shoulderRestEvery(){
+  if(state.level!=='4') return SHOULDER_REST_EVERY_REPS;
+  return SHOULDER_REST_EVERY_CHOICES_LEVEL4.includes(Number(state.shoulderRestEvery4))?Number(state.shoulderRestEvery4):SHOULDER_REST_EVERY_REPS_LEVEL4;
+}
 const SHOULDER_REST_CHOICES = [20,30];   // 設定頁揀：20 秒／30 秒
 const SHOULDER_REST_DEFAULT_SEC = 30;
 const SHOULDER_REST_MIN_LEFT_S = 60;
@@ -18671,7 +18702,7 @@ function shoulderRestWatchArm(){
   }
 }
 function shoulderRestDue(){
-  return shoulderRestEnabled()&&shoulderRest.lifts>=SHOULDER_REST_EVERY_REPS
+  return shoulderRestEnabled()&&shoulderRest.lifts>=shoulderRestEvery()
     &&!!state.running&&timeLeft>=SHOULDER_REST_MIN_LEFT_S;
 }
 // 故事遊戲嘅過場（洗衣機轉緊、行去收銀處……）播緊就等佢播完
@@ -22173,7 +22204,7 @@ function updateShoulderFlexionGame(){
     }
   }
   finishShoulderRewardCycle();
-  const resting=shoulderRestTick();   // v170 每 10 下休息 30 秒
+  const resting=shoulderRestTick();   // v170 Level 3 每 10 下、Level 4 每 10 或 15 下休息
 
   let item=foods.find(food=>!food.removed);
   if(!item){
@@ -30292,6 +30323,7 @@ window.__qa = {
     if(COOK_SQUEEZE_AMOUNTS[opts.cookSqueezeAmount]) state.cookSqueezeAmount=opts.cookSqueezeAmount; // v131
     state.level6Grip=LEVEL6_GRIP_TIERS.includes(opts.level6Grip)?opts.level6Grip:'easy';   // v157
     state.shoulderRestSec=SHOULDER_REST_CHOICES.includes(Number(opts.shoulderRestSec))?Number(opts.shoulderRestSec):SHOULDER_REST_DEFAULT_SEC;   // v170
+    state.shoulderRestEvery4=SHOULDER_REST_EVERY_CHOICES_LEVEL4.includes(Number(opts.shoulderRestEvery))?Number(opts.shoulderRestEvery):SHOULDER_REST_EVERY_REPS_LEVEL4;   // v170 Level 4：10 | 15
     if([...LAUNDRY_DIFFICULTY_KEYS,'complex'].includes(opts.laundryDifficulty)){ state.laundryDifficulty=opts.laundryDifficulty; state.laundryPegStory=false; }
     if(typeof opts.laundryPegStory==='boolean') state.laundryPegStory=opts.laundryPegStory;   // v143
     state.laundry5Story=opts.laundry5Story===true;   // v152
@@ -31719,9 +31751,9 @@ window.__qa = {
     },
   },
   shoulderRest:{
-    // v170 QA：每 10 下休息 30 秒。setLifts(n) 當已經舉咗 n 下；skip() 將休息即時完結
+    // v170 QA：Level 3 每 10 下、Level 4 每 10 或 15 下休息。setLifts(n) 當已經舉咗 n 下；skip() 將休息即時完結
     state(){ return { lifts:shoulderRest.lifts, active:shoulderRest.active, leftMs:Math.round(shoulderRest.leftMs), count:shoulderRest.count,
-      shown:shoulderRestSecondsShown(), every:SHOULDER_REST_EVERY_REPS, ms:shoulderRestMs(), sec:shoulderRestSec(), title:shoulderRestTitle(), due:shoulderRestDue(), timeLeft,
+      shown:shoulderRestSecondsShown(), every:shoulderRestEvery(), ms:shoulderRestMs(), sec:shoulderRestSec(), title:shoulderRestTitle(), due:shoulderRestDue(), timeLeft,
       clock:shoulderRestClock(shoulderRestSecondsShown()), who:shoulderRest.active?shoulderRestChar().name:'',
       pictures:SHOULDER_REST_CHARS.filter(c=>{ const im=shoulderRestImgs[c.name]; return !!(im&&im.complete&&im.naturalWidth); }).map(c=>c.name) }; },
     setLifts(n){ shoulderRest.lifts=Math.max(0,Number(n)||0); return window.__qa.shoulderRest.state(); },
