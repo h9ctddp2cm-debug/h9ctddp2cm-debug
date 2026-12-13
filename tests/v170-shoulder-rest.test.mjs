@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -8,6 +8,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 //   「請加在所有level 3及level 4遊戲」 — a rest after every 10 lifts;
 //   「要大大隻字寫「休息30秒」」 「然後有倒計時」 — large words and a countdown;
 //   「可選預先選休息20或30秒」 — the rest is 20 or 30 seconds, chosen before the game.
+//   (14 December) 「休息要綠色字，然後每一秒要倒數「00:30」「00:29」「00:28」…」 and a cartoon
+//   of one of three department therapists pops up holding a 休息 board — green words, a clock
+//   that counts down every second, and the three cartoons take turns.
 //   - A lift is one real lift of the arm to the target (or the arm still kept up).
 //   - The rest starts after the picture of the tenth lift has finished.
 //   - While resting nothing is counted and the next lift does not start.
@@ -60,10 +63,52 @@ test('large words and a countdown; spoken once at the start and at the end', () 
   assert.match(html, /const SHOULDER_REST_DONE_SAY = '休息完，繼續。';/);
   const draw = functionSource('drawShoulderRestOverlay');
   assert.match(draw, /shoulderRestTitle\(\)/);
-  assert.match(draw, /ctx\.fillText\(String\(secs\)/);
-  assert.match(draw, /Math\.min\(cw\*0\.42,ch\*0\.40\)/, 'the number is very large');
+  assert.match(draw, /shoulderRestDrawClock\(ctx,shoulderRestClock\(secs\),/);
+  assert.match(draw, /Math\.min\(cw\*0\.42,ch\*0\.40\)/, 'the clock is very large');
   // drawn on the real game picture, after everything else
   assert.match(html, /drawLevel4SelectedArmOverlay\(gameCtx, gameCanvas\.width, gameCanvas\.height\);\n\s*drawShoulderRestOverlay\(gameCtx, gameCanvas\.width, gameCanvas\.height\);/);
+});
+
+test('green words, and the countdown is written 00:30, 00:29, 00:28 …', () => {
+  assert.match(html, /const SHOULDER_REST_GREEN = '#15803d';/);
+  const draw = functionSource('drawShoulderRestOverlay');
+  // the title and the clock are both drawn in the green
+  assert.match(draw, /ctx\.fillStyle=SHOULDER_REST_GREEN; ctx\.font='900 '\+titlePx\+'px '\+font;\n\s*ctx\.fillText\(title,/);
+  assert.ok(!/#b91c1c|#dc2626|#c2410c/.test(draw), 'no red or orange left on the rest card');
+  const clock = new Function(functionSource('shoulderRestClock') + '; return shoulderRestClock;')();
+  assert.deepEqual([30, 29, 28, 20, 10, 9, 1, 0].map(clock), ['00:30', '00:29', '00:28', '00:20', '00:10', '00:09', '00:01', '00:00']);
+  assert.equal(clock(-3), '00:00');
+  // every character has a fixed width, so the clock does not shake when a second passes
+  assert.match(functionSource('shoulderRestDrawClock'), /const w=\(ch2===':'\?cw2:dw\); ctx\.fillText\(ch2,x\+w\/2,cy\); x\+=w;/);
+});
+
+test('a cartoon pops up holding a 休息 board: the three therapists take turns', () => {
+  const m = html.match(/const SHOULDER_REST_CHARS = \[([\s\S]*?)\n\];/);
+  assert.ok(m, 'the list of cartoons exists');
+  const names = [...m[1].matchAll(/name:'([a-z0-9]+)'/g)].map(x => x[1]);
+  assert.deepEqual(names, ['therapist1', 'therapist2', 'therapist3']);
+  for(const name of names){
+    const file = path.join(root, 'img', 'rest', name + '.png');
+    assert.ok(existsSync(file), name + '.png is in img/rest');
+    const size = statSync(file).size;
+    assert.ok(size > 20000 && size < 400000, name + '.png is a small picture: ' + size);
+    assert.equal(readFileSync(file).subarray(1, 4).toString('latin1'), 'PNG');
+  }
+  // the first rest shows the first cartoon, the second the next, and so on, round and round
+  assert.match(functionSource('shoulderRestChar'), /const n=Math\.max\(1,shoulderRest\.count\|\|1\)-1;\n\s*return SHOULDER_REST_CHARS\[n%SHOULDER_REST_CHARS\.length\];/);
+  const who = functionSource('drawShoulderRestChar');
+  assert.match(who, /const word=dealText\('休息','Rest'\);/);
+  assert.match(who, /ctx\.fillStyle=SHOULDER_REST_GREEN;\n\s*ctx\.fillText\(word,/, 'the word on the board is green too');
+  assert.match(html, /const SHOULDER_REST_POP_MS = 600;/);
+  assert.match(who, /const out=clamp01\(\(500-leftMs\)\/500\);/, 'it goes back down in the last half second');
+  // the picture not ready yet: nothing is drawn, the words and the clock still show
+  assert.match(who, /if\(!im\|\|!im\.complete\|\|!im\.naturalWidth\) return false;/);
+  // loaded when a Level 3 / 4 game is running, so the first rest already has it; the Christmas tree keeps its own dancing character
+  assert.match(functionSource('shoulderRestTick'), /if\(shoulderRestEnabled\(\)&&!isXmasTreeTheme\(\)\) shoulderRestPreload\(\);/);
+  assert.match(functionSource('drawShoulderRestOverlay'), /const who=xmas\?null:shoulderRestChar\(\);/);
+  // it stays clear of the small camera picture on an upright phone and of the small angle tag
+  assert.match(functionSource('drawShoulderRestOverlay'), /shoulderRestDomBox\(gameVideo,cw,ch\)/);
+  assert.match(functionSource('drawShoulderRestOverlay'), /shoulderRestDomBox\(document\.getElementById\('level4CalibBar'\),cw,ch\)/);
 });
 
 test('the countdown only runs while the game is running and not paused', () => {
@@ -146,7 +191,7 @@ async function play(start, run, arg){
             wrist: { x: sh.x - Math.sin(r) * L, y: sh.y + Math.cos(r) * L }, frames: 1 }); } };
       const ramp = (a, b, n) => { for(let i = 1; i <= n; i++) pose(a + (b - a) * i / n, 1); };
       const st = () => { const g = qa.state(), r = qa.shoulderRest.state();
-        return { done: g.correctCount, score: g.score, lifts: r.lifts, active: r.active, leftMs: r.leftMs, shown: r.shown, rests: r.count, title: r.title, timeLeft: r.timeLeft }; };
+        return { done: g.correctCount, score: g.score, lifts: r.lifts, active: r.active, leftMs: r.leftMs, shown: r.shown, rests: r.count, title: r.title, timeLeft: r.timeLeft, clock: r.clock, who: r.who, pictures: r.pictures }; };
       // one real lift: up to just past the target, a short stay, down, then watch the picture
       const lift = (peak, waitMs) => { ramp(0, peak || target, 20); pose(peak || target, 15); ramp(peak || target, 0, 20);
         pose(0, Math.ceil((waitMs == null ? 4500 : waitMs) / 33)); return st(); };
@@ -178,8 +223,10 @@ test('bowling, Level 3: the rest comes after the tenth lift, counts down 30 seco
     // lifting during the rest counts nothing
     r.ramp(0, 40, 20); r.pose(40, 30); r.ramp(40, 0, 20);
     o.during = r.st(); o.gained = o.during.done - done0;
-    o.shownSeen = [];
-    let n = 0; while(r.st().active && n < 1500){ r.pose(0, 1); n++; if(n % 60 === 0) o.shownSeen.push(r.st().shown); }
+    o.shownSeen = []; o.clocks = [];
+    let n = 0; while(r.st().active && n < 1500){ r.pose(0, 1); n++; const c = r.st().clock;
+      if(c !== o.clocks[o.clocks.length - 1]) o.clocks.push(c);
+      if(n % 60 === 0) o.shownSeen.push(r.st().shown); }
     o.restMs = Math.round((n + 80 + Math.ceil(4500 / 33) * 0) * 33);   // + the 80 frames lifted during the rest
     o.end = r.st();
     o.next = r.lift();
@@ -194,12 +241,42 @@ test('bowling, Level 3: the rest comes after the tenth lift, counts down 30 seco
   assert.equal(out.gained, 0, 'a lift during the rest is not counted');
   assert.equal(out.during.lifts, 0);
   for(let i = 1; i < out.shownSeen.length; i++) assert.ok(out.shownSeen[i] <= out.shownSeen[i - 1], 'the number only goes down');
+  assert.equal(out.tenth.who, 'therapist1', 'the first rest shows the first cartoon');
+  assert.match(out.tenth.clock, /^00:(2[4-9]|30)$/, 'written as a clock: ' + out.tenth.clock);
+  // every second is shown once, in order, down to 00:01, and then the card is gone
+  const i20 = out.clocks.indexOf('00:20');
+  assert.ok(i20 >= 0, 'clock values seen: ' + out.clocks.join(' '));
+  const want = []; for(let v = 20; v >= 1; v--) want.push('00:' + (v < 10 ? '0' : '') + v);
+  assert.deepEqual(out.clocks.slice(i20, i20 + 20), want);
+  assert.equal(out.clocks[out.clocks.length - 1], '00:00');
   assert.equal(out.end.active, false);
   assert.equal(out.end.shown, 0);
+  assert.equal(out.end.who, '');
   assert.equal(out.next.lifts, 1, 'the next lift is counted again');
   assert.ok(out.next.done > out.end.done, 'and scores');
   assert.equal(said.filter(x => x === '休息三十秒，放低隻手。').length, 1);
   assert.equal(said.filter(x => x === '休息完，繼續。').length, 1);
+});
+
+test('the three cartoons take turns: first, second, third, then the first again; the pictures load', { timeout: 120000 }, async t => {
+  if(!browser){ t.skip('playwright unavailable'); return; }
+  const { out } = await play({ level: '4', theme: 'basketball', shoulderTargetDeg: 60 }, async () => {
+    const r = window.__r, qa = window.__qa, o = { who: [], scoreBefore: 0 };
+    for(let k = 0; k < 4; k++){
+      qa.shoulderRest.setLifts(9);
+      let s = r.lift(), tries = 0;
+      while(!s.active && tries < 3){ s = r.lift(); tries++; }
+      o.who.push(s.who);
+      if(k === 0){ await new Promise(done => setTimeout(done, 600)); r.pose(0, 2); o.pictures = r.st().pictures; }
+      qa.shoulderRest.skip(); r.pose(0, 60);
+    }
+    o.after = r.st();
+    return o;
+  });
+  assert.deepEqual(out.who, ['therapist1', 'therapist2', 'therapist3', 'therapist1']);
+  assert.deepEqual(out.pictures, ['therapist1', 'therapist2', 'therapist3'], 'all three pictures are loaded by the first rest');
+  assert.equal(out.after.active, false);
+  assert.equal(out.after.who, '');
 });
 
 test('the rest lasts the chosen time: 20 seconds when chosen, and the words say 20', { timeout: 120000 }, async t => {

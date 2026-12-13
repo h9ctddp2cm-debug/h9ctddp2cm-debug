@@ -18677,6 +18677,7 @@ function shoulderRestEnd(){
 // 每個畫面更新行一次；回傳 true＝休息緊（呢一格唔做遊戲判定）
 function shoulderRestTick(){
   if(!shoulderRest.active){
+    if(shoulderRestEnabled()&&!isXmasTreeTheme()) shoulderRestPreload();   // 卡通圖預先載入，第一次休息就有
     if(shoulderRestCanStart()) shoulderRestStart();
     return shoulderRest.active;
   }
@@ -18715,6 +18716,78 @@ function shoulderRestSecondsShown(){
   return ms>0?Math.max(1,Math.min(shoulderRestSec(),Math.ceil(ms/1000))):0;
 }
 // 大字「休息 30 秒」＋倒數。一般遊戲：成個畫面調暗，卡喺中間；聖誕樹：唔調暗，卡喺上面，唔遮住跳舞嘅角色
+// v170 休息時彈出嚟嘅卡通（部門三位治療師輪流），拎住一塊牌；牌上面嘅字由程式寫
+const SHOULDER_REST_CHARS = [
+  { name:'therapist1', w:365, h:660, board:[38,275,327,470] },
+  { name:'therapist2', w:392, h:660, board:[45,239,349,420] },
+  { name:'therapist3', w:358, h:660, board:[35,228,323,389] },
+];
+const SHOULDER_REST_POP_MS = 600;       // 由畫面底彈上嚟
+const SHOULDER_REST_GREEN = '#15803d';  // 「休息」同倒數都用綠色
+const shoulderRestImgs = {};
+function shoulderRestChar(){
+  const n=Math.max(1,shoulderRest.count||1)-1;
+  return SHOULDER_REST_CHARS[n%SHOULDER_REST_CHARS.length];
+}
+function shoulderRestCharImg(c){
+  let im=shoulderRestImgs[c.name];
+  if(!im){ im=new Image(); im.decoding='async'; im.src='img/rest/'+c.name+'.png'; shoulderRestImgs[c.name]=im; }
+  return im;
+}
+function shoulderRestPreload(){ for(const c of SHOULDER_REST_CHARS) shoulderRestCharImg(c); }
+// 倒數寫成「00:30」
+function shoulderRestClock(secs){
+  const n=Math.max(0,Math.floor(Number(secs)||0)), m=Math.floor(n/60), r=n%60;
+  return (m<10?'0':'')+m+':'+(r<10?'0':'')+r;
+}
+// 每個字佔固定闊度，秒數跳嗰陣唔會左右郁
+function shoulderRestDrawClock(ctx,text,cx,cy){
+  const dw=ctx.measureText('0').width, cw2=ctx.measureText(':').width;
+  let total=0; for(const ch2 of text) total+=(ch2===':'?cw2:dw);
+  let x=cx-total/2;
+  for(const ch2 of text){ const w=(ch2===':'?cw2:dw); ctx.fillText(ch2,x+w/2,cy); x+=w; }
+  return total;
+}
+function shoulderRestClockWidth(ctx){ return ctx.measureText('0').width*4+ctx.measureText(':').width; }
+// 卡通：由畫面底彈上嚟，之後輕輕上落郁；最後半秒落返去
+function drawShoulderRestChar(ctx,c,cx,bottom,h,elapsedMs,leftMs){
+  const im=shoulderRestCharImg(c);
+  if(!im||!im.complete||!im.naturalWidth) return false;
+  const k=h/c.h, w=c.w*k;
+  const t=clamp01(elapsedMs/SHOULDER_REST_POP_MS), back=1.70158, u=t-1;
+  const pop=1+(back+1)*u*u*u+back*u*u;                       // 彈出嚟，過少少再返落
+  const out=clamp01((500-leftMs)/500);                       // 最後半秒落返去
+  const bob=Math.sin(elapsedMs/1000*Math.PI*2/2.6)*h*0.012*t;
+  const y=bottom-h*0.90*pop*(1-out)+bob;   // 最底一成留喺畫面外，彈過龍都唔會見到腳底嘅切口
+  const tilt=Math.sin(elapsedMs/1000*Math.PI*2/3.4)*0.02*t;
+  ctx.save();
+  ctx.translate(cx,bottom); ctx.rotate(tilt); ctx.translate(-cx,-bottom);
+  ctx.drawImage(im,cx-w/2,y,w,h);
+  const b=c.board, bx=cx-w/2+b[0]*k, by=y+b[1]*k, bw=(b[2]-b[0])*k, bh=(b[3]-b[1])*k;
+  const word=dealText('休息','Rest');
+  let px=Math.round(bh*0.62);
+  ctx.font='900 '+px+'px "PingFang TC","Noto Sans TC",sans-serif';
+  const tw=ctx.measureText(word).width;
+  if(tw>bw*0.84){ px=Math.max(10,Math.floor(px*bw*0.84/tw)); ctx.font='900 '+px+'px "PingFang TC","Noto Sans TC",sans-serif'; }
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=SHOULDER_REST_GREEN;
+  ctx.fillText(word,bx+bw/2,by+bh/2+px*0.04);
+  ctx.restore();
+  return true;
+}
+// 畫面上面其他細嘢（左上角「現在／目標」細牌、電話直向右下角個細鏡頭畫面）喺畫布座標嘅位置；
+// 搵唔到、收埋咗、或者佔成個畫面（平板／電腦嘅鏡頭畫面喺畫布後面）就當冇
+function shoulderRestDomBox(el,cw,ch){
+  try{
+    if(!el||!gameCanvas||el.hidden) return null;
+    const c=gameCanvas.getBoundingClientRect(), r=el.getBoundingClientRect();
+    if(!(c.width>0&&c.height>0&&r.width>0&&r.height>0)) return null;
+    if(r.width>c.width*0.7||r.height>c.height*0.7) return null;
+    const cs=getComputedStyle(el);
+    if(cs.display==='none'||cs.visibility==='hidden'||Number(cs.opacity)===0) return null;
+    const kx=cw/c.width, ky=ch/c.height;
+    return { l:(r.left-c.left)*kx, t:(r.top-c.top)*ky, r:(r.right-c.left)*kx, b:(r.bottom-c.top)*ky };
+  }catch(e){ return null; }
+}
 function drawShoulderRestOverlay(ctx,cw,ch){
   const secs=shoulderRestSecondsShown();
   if(!ctx||secs<=0) return false;
@@ -18724,28 +18797,62 @@ function drawShoulderRestOverlay(ctx,cw,ch){
   ctx.save();
   ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1; ctx.shadowBlur=0; ctx.setLineDash([]);
   if(!xmas){ ctx.fillStyle='rgba(16,34,44,0.62)'; ctx.fillRect(0,0,cw,ch); }
-  // 聖誕樹：角色一定喺畫面右邊跳。橫向畫面，卡擺喺左半邊（唔遮住角色同佢嘅對話框）；直向畫面擺喺上面
   const wide=cw>ch*1.15;
-  const boxX=xmas&&wide?cw*0.02:0, boxW=xmas&&wide?cw*0.48:cw;
-  const k=xmas?(wide?0.72:0.5):1;
+  // 卡通（聖誕樹唔使：跳舞嗰個角色已經喺度）。橫向：企喺卡嘅右邊；直向：企喺卡下面
+  const who=xmas?null:shoulderRestChar();
+  // 電話直向：右下角有個細鏡頭畫面，卡通企喺佢左邊，塊牌先唔會俾佢遮住
+  const thumb=who&&!wide?shoulderRestDomBox(gameVideo,cw,ch):null;
+  const charRoomW=thumb&&thumb.b>ch*0.6&&thumb.l>cw*0.4?thumb.l:cw;
+  const charH=who?(wide?Math.min(ch*0.92,cw*0.30/(who.w/who.h)):Math.min(ch*0.50,charRoomW*(charRoomW<cw?0.98:0.80)/(who.w/who.h))):0;
+  const charW=who?charH*who.w/who.h:0;
+  const gapX=who&&wide?Math.round(cw*0.02):0;
+  // 聖誕樹：角色一定喺畫面右邊跳。橫向畫面，卡擺喺左半邊（唔遮住角色同佢嘅對話框）；直向畫面擺喺上面
+  const boxX=xmas&&wide?cw*0.02:0;
+  const boxW=xmas&&wide?cw*0.48:(who&&wide?cw*0.96-charW-gapX:cw);
+  const k=xmas?(wide?0.72:0.5):(who&&!wide?0.62:1);
   let titlePx=Math.round(Math.min(cw*0.15,ch*0.18)*k);
   ctx.font='900 '+titlePx+'px '+font;
   const maxTitleW=boxW*0.86;
   let tw=ctx.measureText(title).width;
   if(tw>maxTitleW){ titlePx=Math.max(24,Math.floor(titlePx*maxTitleW/tw)); ctx.font='900 '+titlePx+'px '+font; tw=ctx.measureText(title).width; }
-  const numPx=Math.round(Math.min(cw*0.42,ch*0.40)*k);
+  // 倒數「00:30」：五個字，所以細過以前嗰兩個大數字，但仍然係畫面最大嘅字
+  let numPx=Math.round(Math.min(cw*0.42,ch*0.40)*k*0.86);
+  ctx.font='900 '+numPx+'px '+font;
+  let nw=shoulderRestClockWidth(ctx);
+  if(nw>maxTitleW){ numPx=Math.max(24,Math.floor(numPx*maxTitleW/nw)); ctx.font='900 '+numPx+'px '+font; nw=shoulderRestClockWidth(ctx); }
   const padX=Math.round(titlePx*0.55), padY=Math.round(titlePx*0.38), gapY=Math.round(titlePx*0.18);
-  const cardW=Math.min(boxW*0.96,Math.max(tw,numPx*1.3)+padX*2);
+  const cardW=Math.min(boxW*0.96,Math.max(tw,nw)+padX*2);
   const cardH=padY*2+titlePx+gapY+numPx;
-  const cx=boxX+boxW/2;
-  const x=cx-cardW/2, y=xmas?(wide?Math.max(8,ch*0.60-cardH/2):Math.max(8,ch*0.14)):Math.max(8,(ch-cardH)/2);
+  let cx=boxX+boxW/2, y;
+  if(xmas) y=wide?Math.max(8,ch*0.60-cardH/2):Math.max(8,ch*0.14);
+  else if(who&&wide){
+    // 卡＋卡通當一組，擺喺畫面中間偏右少少（左上角有「完成次數」同細牌，唔好遮住）
+    const groupW=cardW+gapX+charW;
+    const left=Math.max(cw*0.02,Math.min(cw*0.98-groupW,cw*0.15+(cw*0.83-groupW)/2));
+    cx=left+cardW/2; y=Math.max(8,(ch-cardH)/2);
+    // 大卡遮到左上角嗰塊細牌：成張卡向下移少少（移唔落就算）
+    const chip=shoulderRestDomBox(document.getElementById('level4CalibBar'),cw,ch);
+    if(chip&&left<chip.r+8&&y<chip.b+8&&chip.b+8+cardH<=ch-8) y=chip.b+8;
+  }
+  else if(who){
+    // 直向：卡擺喺頂部按鈕下面同卡通個頭上面中間
+    const top=ch*0.14, room=ch-charH*0.90-top;
+    y=Math.max(8,top+Math.max(0,(room-cardH)/2));
+  }
+  else y=Math.max(8,(ch-cardH)/2);
+  const x=cx-cardW/2;
+  if(who){
+    const elapsed=Math.max(0,shoulderRestMs()-shoulderRest.leftMs);
+    const charCx=wide?x+cardW+gapX+charW/2:charRoomW/2;
+    drawShoulderRestChar(ctx,who,charCx,ch,charH,elapsed,shoulderRest.leftMs);
+  }
   ctx.fillStyle='#fffdf5'; ctx.strokeStyle='#1f6f5c'; ctx.lineWidth=Math.max(4,Math.round(titlePx*0.07));
   rrPath(ctx,x,y,cardW,cardH,Math.round(titlePx*0.35)); ctx.fill(); ctx.stroke();
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillStyle='#155f53'; ctx.font='900 '+titlePx+'px '+font;
+  ctx.fillStyle=SHOULDER_REST_GREEN; ctx.font='900 '+titlePx+'px '+font;
   ctx.fillText(title,cx,y+padY+titlePx/2);
-  ctx.fillStyle='#b3402a'; ctx.font='900 '+numPx+'px '+font;
-  ctx.fillText(String(secs),cx,y+padY+titlePx+gapY+numPx/2);
+  ctx.font='900 '+numPx+'px '+font;
+  shoulderRestDrawClock(ctx,shoulderRestClock(secs),cx,y+padY+titlePx+gapY+numPx/2);
   ctx.restore();
   return true;
 }
@@ -31578,7 +31685,9 @@ window.__qa = {
   shoulderRest:{
     // v170 QA：每 10 下休息 30 秒。setLifts(n) 當已經舉咗 n 下；skip() 將休息即時完結
     state(){ return { lifts:shoulderRest.lifts, active:shoulderRest.active, leftMs:Math.round(shoulderRest.leftMs), count:shoulderRest.count,
-      shown:shoulderRestSecondsShown(), every:SHOULDER_REST_EVERY_REPS, ms:shoulderRestMs(), sec:shoulderRestSec(), title:shoulderRestTitle(), due:shoulderRestDue(), timeLeft }; },
+      shown:shoulderRestSecondsShown(), every:SHOULDER_REST_EVERY_REPS, ms:shoulderRestMs(), sec:shoulderRestSec(), title:shoulderRestTitle(), due:shoulderRestDue(), timeLeft,
+      clock:shoulderRestClock(shoulderRestSecondsShown()), who:shoulderRest.active?shoulderRestChar().name:'',
+      pictures:SHOULDER_REST_CHARS.filter(c=>{ const im=shoulderRestImgs[c.name]; return !!(im&&im.complete&&im.naturalWidth); }).map(c=>c.name) }; },
     setLifts(n){ shoulderRest.lifts=Math.max(0,Number(n)||0); return window.__qa.shoulderRest.state(); },
     skip(){ if(shoulderRest.active){ shoulderRest.leftMs=0; shoulderRestTick(); } return window.__qa.shoulderRest.state(); },
   },
