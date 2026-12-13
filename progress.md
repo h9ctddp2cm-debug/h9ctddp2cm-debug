@@ -2933,6 +2933,7 @@ Original prompt: Fix Level 6–7 interactions: make light clothes-peg press dete
   - 位置：橫向畫面企喺大卡右邊；直向畫面企喺大卡下面。電話直向右下角有個細鏡頭畫面，卡通企喺佢左邊。大卡唔遮住左上角「現在／目標」細牌
   - 圖片喺 Level 3／4 遊戲開始就預先載入；未載入完就只出大卡同倒數
   - 佈置聖誕樹：跳舞嘅聖誕角色照舊，冇加治療師卡通；大卡一樣轉綠色同「00:30」
+  - 治療師 14/12 睇完對照表：第一位嘅卡通要金色框眼鏡，肩章白色底、綠色條 → 重畫 `img/rest/therapist1.png`（其他不變）
 - 冇改：任何動作判定門檻；`shoulder-flexion-controller.js`；Level 5／6（聖誕樹 Level 5／6 照舊每 2 分鐘跳舞 30 秒）；另一條流程。
 - 測試：新 `tests/v170-shoulder-rest.test.mjs`（25 條）。舊測試跟住更新：`tests/v143-simple-setup.test.mjs`（設定頁多一格）、`tests/v149-christmas-tree.test.mjs`（Level 3／4 用每 10 下，Level 5／6 保留每 2 分鐘；另加兩條）、`tests/v150-level6-christmas-tree.test.mjs`（一句原文比對）。
 - 真瀏覽器（Chromium，模擬動作，1413×653、平板橫向／直向）：九個主題都喺第 10 下之後出休息卡，倒數完返回遊戲；揀 20 秒就休息 20 秒；暫停時倒數停；最後一分鐘冇休息；休息期間舉手唔計數；英文版顯示 "Rest 30 seconds"
